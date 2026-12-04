@@ -1,7 +1,7 @@
 """Onigashima : l'île du ciel au crâne cornu, pièce maîtresse de la carte (recette A de STYLE.md § 4.A).
 
 Une île de roche sombre flotte au nord, au-dessus de l'esplanade : plateau à falaise striée, cône inversé à gradins
-(facettes, gouttes, stalactites, biseaux clairs), crâne de démon générique en façade (calotte bosselée, arcade en V,
+(facettes, gouttes, stalactites, liserés violets), crâne de démon générique en façade (calotte bosselée, arcade en V,
 orbites profondes aux yeux brûlants à trois couches, nez en cœur renversé, rangée de dents, bouche rougeoyante
 visible d'en bas), deux grandes cornes noires en croissant, flèches rocheuses, deux pagodes aux fenêtres
 allumées, rangées de lampions sous les rebords, rubans-flammes violets qui ne passent jamais devant le visage.
@@ -55,7 +55,7 @@ except Exception:                      # palette.py absente ou en cours d'écrit
     pass
 
 # teintes propres à l'île (hors palette commune)
-GROTTE = "#1E0E14"           # fond de la bouche-grotte
+FOND_BOUCHE = "#5E1A20"      # paroi du fond de la bouche-grotte (rougie par la lumière de la bouche)
 CHAPEAU = "#241A22"          # chapeaux et culots des lampions
 LISERE = "#4A4285"           # liseré violet tamisé (Neon) des bords de gradins : lueur des rubans (réf. 4)
 # PointLight (STYLE.md § 2.6)
@@ -97,7 +97,7 @@ def _crane(b, F, rng):
     # --- cadre du visage (fronts décalés de 1-2 studs : aucune face confondue)
     b.box((-0.355 * f, 0.24 * f, zf - 0.010 * f), (0.355 * f, 0.315 * f, zb), ce, name="Levre")
     for sx in (-1, 1):
-        # joues creuses (sombres) de part et d'autre de la bouche
+        # joues étroites de part et d'autre de la bouche
         b.box((sx * 0.335 * f, -0.036 * f, zf + 0.004 * f), (sx * 0.395 * f, 0.312 * f, zb - 0.004 * f), cr,
               name="Joue")
         # pan de mâchoire : le bas du visage s'affine vers le menton (coin retourné : large en haut, étroit en bas)
@@ -146,7 +146,7 @@ def _crane(b, F, rng):
     # la bouche est juste devant les dents (elle éclaire les dents, la lèvre et l'intérieur de la grotte)
     b.box((-0.34 * f, -0.045 * f, zf - 0.03 * f), (0.34 * f, 0.0, zf + 0.12 * f), C("pierre_sombre"), studs="top",
           name="Sol_bouche")
-    b.box((-0.345 * f, -0.006 * f, zf + 0.096 * f), (0.345 * f, 0.245 * f, zf + 0.112 * f), "#5E1A20",
+    b.box((-0.345 * f, -0.006 * f, zf + 0.096 * f), (0.345 * f, 0.245 * f, zf + 0.112 * f), FOND_BOUCHE,
           name="Fond_bouche", **SANS)
     b.box((-0.30 * f, -0.004 * f, zf + 0.086 * f), (0.30 * f, 0.17 * f, zf + 0.104 * f), shade(C("n_bouche"), 0.72),
           name="Lueur_bouche", **NEON, **SANS)
@@ -482,10 +482,10 @@ def _pagode(b, cx, cz, y0, H, base, lum=None):
     hs = 0.72 * H / 5
     for i in range(5):
         h_e = hs * (1.0 - 0.05 * i)
-        hc = h_e * 0.56
+        hc = max(12.0, h_e * 0.60)
         b.boxc((cx, yb + hc / 2, cz), (corps, hc, corps), C("laque_rouge") if i % 2 == 0 else C("bois_sombre"),
                name="Corps")
-        fw, fh = max(7.0, corps * 0.56), max(10.0, hc * 0.74)
+        fw, fh = max(7.0, corps * 0.56), max(10.0, hc * 0.76)
         b.boxc((cx, yb + hc * 0.52, cz - corps / 2 - 0.15), (fw, min(fh, hc - 1.0), 0.6), C("n_shoji"),
                name="Fenetre", **NEON, **SANS, lumiere=lum if i == 1 else None)
         b.boxc((cx, yb + hc + 0.6, cz), (corps + 2.0, 1.2, corps + 2.0), C("bois_sombre"), name="Consoles")
@@ -508,9 +508,10 @@ def _pagode(b, cx, cz, y0, H, base, lum=None):
 # liseré de cœur sur les arcs avant, bouts en crochet
 # ---------------------------------------------------------------------------------------------------------------
 def _ruban(b, F, *, cz, Rx, Rz, y0, y1, a0, tours, larg, inclin=0.0, pas=70.0, ep=3.2, phase=0.0, crochet=1.0,
-           onde=0.0, vagues=2.5, dos=0.72, nc=3):
+           onde=0.0, vagues=2.5, dos=0.72, nc=3, cles=None):
     """Ruban-flamme : hélice partielle elliptique (centre (0, z = cz), rayons Rx, Rz), de y0 à y1, à partir de
-    l'angle a0 (0 = +X, 90 = avant) sur `tours` tours. Bande verticale (face large vers l'extérieur) qui enfle et
+    l'angle a0 (0 = +X, 90 = avant) sur `tours` tours (ou selon `cles` = [(t, y), …], raccords en cosinus).
+    Bande verticale (face large vers l'extérieur) qui enfle et
     s'effile, langue de flamme sur le bord haut de chaque segment, pointe rejetée vers l'arrière ; arcs arrière plus
     sombres (profondeur) ; bouts en crochet relevé. Renvoie le nombre de pièces (toutes Neon)."""
     f = F
@@ -519,9 +520,18 @@ def _ruban(b, F, *, cz, Rx, Rz, y0, y1, a0, tours, larg, inclin=0.0, pas=70.0, e
     per = math.pi * (3 * (Rx + Rz) - math.sqrt((3 * Rx + Rz) * (Rx + 3 * Rz)))     # périmètre (Ramanujan)
     m = max(6, int(round(per * tours / pas)))
 
+    def hauteur(t):
+        if not cles:
+            return y0 + (y1 - y0) * t
+        for (ta, ya), (tb, yb) in zip(cles, cles[1:]):
+            if ta <= t <= tb:
+                u = (t - ta) / (tb - ta)
+                return ya + (yb - ya) * (1 - math.cos(math.pi * u)) / 2
+        return cles[-1][1] if t > cles[-1][0] else cles[0][1]
+
     def P(t):
         a = math.radians(a0 + 360.0 * tours * t)
-        y = y0 + (y1 - y0) * t + onde * math.sin(2 * math.pi * vagues * tours * t + phase) * min(1.0, t / 0.15)
+        y = hauteur(t) + onde * math.sin(2 * math.pi * vagues * tours * t + phase) * min(1.0, t / 0.15)
         p = np.array([Rx * math.cos(a), y, cz - Rz * math.sin(a)])
         return Rm @ (p - c) + c
 
@@ -733,8 +743,9 @@ def ile_onigashima(b, variant=0, F=170.0, **params):
     with b.group("Rubans"):
         # bas : descend de l'arrière (haut, au-dessus de la ligne des 9° vue de l'apparition) vers un seul passage
         # devant, en biais sur les gradins (jamais devant le visage), ondulé
-        _ruban(b, f, cz=0.15 * f, Rx=1.80 * f, Rz=1.0 * f, y0=-0.40 * f, y1=-0.86 * f, a0=200, tours=0.89,
-               larg=0.23 * f, phase=0.3, onde=0.04 * f, vagues=2.2, pas=80.0)
+        _ruban(b, f, cz=0.15 * f, Rx=1.80 * f, Rz=1.0 * f, y0=-0.40 * f, y1=-0.84 * f, a0=200, tours=0.89,
+               larg=0.23 * f, phase=0.3, onde=0.035 * f, vagues=2.2, pas=80.0,
+               cles=[(0.0, -0.40 * f), (0.45, -0.63 * f), (0.78, -0.90 * f), (1.0, -0.84 * f)])
         # écharpe : passe derrière la tête, revient devant les deux épaules (bouts à |x| ≥ 0,80 F, hors du visage)
         _ruban(b, f, cz=0.22 * f, Rx=1.45 * f, Rz=0.78 * f, y0=0.16 * f, y1=0.36 * f, a0=134, tours=0.756,
                larg=0.15 * f, phase=2.6, onde=0.035 * f, vagues=2.0, dos=0.80, pas=80.0, nc=2)
