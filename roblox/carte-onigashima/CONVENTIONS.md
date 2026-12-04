@@ -13,12 +13,15 @@ foi pour l'API du kit.
   le nord est **-Z**. 1 unité = 1 stud ; un personnage mesure ≈ 5 de haut et 2 de large ; la caméra Roblox le suit
   à ≈ 12,5 studs.
 - **Origine de la carte** : centre de la pelouse, dessus de la pelouse à **y = 0** (pivot du modèle Roblox).
-- **Toutes les cotes du plan sont dans `plan.py`** (constantes nommées en français, listes `CEINTURE`, `TUBES`,
-  `OEUF`, `NACELLES`, `PIECES_OR`, `MOBILIER`, `REPERES`, `VUES`, budgets). Aucun asset ni `carte.py` n'écrit un
-  nombre du plan en dur : ils importent `plan`. Corriger le plan = modifier `plan.py`, rien d'autre.
-- Niveaux (dessus des surfaces) : pelouse **0** (lignes de grille 0,15 / 0,20), route **0** (marquages 0,1),
-  trottoirs **0,4** (bordures rayées 0,6), sol de la couronne **0,4** (`plan.NIVEAU_COURONNE` : y de pose des
-  bâtiments de la couronne), dessus du tapis 0,6 et de ses bordures 1,0. Toutes les dalles descendent à y = -2.
+- **Toutes les cotes du plan sont dans `plan.py`** (constantes nommées en français, listes `CEINTURE`,
+  `ONIGASHIMA`, `NUAGES`, `BRUMES`, `LANTERNES_VOLANTES`, `GUIRLANDES`, `COURONNE_LOINTAINE`, `MOBILIER`, `REPERES`,
+  `VUES`, budgets). Aucun asset ni `carte.py` n'écrit un nombre du plan en dur : ils importent `plan`. Corriger le
+  plan = modifier `plan.py`, rien d'autre.
+- Niveaux (dessus des surfaces) : pelouse **0** (damier de cases de 32), route **0** (incrustations 0,1),
+  trottoirs **0,4** (bordures 0,6 à 0,7), sol de la couronne et esplanade **0,4** (`plan.NIVEAU_COURONNE` : y de pose
+  des bâtiments de la couronne), dessus du tapis 0,6 et de ses bordures 1,0. Les dalles de sol descendent à
+  y = -2 (-2,09 au plus : dessous décalés de 0 à 0,09, invisibles, pour que la recherche des faces confondues reste
+  rapide).
 - Bandes (demi-largeurs) : pelouse |x| ≤ 205, |z| ≤ 301 ; trottoir intérieur → 217 / 313 ; route → 253 / 349 ;
   trottoir extérieur → **271 / 367 = ligne des façades** ; couronne jusqu'à 351 / 447 (80 de profondeur).
 
@@ -59,21 +62,22 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
   dessus des disques de chapeau et des galettes de bloc. Dans Roblox : Plastic + SurfaceType.Studs (aucune image).
 - **Jamais** de studs sur un mur, un flanc de cylindre, un ellipsoïde (le kit refuse), une pièce Neon ou Glass.
   Sur un cylindre, seuls les disques des bouts en portent.
-- Dalles de sol (carte.py) : tailles et coins **entiers** (studs raccordés), lignes de grille sur [8k, 8k + 1].
-  Marquages de route sur des coins entiers aussi (tirets sur [235, 236], lignes de rive sur [219, 220] et [250, 251]).
-- Les assets ronds n'ont pas à s'aligner sur la grille ; leurs dessus portent des studs quand même.
+- Dalles de sol (carte.py) : tailles et coins **entiers** (studs raccordés) ; cases de la pelouse sur les multiples
+  de 32, dalles du trottoir intérieur et de l'allée de l'esplanade sur les multiples de 8. Incrustations de la route
+  sur des coins entiers aussi (tirets sur [235, 236]).
+- Les assets ronds n'ont pas à s'aligner sur les dalles ; leurs dessus portent des studs quand même.
 
 ## 4. Groupes (Models Roblox) et repères
 
-- Groupes racine posés par `carte.py` : `Sol` (pelouse, grille, sol de la couronne ; découpé en blocs de 64),
-  `Trottoirs` (dalles, bordures rayées), `Routes` (voies, marquages, passages), `Tapis` (bande, bordures,
-  chevrons ; plus de portails de tête), `Centre` (un sous-modèle par pièce : `Vente`, `Machine`, `Monument`,
-  `Vitrine`, `Quetes`, `Apparition`), `Tours` (un sous-modèle par emplacement, nommé par son id de `CEINTURE` :
-  `E-T-320`, `N-R1-05`, `Coin_NE`… ; plus `Tours/MurDeFond`, `Tours/Tubes`, `Tours/Limites` (barrière invisible des
-  façades) et `Tours/FondsDeBaie` ; le front du laboratoire `F-R1-05` vient de `assets/esplanade.py`), `Ciel`
-  (`Oeuf`, `Cable`, `Nacelles`, `PiecesOr`, `Dirigeable`, `Cumulus`, `Skyline` ; modèle `Persistent` dans Roblox),
-  `Mobilier` (un sous-modèle par pose, nommé par son id ; aussi les `Aire_Nacelle_*` du port), `Reperes`
-  (dossier), `TracesParcelles` (facultatif, supprimable).
+- Groupes racine posés par `carte.py` : `Sol` (pelouse en damier, sol de la couronne, esplanade ; découpé en blocs
+  de 64), `Trottoirs` (dalles, planches, bordures), `Routes` (voies, tirets, passages), `Tapis` (bande, bordures,
+  liserés, chevrons), `Centre` (un sous-modèle par pièce : `Vente`, `Machine`, `Monument`, `Vitrine`, `Quetes`,
+  `Apparition`, `Kiosque_Ouest`, `Kiosque_Est`, `Portail`), `Tours` (un sous-modèle par emplacement, nommé par son
+  id de `CEINTURE` : `E-T-320`, `N-R1-05`, `Coin_NE`… ; le piton d'une pièce haute dans `Tours/<id>/Socle` ; plus
+  `Tours/MurDeFond`, `Tours/Limites` (barrière invisible des façades), `Tours/FondsDeBaie` et `Tours/MursDAngle` ;
+  le sanctuaire de l'esplanade est `F-R1-04`), `Ciel` (`Onigashima`, `Nuages`, `Brumes`, `Lanternes`,
+  `Guirlandes`, `CouronneLointaine` ; modèle `Persistent` dans Roblox), `Mobilier` (un sous-modèle par pose, nommé
+  par son id), `Reperes` (dossier), `TracesParcelles` (facultatif, supprimable).
 - Dans un asset, des sous-groupes parlants (`Socle`, `Fut`, `Galettes`, `Dome`, `Hublots`, `Neon`…) aident la
   relecture dans l'Explorer ; noms français génériques, **jamais un nom de la licence**.
 - Repères (`plan.REPERES`, posés par carte.py avec `b.repere`) : `Spawn` (0, 0, 205) regard vers le nord ;
@@ -99,7 +103,7 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
   lanternes, fenêtres (derrière barreaux), liserés, brume et rubans (aucun aplat pâle de plus de 6 × 6 hors des yeux
   du crâne) ; **Glass** ou transparence pour l'eau des étangs (0,3) et les halos d'éclairs, jamais empilés. Interdits : Wood, Brick, Concrete, Slate, Metal,
   Grass, Sand, Fabric, Foil. `Reflectance` 0 (0,1 au plus sur le verre).
-- Aucun Neon au sol (grille, route, trottoirs) : avec le Bloom de Roblox il éblouit.
+- Aucun Neon au sol (pelouse, route, trottoirs) : avec le Bloom de Roblox il éblouit.
 
 ## 6. Budgets
 

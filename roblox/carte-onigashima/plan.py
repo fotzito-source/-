@@ -995,6 +995,8 @@ def _mobilier() -> list[dict]:
         if sz > 0:
             pose(f"Arbre_Angle_{i + 1}", "nature.sakura", x, z, _yaw_vers(x, z, 0, 0), variante=i % 3, y=yt,
                  hauteur=18, rayon=8)
+        elif sx < 0:      # angle NO : le coin hanté descend jusqu'à la pelouse (arbre mort)
+            pose("Arbre_Mort_NO_2", "nature.arbre_mort", x, z, _yaw_vers(x, z, 0, 0), variante=1, y=yt, hauteur=15)
         else:
             pose(f"Arbre_Angle_{i + 1}", "nature.pin", x, z, _yaw_vers(x, z, 0, 0), variante=i % 3, y=yt,
                  hauteur=20, rayon=7, neige=True)
@@ -1041,21 +1043,23 @@ def _mobilier() -> list[dict]:
             k += 1
             pose(f"Chochin_Passage_{k:02d}", "mobilier.poteau_chochin", signe * xa, p["s"] + ds,
                  270 if (signe > 0) == (xa < ROUTE_X) else 90, variante=1, y=yt)
-    # 10. Parvis des coins de la couronne : un arbre près du carrefour (NE pin, SE cerisier, SO pin) ; coin NO hanté :
-    #     tombes, sotoba, feux follets, lys rouges (mobilier.cimetiere) et deux arbres morts, hors du disque du piton
+    # 10. Carrés d'angle du trottoir extérieur (17 × 17 entre la bordure de la route et les façades, au pied des
+    #     pièces d'angle) : un arbre au carrefour (NE pin, SE cerisier, SO pin) ; coin NO hanté : tombes, sotoba, feux
+    #     follets, lys rouges (mobilier.cimetiere) et un arbre mort, visibles de la rue (les cours d'angle derrière les
+    #     murs dobei ne se voient pas de la carte) ; le second arbre mort remplace le pin de l'angle NO de la pelouse
     for i, (cle, (cx, cz, yaw)) in enumerate(COINS_CENTRES.items()):
         sx, sz = (1 if cx > 0 else -1), (1 if cz > 0 else -1)
         az = ALIGNEMENT_Z_SUD if sz > 0 else ALIGNEMENT_Z_NORD
-        x, z = sx * (ALIGNEMENT_X + 10), sz * (az + 10)
+        x, z = sx * (ALIGNEMENT_X - 8.0), sz * (az - 8.0)          # centre du carré d'angle des planches
         if cle == "no":
-            pose("Cimetiere_NO", "mobilier.cimetiere", x, z, yaw, variante=0, y=yc, largeur=14, profondeur=10)
-            pose("Arbre_Mort_NO_1", "nature.arbre_mort", -298.0, -407.0, yaw, variante=0, y=yc, hauteur=16)
-            pose("Arbre_Mort_NO_2", "nature.arbre_mort", -276.0, -428.0, yaw, variante=1, y=yc, hauteur=13)
+            pose("Cimetiere_NO", "mobilier.cimetiere", x, z, yaw, variante=0, y=yt, largeur=12, profondeur=8)
+            pose("Arbre_Mort_NO_1", "nature.arbre_mort", x - 5.5, z + 6.5, yaw, variante=0, y=yt, hauteur=14)
         elif cle == "se":
-            pose(f"Arbre_Coin_{cle.upper()}", "nature.sakura", x, z, yaw, variante=i % 3, y=yc, hauteur=18, rayon=7)
-        else:
-            pose(f"Arbre_Coin_{cle.upper()}", "nature.pin", x, z, yaw, variante=i % 3, y=yc, hauteur=20, rayon=7,
-                 neige=True)
+            pose(f"Arbre_Coin_{cle.upper()}", "nature.sakura", x, z, yaw, variante=i % 3, y=yt, hauteur=16, rayon=6)
+        else:             # NE : un peu au nord-ouest du centre, hors du banc de la première boutique de l'est
+            dx, dz = (-1.5, -2.5) if cle == "ne" else (sx * 0.5, sz * 0.5)
+            pose(f"Arbre_Coin_{cle.upper()}", "nature.pin", x + dx, z + dz, yaw, variante=i % 3, y=yt,
+                 hauteur=18, rayon=5.5, neige=True)
     # 11. Gardiens : renards sur piédestal aux quatre angles de la pelouse (trottoir intérieur), komainu de part et
     #     d'autre du torii du centre
     for i, (x, z) in enumerate(((211, 270), (-211, 270), (211, -300), (-211, -300))):

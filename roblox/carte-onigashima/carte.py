@@ -8,15 +8,16 @@ Interface attendue par rendu.py :
 - `verifications(b) -> dict` : contrôles (la liste « problemes » doit rester vide ; « provisoires » informe) ;
 - `VUES` = plan.VUES : {nom: ((x, y, z) caméra, (x, y, z) cible, champ vertical en degrés)}.
 
-Ordre de construction (SPECS.md, fiche carte.py) :
-1. sol : pelouse à studs (dalles de 64) et sa grille de lignes en relief, trottoirs, bordures rayées rouge et blanc,
-   routes et marquages (tirets, lignes de rive, flèches, passages piétons), sol de la couronne et esplanade nord,
-   mur de fond, traces des parcelles (facultatives), repères du jeu (dossier Reperes) ;
-2. tapis roulant (assets/tapis.py ; portails de tête seulement si plan.PORTAILS en contient : le plan final n'en a
-   pas), pièces du U (assets/centre.py) ;
+Ordre de construction (SPECS.md § 9) :
+1. sol (STYLE § 4.F) : pelouse en damier de cases de 32, trottoir intérieur en dalles de pierre deux tons, bordures
+   4 + 4 rouge et pierre sombre, route pavée à tirets et passages de pierre, trottoir extérieur en trois bandes de
+   planches, sol sombre de la couronne, esplanade nord (allée de dalles, cour de gravier), mur de fond de pierre à
+   chaperon d'ardoise, traces discrètes des parcelles (facultatives), repères du jeu (dossier Reperes) ;
+2. tapis roulant (assets/tapis.py), pièces du U (assets/centre.py) ;
 3. couronne : chaque emplacement de plan.CEINTURE (assets/maisons.py, edifices.py, falaises.py ; un « socle »
-   (piton) est posé d'abord, l'édifice sur son plateau) ;
-4. tubes de verre entre les tours (posés ici), ciel (assets/ciel.py), mobilier (assets/mobilier.py) ;
+   (piton) est posé d'abord, l'édifice sur son plateau), barrière invisible des façades, fonds de baie, murs d'angle ;
+4. ciel (l'île d'Onigashima : assets/onigashima.py ; nuages, brumes, lanternes volantes, guirlandes, couronne
+   lointaine : assets/ciel.py), mobilier (assets/nature.py, assets/mobilier.py) ;
 5. découpage du groupe Sol en blocs de 64 × 64.
 
 Chaque module d'assets est importé à part : un module ou une fonction absente, ou qui lève une exception, est
@@ -57,25 +58,28 @@ VUES = dict(plan.VUES)
 
 MODULES_ASSETS = ("onigashima", "ciel", "falaises", "edifices", "maisons", "tapis", "centre", "nature", "mobilier")
 
-# --- Couleurs du sol (palette.py, STYLE.md § 2.2) : ébauche de la conception ; l'intégrateur refait le sol (damier
-# de la pelouse, dalles du trottoir, planches, bordures 4 + 4, tirets) selon SPECS.md ----------------------------
-SOL_VERT = coul("pelouse")
-LIGNE_GRILLE = coul("pelouse_claire")
+# --- Couleurs du sol (palette.py, STYLE.md § 2.2 et § 4.F, validées dans l'esquisse « rue ») ---------------------
+PELOUSE = (coul("pelouse"), coul("pelouse_claire"))            # damier de cases de 32
+DALLES = (coul("dalle"), coul("dalle_claire"))                 # trottoir intérieur, allée de l'esplanade
+PLANCHES = (coul("planche_claire"), coul("planche"), coul("planche_claire"))   # trottoir extérieur, 3 bandes de 6
+PAVE = coul("pave")                                            # route, abords de l'esplanade
+INCRUSTE = coul("pierre_inlay")                                # tirets de voie, passages
+ROUGE = coul("bordure_rouge")                                  # bordures 4 + 4 avec la pierre sombre
+PIERRE_SOMBRE = coul("pierre_sombre")
+GRAVIER = coul("gravier")                                      # cour du sanctuaire
 SOL_COURONNE = coul("pierre_sombre")
-DALLE = coul("dalle")
-VOIE = coul("pave")
-BLANC = coul("pierre_inlay")
-ROUGE = coul("bordure_rouge")
-OR = coul("or")
-MUR = coul("pierre_sombre")
-VITRE_MUR = coul("n_lanterne")
-FOND_BAIE = coul("enduit")
-BANDEAU = coul("ardoise")
+MUR = coul("pierre_sombre")                                    # mur de fond
+CHAPERON = coul("ardoise")                                     # chaperon d'ardoise du mur de fond et des murs d'angle
+RIVE = coul("rive")                                            # liseré clair sous les chaperons (R4)
+FOND_BAIE = coul("enduit")                                     # fonds de baie, murs d'angle (dobei)
+TRACE = coul("gravier")                                        # traces discrètes des parcelles
 PROVISOIRE = coul("provisoire")
 CORDON = coul("cordon")
 
 EP = plan.EPAISSEUR_DALLE          # toutes les dalles descendent à y = -2
-DECALAGE_PELOUSE = 4               # joints des dalles de pelouse en 64k + 4 : jamais au pied d'une ligne de grille
+CASE_PELOUSE = 32                  # damier de la pelouse : cases de 32 alignées sur les multiples de 32
+PAS_DALLE = 8                      # dalles du trottoir intérieur et de l'allée : 8 de long, joints sur les multiples de 8
+LARGEUR_PLANCHE = 6                # trottoir extérieur : 3 bandes de planches de 6
 
 
 # =====================================================================================================================
@@ -169,6 +173,13 @@ def poser(b: Builder, suivi: Suivi, ident: str, cle: str, variante: int, params:
 # 1. Le sol
 # =====================================================================================================================
 
+def _fond(x: float, z: float) -> float:
+    """Dessous d'une dalle de sol : y = -2, abaissé de 0 à 0,09 selon la position (déterministe). Invisible, mais les
+    dessous ne sont plus tous dans le même plan : la recherche des faces confondues (kit.faces_confondues, par plans)
+    reste rapide malgré les centaines de dalles du damier, des trottoirs et des bordures."""
+    return -EP - 0.01 * ((round(x) * 7 + round(z) * 13) % 10)
+
+
 def _coupes(a: float, b: float, pas: int = 64, decalage: float = 0.0) -> list[float]:
     """[a, …, b] : les deux bornes et les multiples de `pas` (+ `decalage`) strictement entre elles."""
     out = [a]
@@ -190,7 +201,7 @@ def dalles(b: Builder, x0, x1, z0, z1, y1, couleur, nom: str, decalage: float = 
     n = 0
     for i in range(len(xs) - 1):
         for j in range(len(zs) - 1):
-            b.box((xs[i], -EP, zs[j]), (xs[i + 1], y1, zs[j + 1]), couleur, studs="top", name=nom)
+            b.box((xs[i], _fond(xs[i], zs[j]), zs[j]), (xs[i + 1], y1, zs[j + 1]), couleur, studs="top", name=nom)
             n += 1
     return n
 
@@ -211,25 +222,44 @@ def cadre(b: Builder, dedans, dehors, y1, couleur, nom: str) -> None:
     dalles(b, ix0, ix1, iz1, ez1, y1, couleur, nom)        # sud
 
 
+def bande_dallee(b: Builder, x0, x1, z0, z1, y1, couleurs, nom: str, pas: float, le_long: str) -> int:
+    """Bande de sol [x0, x1] × [z0, z1] (de y = -2 à y1) découpée en dalles de `pas` le long de `le_long` (« x » ou
+    « z » ; joints sur les multiples de `pas`), couleurs alternées par rang de dalle ; studs dessus. Les dalles
+    voisines ne partagent qu'une arête de leur dessus : aucune face confondue."""
+    x0, x1 = sorted((x0, x1))
+    z0, z1 = sorted((z0, z1))
+    n = 0
+    if le_long == "z":
+        cs = _coupes(z0, z1, pas)
+        for a, c in zip(cs, cs[1:]):
+            k = math.floor((a + c) / 2 / pas)
+            b.box((x0, _fond(x0, a), a), (x1, y1, c), couleurs[k % len(couleurs)], studs="top", name=nom)
+            n += 1
+    else:
+        cs = _coupes(x0, x1, pas)
+        for a, c in zip(cs, cs[1:]):
+            k = math.floor((a + c) / 2 / pas)
+            b.box((a, _fond(a, z0), z0), (c, y1, z1), couleurs[k % len(couleurs)], studs="top", name=nom)
+            n += 1
+    return n
+
+
 def pelouse(b: Builder) -> None:
-    """Pelouse sol_vert (dessus à 0 ; |x| ≤ 205, z de -336 à 301) et grille : lignes d'1 stud au pas de 8 sur
-    [8k, 8k + 1], en relief (0,15 le long de Z, 0,20 le long de X). Les lignes descendent sous le dessus de la pelouse
-    (dessous à -0,47 et -0,43 : jamais dans le plan y = 0 où se posent les objets) et s'arrêtent à 0,05 des bords ;
-    aucune ligne sur le bord même de la pelouse ; les joints des dalles (64k + 4) tombent entre deux lignes."""
+    """Pelouse en damier (STYLE § 4.F, `rue-nuit2-a.png`) : cases de 32 × 32 alignées sur les multiples de 32 (l'axe
+    x = 0 est un joint), `pelouse` / `pelouse_claire` (ΔV 0,13, lisible de nuit), dessus à 0, studs ; cases du bord
+    coupées à la pelouse (|x| ≤ 205, z de -336 à 301). Plus de lignes de grille. Chaque case est une dalle de
+    y -2 à 0 : deux cases voisines ne partagent qu'une arête de leur dessus."""
     PX, PZS, PZN = plan.PELOUSE_X, plan.PELOUSE_Z_SUD, plan.PELOUSE_Z_NORD
-    pas, larg = plan.GRILLE_PAS, plan.GRILLE_LARGEUR
+    xs = _coupes(-PX, PX, CASE_PELOUSE)
+    zs = _coupes(-PZN, PZS, CASE_PELOUSE)
     with b.group("Sol"):
         with b.group("Pelouse"):
-            dalles(b, -PX, PX, -PZN, PZS, plan.NIVEAU_PELOUSE, SOL_VERT, "Pelouse", decalage=DECALAGE_PELOUSE)
-        with b.group("Grille"):
-            for k in range(math.ceil((-PX + 1) / pas), math.floor((PX - larg - 1) / pas) + 1):
-                x = k * pas
-                b.box((x, -0.47, -PZN + 0.05), (x + larg, plan.GRILLE_HAUT_LIGNES_Z, PZS - 0.05), LIGNE_GRILLE,
-                      studs="top", name="LigneZ")
-            for k in range(math.ceil((-PZN + 1) / pas), math.floor((PZS - larg - 1) / pas) + 1):
-                z = k * pas
-                b.box((-PX + 0.05, -0.43, z), (PX - 0.05, plan.GRILLE_HAUT_LIGNES_X, z + larg), LIGNE_GRILLE,
-                      studs="top", name="LigneX")
+            for xa, xb in zip(xs, xs[1:]):
+                kx = math.floor((xa + xb) / 2 / CASE_PELOUSE)
+                for za, zb in zip(zs, zs[1:]):
+                    kz = math.floor((za + zb) / 2 / CASE_PELOUSE)
+                    b.box((xa, _fond(xa, za), za), (xb, plan.NIVEAU_PELOUSE, zb), PELOUSE[(kx + kz) % 2], studs="top",
+                          name="Case")
 
 
 def _phase_rayures(a0: float, a1: float) -> float:
@@ -252,19 +282,19 @@ def _phase_rayures(a0: float, a1: float) -> float:
 
 
 def bordure(b: Builder, dedans, route_dehors: bool) -> None:
-    """Bordure rayée d'1 stud en anneau rectangulaire autour du rectangle `dedans` (x0, x1, z0, z1).
-    Base blanc_labo continue (y -2 → 0,6) ; blocs rouges de 4 tous les 8, en saillie de 0,1 sur le dessus (0,7) et
-    sur la face côté route, côté trottoir en retrait de 0,05 ; carrés blancs aux angles."""
+    """Bordure d'1 stud en anneau rectangulaire autour du rectangle `dedans` (x0, x1, z0, z1), 4 + 4 (STYLE § 2.2) :
+    base `pierre_sombre` continue (y -2 → 0,6) ; blocs `bordure_rouge` de 4 tous les 8, en saillie de 0,1 sur le
+    dessus (0,7) et sur la face côté route, côté trottoir en retrait de 0,05 ; carrés de pierre aux angles."""
     B = plan.BORDURE_LARGEUR
     x0, x1, z0, z1 = dedans
     yb = plan.BORDURE_DESSUS
     yr0, yr1 = -0.5, yb + 0.1
     R = plan.BORDURE_RAYURE
     with b.group("Base"):
-        b.box((x0 - B, -EP, z0 - B), (x0, yb, z1 + B), BLANC, studs="top", name="Bordure")      # ouest
-        b.box((x1, -EP, z0 - B), (x1 + B, yb, z1 + B), BLANC, studs="top", name="Bordure")      # est
-        b.box((x0, -EP, z0 - B), (x1, yb, z0), BLANC, studs="top", name="Bordure")              # nord
-        b.box((x0, -EP, z1), (x1, yb, z1 + B), BLANC, studs="top", name="Bordure")              # sud
+        b.box((x0 - B, _fond(x0 - B, 1), z0 - B), (x0, yb, z1 + B), PIERRE_SOMBRE, studs="top", name="Bordure")      # ouest
+        b.box((x1, _fond(x1, 2), z0 - B), (x1 + B, yb, z1 + B), PIERRE_SOMBRE, studs="top", name="Bordure")      # est
+        b.box((x0, _fond(3, z0 - B), z0 - B), (x1, yb, z0), PIERRE_SOMBRE, studs="top", name="Bordure")              # nord
+        b.box((x0, _fond(4, z1), z1), (x1, yb, z1 + B), PIERRE_SOMBRE, studs="top", name="Bordure")              # sud
     # bloc rouge : saillie de 0,1 côté route, retrait de 0,05 côté trottoir ; e_in / e_out = décalage de sa face
     # intérieure / extérieure (vers le dehors de l'anneau) par rapport à la base
     e_in, e_out = (0.05, 0.1) if route_dehors else (-0.1, -0.05)
@@ -274,14 +304,16 @@ def bordure(b: Builder, dedans, route_dehors: bool) -> None:
             k = math.ceil((z0 - a) / (2 * R))
             while 2 * R * k + a + R <= z1 + 1e-9:
                 zz = 2 * R * k + a
-                b.box((xa, yr0, zz), (xb, yr1, zz + R), ROUGE, studs="top", name="Rayure")
+                b.box((xa, yr0 - 0.01 * (k % 10), zz), (xb, yr1 + 0.01 * (k % 3), zz + R), ROUGE, studs="top",
+                      name="Rayure")
                 k += 1
         a = _phase_rayures(x0, x1)
         for (za, zb) in ((z0 - B - e_out, z0 - e_in), (z1 + e_in, z1 + B + e_out)):   # nord, sud
             k = math.ceil((x0 - a) / (2 * R))
             while 2 * R * k + a + R <= x1 + 1e-9:
                 xx = 2 * R * k + a
-                b.box((xx, yr0, za), (xx + R, yr1, zb), ROUGE, studs="top", name="Rayure")
+                b.box((xx, yr0 - 0.01 * (k % 10), za), (xx + R, yr1 + 0.01 * (k % 3), zb), ROUGE, studs="top",
+                      name="Rayure")
                 k += 1
 
 
@@ -297,39 +329,37 @@ def trottoirs(b: Builder) -> None:
     rte_bordure = (rte[0] - B, rte[1] + B, rte[2] - B, rte[3] + B)
     with b.group("Trottoirs"):
         with b.group("Interieur"):
-            cadre(b, pel, tin_sans_bordure, yt, DALLE, "Trottoir")
+            # dalles de pierre deux tons (11 en travers, 8 de long, joints sur les multiples de 8) ; les bandes est et
+            # ouest couvrent les angles, les bandes nord et sud vont entre elles
+            ix0, ix1, iz0, iz1 = tin_sans_bordure
+            px0, px1, pz0, pz1 = pel
+            bande_dallee(b, px1, ix1, iz0, iz1, yt, DALLES, "Dalle", PAS_DALLE, "z")      # est
+            bande_dallee(b, ix0, px0, iz0, iz1, yt, DALLES, "Dalle", PAS_DALLE, "z")      # ouest
+            bande_dallee(b, px0, px1, pz1, iz1, yt, DALLES, "Dalle", PAS_DALLE, "x")      # sud
+            bande_dallee(b, px0, px1, iz0, pz0, yt, DALLES, "Dalle", PAS_DALLE, "x")      # nord
             with b.group("Bordure"):
                 bordure(b, tin_sans_bordure, route_dehors=True)
         with b.group("Exterieur"):
-            cadre(b, rte_bordure, tex, yt, DALLE, "Trottoir")
+            # trois bandes de planches de 6 (deux tons), parallèles à la rue, en anneaux emboîtés
+            w = LARGEUR_PLANCHE
+            for k, col in enumerate(PLANCHES):
+                dedans = (rte_bordure[0] - k * w, rte_bordure[1] + k * w, rte_bordure[2] - k * w,
+                          rte_bordure[3] + k * w)
+                dehors = (rte_bordure[0] - (k + 1) * w, rte_bordure[1] + (k + 1) * w, rte_bordure[2] - (k + 1) * w,
+                          rte_bordure[3] + (k + 1) * w) if k < len(PLANCHES) - 1 else tex
+                cadre(b, dedans, dehors, yt, col, "Planches")
             with b.group("Bordure"):
                 bordure(b, rte, route_dehors=False)
 
 
-def _fleche(b: Builder, x: float, z: float, d: tuple[float, float]) -> None:
-    """Flèche au sol pointant dans la direction d (unitaire, le long d'un axe) : hampe 1,4 × 6 + tête en chevron
-    (2 bras à ±45°) ; longueur 9 ; hauteurs et dessous décalés (aucune face confondue)."""
-    yaw = plan.yaw_direction(d[0], d[1])
-    L = plan.FLECHE_LONGUEUR
-    with b.at((x, 0, z), yaw=yaw):
-        # avant = -Z local ; pointe en z = -L/2
-        b.box((-0.7, 0, -L / 2 + 3), (0.7, plan.NIVEAU_MARQUAGE, L / 2), BLANC, studs="top", name="Fleche")
-        lb = 4.6
-        for i, sgn in enumerate((-1, 1)):
-            dx, dz = sgn * math.sqrt(0.5), math.sqrt(0.5)          # vers l'arrière, à gauche puis à droite
-            cx, cz = 0 + dx * (lb / 2 - 0.55), -L / 2 + dz * (lb / 2 - 0.55)
-            y0, y1 = 0.01 * (i + 1), plan.NIVEAU_MARQUAGE + 0.02 * (i + 1)
-            b.boxc((cx, (y0 + y1) / 2, cz), (1.3, y1 - y0, lb), BLANC, yaw=45 * sgn, studs="top", name="Fleche")
-
-
 def routes(b: Builder) -> None:
-    """Route à 2 voies de 18 (anneau entre les trottoirs), marquages blancs : tirets de l'axe 1 × 6 tous les 16,
-    lignes de rive à 2 des bords, flèches (voie intérieure antihoraire), passages piétons zébrés."""
+    """Route pavée à 2 voies de 18 (anneau entre les trottoirs, `pave`), incrustations de pierre pâle
+    (`pierre_inlay`) : tirets de l'axe 1 × 6 tous les 16, arrêtés à 4 des carrés d'angle ; passages en bandes de
+    pierre 2 × 10. Ni flèches ni lignes de rive (une rue d'époque, STYLE § 4.F)."""
     TX, RX = plan.TROTTOIR_INT_X, plan.ROUTE_X
     TZS, TZN = plan.TROTTOIR_INT_Z_SUD, plan.TROTTOIR_INT_Z_NORD
     RZS, RZN = plan.ROUTE_Z_SUD, plan.ROUTE_Z_NORD
     hm = plan.NIVEAU_MARQUAGE
-    rr = plan.LIGNE_RIVE_RETRAIT
     passages = defaultdict(list)          # côté → centres s
     for p in plan.PASSAGES_PIETONS:
         passages[p["cote"]].append(p["s"])
@@ -338,7 +368,7 @@ def routes(b: Builder) -> None:
     rte = _bornes_bande(RX, RZS, RZN)
     with b.group("Routes"):
         with b.group("Voies"):
-            cadre(b, tin, rte, plan.NIVEAU_ROUTE, VOIE, "Voie")
+            cadre(b, tin, rte, plan.NIVEAU_ROUTE, PAVE, "Voie")
         with b.group("Marquages"):
             T, P_ = plan.TIRET_LONGUEUR, plan.TIRET_PAS
             arret = plan.TIRET_ARRET_COIN
@@ -350,53 +380,12 @@ def routes(b: Builder) -> None:
                     c = k * P_
                     if any(abs(c - sp) < demi_p + T / 2 + 1 for sp in passages[cote]):
                         continue
-                    b.box((x0, 0, c - T / 2), (x0 + 1, hm, c + T / 2), BLANC, studs="top", name="Tiret")
+                    b.box((x0, 0, c - T / 2), (x0 + 1, hm, c + T / 2), INCRUSTE, studs="top", name="Tiret")
             for z0 in (int(plan.ROUTE_AXE_Z_SUD), -int(plan.ROUTE_AXE_Z_NORD) - 1):
                 for k in range(math.ceil((-TX + arret + T / 2) / P_), math.floor((TX - arret - T / 2) / P_) + 1):
                     c = k * P_
-                    b.box((c - T / 2, 0, z0), (c + T / 2, hm, z0 + 1), BLANC, studs="top", name="Tiret")
-            # --- lignes de rive : anneau intérieur et anneau extérieur, raccordés aux angles sans recouvrement --
-            anneaux = ((TX + rr, TZS + rr, TZN + rr), (RX - rr - 1, RZS - rr - 1, RZN - rr - 1))
-            if not getattr(plan, "LIGNES_DE_RIVE", True):
-                anneaux = ()
-            for (lx, lzs, lzn) in anneaux:        # ligne sur [lx, lx + 1] (et symétriques), [lzs, lzs + 1], …
-                for s, cote in ((1, "est"), (-1, "ouest")):
-                    # le long de Z, entre les lignes nord et sud (qui couvrent les angles), coupée aux passages
-                    bornes_z = [-lzn]
-                    for sp in sorted(passages[cote]):
-                        bornes_z += [sp - demi_p, sp + demi_p]
-                    bornes_z.append(lzs)
-                    x0 = lx if s > 0 else -lx - 1
-                    for i in range(0, len(bornes_z), 2):
-                        b.box((x0, 0, bornes_z[i]), (x0 + 1, hm, bornes_z[i + 1]), BLANC, studs="top",
-                              name="LigneRive")
-                b.box((-lx - 1, 0, lzs), (lx + 1, hm, lzs + 1), BLANC, studs="top", name="LigneRive")
-                b.box((-lx - 1, 0, -lzn - 1), (lx + 1, hm, -lzn), BLANC, studs="top", name="LigneRive")
-            # --- flèches : voie intérieure antihoraire vue du dessus, voie extérieure en sens inverse ----------
-            c_int = TX + (RX - TX) / 4                # milieu de la voie intérieure (226)
-            c_ext = RX - (RX - TX) / 4                 # milieu de la voie extérieure (244)
-            ci_s, ce_s = TZS + (RZS - TZS) / 4, RZS - (RZS - TZS) / 4
-            ci_n, ce_n = TZN + (RZN - TZN) / 4, RZN - (RZN - TZN) / 4
-            Lf = plan.FLECHE_LONGUEUR
-            # (côté, coordonnée fixe des voies intérieure / extérieure, direction intérieure, bornes de s)
-            sens = (("est", c_int, c_ext, (0, -1), (-TZN, TZS)), ("ouest", -c_int, -c_ext, (0, 1), (-TZN, TZS)),
-                    ("sud", ci_s, ce_s, (1, 0), (-TX, TX)), ("nord", -ci_n, -ce_n, (-1, 0), (-TX, TX)))
-            for cote, fi, fe, d, (s0, s1) in sens:
-                phase = getattr(plan, "FLECHE_PHASE", 0.0)
-                for voie, fixe, dirv, decal in (("int", fi, d, phase), ("ext", fe, (-d[0], -d[1]), phase)):
-                    k = math.ceil((s0 - decal) / plan.FLECHE_PAS)
-                    while k * plan.FLECHE_PAS + decal <= s1:
-                        sc = k * plan.FLECHE_PAS + decal
-                        k += 1
-                        if sc - Lf / 2 < s0 + arret + 4 or sc + Lf / 2 > s1 - arret - 4:
-                            continue
-                        if any(abs(sc - sp) < demi_p + Lf / 2 + 12 for sp in passages.get(cote, [])):
-                            continue
-                        if cote in ("est", "ouest"):
-                            _fleche(b, fixe, sc, dirv)
-                        else:
-                            _fleche(b, sc, fixe, dirv)
-            # --- passages piétons : 9 bandes 2 × 10 au pas de 4 sur toute la largeur de la route --------------
+                    b.box((c - T / 2, 0, z0), (c + T / 2, hm, z0 + 1), INCRUSTE, studs="top", name="Tiret")
+            # --- passages : 9 bandes de pierre 2 × 10 au pas de 4 sur toute la largeur de la route -------------
             for p in plan.PASSAGES_PIETONS:
                 s = 1 if p["cote"] == "est" else -1
                 with b.group(p["id"]):
@@ -404,14 +393,15 @@ def routes(b: Builder) -> None:
                     while TX + 1 + 4 * k + plan.PASSAGE_BANDE <= RX - 1 + 1e-9:
                         x0 = TX + 1 + 4 * k
                         b.box((s * x0, 0, p["s"] - demi_p), (s * (x0 + plan.PASSAGE_BANDE), hm, p["s"] + demi_p),
-                              BLANC, studs="top", name="Zebra")
+                              INCRUSTE, studs="top", name="Passage")
                         k += 1
 
 
 def sol_couronne(b: Builder) -> None:
-    """Sol de la couronne (dessus à 0,4) de la ligne des façades (+1 : le trottoir passe sous leur pied) au bord
-    extérieur, avec le renfoncement nord : esplanade entre ses deux flancs (allée et cour de gravier :
-    plan.ESPLANADE, à poser par l'intégrateur), et la couronne du fond derrière elle."""
+    """Sol de la couronne (pierre sombre, dessus à 0,4) de la ligne des façades (+1 : le trottoir passe sous leur
+    pied) au bord extérieur, avec le renfoncement nord : l'esplanade entre ses deux flancs (plan.ESPLANADE : allée de
+    dalles deux tons sur l'axe, cour de gravier devant le sanctuaire, pavés autour), et la couronne du fond derrière
+    elle. Toutes les dalles au même niveau (0,4), découpées sans recouvrement."""
     j = plan.JOINT_COURONNE
     AX, AZS, AZN = plan.ALIGNEMENT_X + j, plan.ALIGNEMENT_Z_SUD + j, plan.ALIGNEMENT_Z_NORD + j
     CX, CZS, CZN = plan.COURONNE_X, plan.COURONNE_Z_SUD, plan.COURONNE_Z_NORD
@@ -427,25 +417,34 @@ def sol_couronne(b: Builder) -> None:
             dalles(b, -AX, AX, AZS, CZS, y, SOL_COURONNE, "SolCouronne")                 # sud
             dalles(b, -FX, FX, -FZ, -EZ, y, SOL_COURONNE, "SolCouronne")                 # couronne du fond
         with b.group("Esplanade"):
-            dalles(b, -EX, EX, -EZ, -AZN, y, VOIE, "Esplanade")
+            al, co = plan.ESPLANADE["allee"], plan.ESPLANADE["cour"]
+            ax0, ax1 = al["x0"], al["x1"]                       # allée : |x| < 6, sur toute la profondeur
+            cx0, cx1, cz1 = co["x0"], co["x1"], co["z1"]        # cour : |x| < 40, du fond jusqu'à z -432
+            bande_dallee(b, ax0, ax1, -EZ, -AZN, y, DALLES, "Allee", PAS_DALLE, "z")
+            for (xa, xb) in ((cx0, ax0), (ax1, cx1)):
+                dalles(b, xa, xb, -EZ, cz1, y, GRAVIER, "Gravier")
+                dalles(b, xa, xb, cz1, -AZN, y, PAVE, "Esplanade")
+            for (xa, xb) in ((-EX, cx0), (cx1, EX)):
+                dalles(b, xa, xb, -EZ, -AZN, y, PAVE, "Esplanade")
 
 
-def _mur(b: Builder, x0, x1, z0, z1, y0, yb, y1, bandeau_x, bandeau_z) -> None:
-    """Un pan du mur de fond (boîte x0 → x1, z0 → z1, de y0 à yb) et son bandeau (yb → y1), qui déborde de
-    bandeau_x / bandeau_z de chaque côté (saillies de 0,1, ou bouts arrêtés au bandeau voisin)."""
-    b.box((x0, y0, z0), (x1, yb, z1), MUR, name="Mur")
-    b.box((x0 - bandeau_x[0], yb, z0 - bandeau_z[0]), (x1 + bandeau_x[1], y1, z1 + bandeau_z[1]), BANDEAU,
-          studs="top", name="Bandeau")
-    # bande vitrée de 2,5 vers y 24 (mêmes débords que le bandeau) : une façade lointaine, pas un mur nu
-    b.box((x0 - bandeau_x[0], 23.0, z0 - bandeau_z[0]), (x1 + bandeau_x[1], 25.5, z1 + bandeau_z[1]), VITRE_MUR,
-          name="Vitrage")
+def _mur(b: Builder, x0, x1, z0, z1, y0, yb, y1, bandeau_x, bandeau_z, corps=None) -> None:
+    """Un pan de mur à chaperon (boîte x0 → x1, z0 → z1, de y0 jusque dans le chaperon) : chaperon d'ardoise à studs
+    (yb → y1) qui déborde de bandeau_x / bandeau_z de chaque côté (saillies de 0,1, ou bouts arrêtés au chaperon
+    voisin), liseré clair `rive` de 0,5 dessous (moitié du débord : R4, le haut se découpe sur le ciel)."""
+    b.box((x0, y0, z0), (x1, yb + 0.5, z1), corps or MUR, name="Mur")
+    b.box((x0 - bandeau_x[0], yb, z0 - bandeau_z[0]), (x1 + bandeau_x[1], y1, z1 + bandeau_z[1]), CHAPERON,
+          studs="top", name="Chaperon")
+    h = (bandeau_x[0] / 2, bandeau_x[1] / 2, bandeau_z[0] / 2, bandeau_z[1] / 2)
+    b.box((x0 - h[0], yb - 0.5, z0 - h[2]), (x1 + h[1], yb, z1 + h[3]), RIVE, name="Rive")
 
 
 def mur_de_fond(b: Builder) -> None:
-    """Mur continu de 2 au bord extérieur de la couronne (avec le décrochement de la couronne du fond), jusqu'à
-    y 36 ; bandeau lavande d'1,5 en haut (saillie 0,1). Le mur part de y -0,6 (enfoncé dans le sol de la couronne :
-    son dessous n'est jamais dans le plan y 0,4 où se posent les tours) et sa face extérieure dépasse le bord du sol
-    de 0,05. Les pans le long de Z couvrent les angles ; les pans le long de X s'arrêtent contre eux."""
+    """Mur de pierre sombre continu de 2 au bord extérieur de la couronne (avec le décrochement de la couronne du
+    fond), jusqu'à y 36 ; chaperon d'ardoise d'1,5 en haut (saillie 0,1) sur un liseré clair. Le mur part de y -0,6
+    (enfoncé dans le sol de la couronne : son dessous n'est jamais dans le plan y 0,4 où se posent les tours) et sa
+    face extérieure dépasse le bord du sol de 0,05. Les pans le long de Z couvrent les angles ; les pans le long de X
+    s'arrêtent contre eux."""
     CX, CZS, CZN = plan.COURONNE_X, plan.COURONNE_Z_SUD, plan.COURONNE_Z_NORD
     FX, FZ = plan.FOND_X, plan.FOND_Z
     e = plan.MUR_FOND_EPAISSEUR
@@ -471,26 +470,26 @@ def mur_de_fond(b: Builder) -> None:
 
 
 def traces_parcelles(b: Builder) -> None:
-    """Groupe facultatif (supprimable) : équerres dorées aux coins des plateformes des parcelles, contour blanc des
-    bandes d'entrée. Au ras du sol (0 → 0,3), sans collision : de la peinture."""
-    h = 0.3
-    j = 0.05            # retrait vers l'intérieur : aucune face dans le plan d'une ligne de grille (8k, 8k + 1)
+    """Groupe facultatif (supprimable) : équerres de gravier aux coins des plateformes des parcelles et contour des
+    bandes d'entrée, discrets sur le damier. Au ras du sol (0 → 0,2), sans collision : des pierres incrustées."""
+    h = 0.2
+    j = 0.05            # retrait vers l'intérieur : aucune face dans le plan d'un joint de case
     kw = dict(studs="top", collide=False, shadow=False)
     with b.group("TracesParcelles"):
         for p in plan.PARCELLES:
             with b.group(f"Parcelle_{p['id']}"):
                 for (cx, sx) in ((p["x0"] + j, 1), (p["x1"] - j, -1)):
                     for (cz, sz) in ((p["z0"] + j, 1), (p["z1"] - j, -1)):
-                        b.box((cx, 0, cz), (cx + sx * 8, h, cz + sz * 1), OR, name="Equerre", **kw)
-                        b.box((cx, 0, cz + sz * 1), (cx + sx * 1, h, cz + sz * 8), OR, name="Equerre", **kw)
+                        b.box((cx, 0, cz), (cx + sx * 8, h, cz + sz * 1), TRACE, name="Equerre", **kw)
+                        b.box((cx, 0, cz + sz * 1), (cx + sx * 1, h, cz + sz * 8), TRACE, name="Equerre", **kw)
                 e = p["escalier"]
                 s = 1 if p["cote"] == "E" else -1
                 xa = s * (plan.ESCALIER_X_EXT + j)           # bord côté tapis (|x| = 65)
                 xb = s * (plan.PARCELLE_X_INT - j)           # bord de la plateforme (|x| = 81)
                 z0, z1 = e["z0"] + j, e["z1"] - j
-                b.box((xa, 0, z0), (xa + s * 1, h, z1), BLANC, name="BordEntree", **kw)
-                b.box((xa + s * 1, 0, z0), (xb, h, z0 + 1), BLANC, name="BordEntree", **kw)
-                b.box((xa + s * 1, 0, z1 - 1), (xb, h, z1), BLANC, name="BordEntree", **kw)
+                b.box((xa, 0, z0), (xa + s * 1, h, z1), TRACE, name="BordEntree", **kw)
+                b.box((xa + s * 1, 0, z0), (xb, h, z0 + 1), TRACE, name="BordEntree", **kw)
+                b.box((xa + s * 1, 0, z1 - 1), (xb, h, z1), TRACE, name="BordEntree", **kw)
 
 
 def reperes(b: Builder) -> None:
@@ -508,9 +507,9 @@ def _tapis_provisoire(b: Builder) -> None:
     for i, t in enumerate(plan.tapis_bandes()):
         d = t["direction"]
         yaw = math.degrees(math.atan2(d[0], d[1]))          # Z local le long du tronçon
-        for nom, col, h in (("bordure_int", BLANC, plan.TAPIS_DESSUS_BORDURE),
+        for nom, col, h in (("bordure_int", coul("laque_rouge"), plan.TAPIS_DESSUS_BORDURE),
                             ("bande", coul("laque_noire"), plan.TAPIS_DESSUS),
-                            ("bordure_ext", BLANC, plan.TAPIS_DESSUS_BORDURE)):
+                            ("bordure_ext", coul("laque_rouge"), plan.TAPIS_DESSUS_BORDURE)):
             q = t[nom]
             cx, cz = sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4
             L = (math.dist(q[0], q[1]) + math.dist(q[3], q[2])) / 2
@@ -611,19 +610,27 @@ def fonds_de_baie(b: Builder) -> None:
                 xs, zs = [p[0] for p in pts], [p[1] for p in pts]
                 b.box((min(xs), y0, min(zs)), (max(xs), plan.NIVEAU_COURONNE + hy, max(zs)), FOND_BAIE, studs="top",
                       name="FondDeBaie")
-            # carrés d'angle : deux murs le long de leurs bords côté rue (x = ±271, z = ±367 / -402), du coin de la
-            # rue au mur de fond : vu du carrefour, la placette d'angle (palmiers, grande tour) a des côtés pleins
+        # carrés d'angle : deux murs dobei (enduit, chaperon d'ardoise sur un liseré clair) le long de leurs bords
+        # côté rue (x = ±271, z = ±367 / -402), du coin de la rue au mur de fond : la cour d'angle, où se dresse la
+        # grande pièce du coin, a des côtés pleins
+    with b.group("Tours"), b.group("MursDAngle"):
             AX, CX = plan.ALIGNEMENT_X, plan.COURONNE_X
             e_m = plan.MUR_FOND_EPAISSEUR
+            y1 = plan.NIVEAU_COURONNE + hy
+            yb = y1 - 1.5
+            t = 0.1
             for sx in (1, -1):
                 for sz, az, cz in ((1, plan.ALIGNEMENT_Z_SUD, plan.COURONNE_Z_SUD),
                                    (-1, plan.ALIGNEMENT_Z_NORD, plan.COURONNE_Z_NORD)):
+                    # mur le long de Z (il couvre l'angle) ; chaperon en saillie de 0,1 partout
                     xa, xb = sorted((sx * (AX + 0.2), sx * (AX + 0.2 + ep)))
                     za, zb = sorted((sz * (az + 0.2), sz * (cz - e_m - 0.1)))
-                    b.box((xa, y0, za), (xb, plan.NIVEAU_COURONNE + hy, zb), FOND_BAIE, studs="top", name="FondDAngle")
+                    _mur(b, xa, xb, za, zb, y0, yb, y1, (t, t), (t, t), corps=FOND_BAIE)
+                    # mur le long de X, arrêté contre le premier : son chaperon s'arrête contre le chaperon voisin
                     xa, xb = sorted((sx * (AX + 0.2 + ep), sx * (CX - e_m - 0.1)))
                     za, zb = sorted((sz * (az + 0.2), sz * (az + 0.2 + ep)))
-                    b.box((xa, y0, za), (xb, plan.NIVEAU_COURONNE + hy, zb), FOND_BAIE, studs="top", name="FondDAngle")
+                    bx = (-t, t) if sx > 0 else (t, -t)
+                    _mur(b, xa, xb, za, zb, y0, yb, y1, bx, (t, t), corps=FOND_BAIE)
 
 
 def _ame(suivi: Suivi, e: dict) -> float:
@@ -851,7 +858,7 @@ def _aire_sous(parts, lo, hi, i: int, porteuses: np.ndarray) -> int:
         return 0
     y_bas = float(lo[i, 1])
     # obstacles de la colonne : pièces à collision qui commencent sous la pièce (un volume qui la traverse, comme
-    # le cylindre de collision d'un œuf posé, bouche toute la hauteur : dessus effectif = y_bas)
+    # un fût de collision qui traverse un chapeau, bouche toute la hauteur : dessus effectif = y_bas)
     cand = porteuses & (lo[:, 0] < hi[i, 0]) & (hi[:, 0] > lo[i, 0]) & (lo[:, 2] < hi[i, 2]) & \
         (hi[:, 2] > lo[i, 2]) & (lo[:, 1] < y_bas - 1e-6)
     cand[i] = False
@@ -932,8 +939,8 @@ def verifications(b: Builder) -> dict:
         ix0, ix1 = np.maximum(lo[:, 0], x0), np.minimum(hi[:, 0], x1)
         iz0, iz1 = np.maximum(lo[:, 2], z0), np.minimum(hi[:, 2], z1)
         aire += np.clip(ix1 - ix0, 0, None) * np.clip(iz1 - iz0, 0, None)
-    # liste blanche : toits du stand et des kiosques du U, lampadaires, palmes, panneaux (SPECS), et l'œuf du monument, une sculpture posée
-    # sur son plateau (sa coquille déborde de 2,5 au plus de son cylindre de collision : personne ne passe dessous)
+    # liste blanche (SPECS § 9.4) : toit du stand, kiosques et torii du centre, grand torii, étang au pont, arbres,
+    # bambous, bancs à ombrelle, lanternes et poteaux à lampions ; jamais les bâtiments
     blanche = np.array([g.startswith(("Centre/Vente", "Centre/Kiosque_", "Centre/Portail", "Mobilier/Grand_Torii",
                                       "Mobilier/Arbre", "Mobilier/Bambou", "Mobilier/Banc", "Mobilier/Lanterne",
                                       "Mobilier/Chochin", "Mobilier/Etang", "Provisoire/"))
@@ -949,7 +956,7 @@ def verifications(b: Builder) -> dict:
         if a > 64 and len(pb["hauteur_libre"]) < 8:
             pb["hauteur_libre"].append((nomme(i), round(float(lo[i, 1]), 1), a))
     # --- couronne : rien devant la ligne des façades sous y 8 ; au plus 1,5 de saillie entre 8 et 40 -----------------
-    tours = np.array([g.startswith("Tours/") and not g.startswith(("Tours/Tubes", "Tours/MurDeFond")) for g in groupes])
+    tours = np.array([g.startswith("Tours/") and not g.startswith("Tours/MurDeFond") for g in groupes])
     yc = plan.NIVEAU_COURONNE
     dans_zone = np.zeros(len(parts), bool)
     for (x0, x1, z0, z1) in plan.ZONES_PRATICABLES:
@@ -1069,7 +1076,7 @@ def verifications(b: Builder) -> dict:
             pb["sol_sans_studs"].append(nomme(i))
     # --- faces confondues du sol (toutes, même teinte comprise : taches noires dans Cycles) -------------------------
     sol_parts = [p for p in parts if _racine(p.group) in ("Sol", "Trottoirs", "Routes", "TracesParcelles")
-                 or p.group.startswith("Tours/MurDeFond")]
+                 or p.group.startswith(("Tours/MurDeFond", "Tours/MursDAngle"))]
     fc_pb, fc_memes = _faces_confondues(sol_parts)
     fc_sol = fc_pb + fc_memes
     if fc_sol:
@@ -1086,6 +1093,7 @@ def verifications(b: Builder) -> dict:
         pb["hors_budget"].append(f"carte : {ctl['lumieres']} lumières (PointLight) > {plan.BUDGET_LUMIERES}")
     par_module: dict = {}
     appels_hors = []
+    appels_lum: list[str] = []
     provisoires = []
     if suivi is not None:
         tot = defaultdict(lambda: [0, 0, 0])
@@ -1102,21 +1110,31 @@ def verifications(b: Builder) -> dict:
             if a["pieces"] > cap[0] or a["neon"] > cap[1] or a["transp"] > cap[2]:
                 appels_hors.append((a["id"], a["fonction"], a["variante"], (a["pieces"], a["neon"], a["transp"]),
                                     tuple(round(v) for v in cap)))
+            lcap = plan.lumieres_appel(a["fonction"], a["params"], a["variante"])
+            if a.get("lumieres", 0) > lcap:
+                appels_lum.append(f"appel {a['id']} ({a['fonction']} v{a['variante']}) : {a['lumieres']} lumières > "
+                                  f"{lcap}")
         propres = _compter([p for p in parts if not p.group.startswith(("Provisoire/",)) and
                             _racine(p.group) in ("Sol", "Trottoirs", "Routes", "TracesParcelles", GROUPE_REPERES)
-                            or p.group.startswith(("Tours/MurDeFond", "Tours/Tubes", "Tours/Limites",
-                                                   "Tours/FondsDeBaie"))])
+                            or p.group.startswith(("Tours/MurDeFond", "Tours/Limites", "Tours/FondsDeBaie",
+                                                   "Tours/MursDAngle"))])
         tot["carte"] = list(propres)
         lum["carte"] = ctl["lumieres"] - sum(lum.values())     # posées par carte.py elle-même
         for mod, (cap, capn, capt) in plan.BUDGETS.items():
             v = tot.get(mod, [0, 0, 0])
+            capl = plan.BUDGET_LUMIERES_MODULE.get(mod, 0)
             par_module[mod] = {"pieces": v[0], "plafond": cap, "neon": v[1], "plafond_neon": capn,
-                               "transp": v[2], "plafond_transp": capt, "lumieres": lum.get(mod, 0)}
+                               "transp": v[2], "plafond_transp": capt, "lumieres": lum.get(mod, 0),
+                               "plafond_lumieres": capl}
             if v[0] > cap or v[1] > capn or v[2] > capt:
                 pb["hors_budget"].append(f"module {mod} : {tuple(v)} > {(cap, capn, capt)}")
+            if lum.get(mod, 0) > capl:
+                pb["hors_budget"].append(f"module {mod} : {lum.get(mod, 0)} lumières > {capl}")
         par_module["provisoires"] = {"pieces": tot["provisoires"][0]}
         if appels_hors:
             pb["hors_budget"] += [f"appel {a[0]} ({a[1]} v{a[2]}) : {a[3]} > {a[4]}" for a in appels_hors[:20]]
+        if appels_lum:
+            pb["hors_budget"] += appels_lum[:20]
         provisoires = suivi.provisoires
     problemes.update({k: v for k, v in pb.items() if v})
     lo_all, hi_all = bornes(parts)
@@ -1156,7 +1174,7 @@ def faces_par_module(b: Builder) -> dict:
         elif g[0] == "Tapis":
             mod = "tapis+centre"
         elif g[0] == "Ciel":
-            mod = "ciel"
+            mod = "onigashima" if len(g) > 1 and g[1] == "Onigashima" else "ciel"
         elif g[0] == "Provisoire":
             mod = "provisoires"
         else:
