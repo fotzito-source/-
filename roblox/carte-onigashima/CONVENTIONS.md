@@ -1,9 +1,9 @@
-# Conventions de la carte « île du futur » (CarteEgghead)
+# Conventions de la carte Onigashima (CarteOnigashima)
 
 Chaque asset est une fonction Python qui ajoute des **Parts Roblox** à un `kit.Builder` ; la même liste de pièces
 sert aux rendus Blender et au modèle Roblox. À lire avec `OUTILS.md` (API du kit), `CONCEPTION.md` (intention,
 composition, budgets), `SPECS.md` (fiche de chaque module) et la bible de style
-`/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/eh/style/STYLE.md` (recettes des archétypes, palette, pièges). En cas de
+`/tmp/claude-0/s/468800367381/scratchpad/oni/style/STYLE.md` (recettes des archétypes, palette, pièges). En cas de
 désaccord : **SPECS.md > CONCEPTION.md > STYLE.md > OUTILS.md** pour ce qui touche à cette carte ; OUTILS.md fait
 foi pour l'API du kit.
 
@@ -26,6 +26,7 @@ foi pour l'API du kit.
 
 ```python
 from kit import Builder, rot_x, rot_y, rot_z, shade, mix, varier
+from kit import lumiere, lumiere_lanterne, LANTERNE      # lanternes et braseros qui éclairent (§ 10)
 from palette import P, c, schema, SCHEMAS, ZONES
 import plan
 
@@ -102,10 +103,12 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
 
 ## 6. Budgets
 
-- Carte entière : **≤ 24 000 pièces (cible 20 000-22 000), ≤ 1 500 Neon, ≤ 400 transparentes**.
+- Carte entière : **≤ 24 000 pièces (cible 20 000-22 000), ≤ 1 500 Neon, ≤ 400 transparentes, ≤ 160 lumières**
+  (PointLight : `plan.BUDGET_LUMIERES`, § 10).
 - Plafonds par module et par appel : `plan.BUDGETS` et `plan.BUDGET_FONCTION` (`plan.budget_appel(fonction,
   params)` les résout). `carte.py` mesure chaque appel (pièces ajoutées) et liste les dépassements (`hors_budget`).
-- Chaque constructeur rapporte, par fonction et par variante : pièces, Neon, transparentes, emprise, hauteur.
+- Chaque constructeur rapporte, par fonction et par variante : pièces, Neon, transparentes, lumières, emprise,
+  hauteur.
 - Économies (STYLE.md § 3.4 et OUTILS.md) : un grand aplat = un bloc ; `anneau` avec `n` adapté au rayon (12-16
   sous 6, 24 jusqu'à 20, 32-48 au-delà) ; `disque` plein quand le trou ne se voit pas ; détails (fentes, hublots)
   sur la **moitié vue** seulement (l'avant ± 70°) pour la couronne ; le dos des bâtiments de la couronne est simple.
@@ -151,8 +154,8 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
   jamais de bouche, de nez ni de sourcils.
 - **Aucune marque** : pas de canette, pas de manette copiée d'une console du commerce (pas de boutons aux quatre
   couleurs d'une marque, pas de forme exacte).
-- Noms de groupes et de pièces génériques et français. `CarteEgghead` reste un nom de fichier interne ; le modèle
-  publié prendra un nom neutre (« IleDuFutur ») : décision de l'utilisateur.
+- Noms de groupes et de pièces génériques et français. `CarteOnigashima` est le nom de travail du modèle et des
+  fichiers ; le modèle publié pourra prendre un nom neutre : décision de l'utilisateur.
 - Composition : on recompose les archétypes génériques (tours rondes, dômes, soucoupes, cônes rayés, anneaux, tubes
   de verre, nacelles, pièces d'or, palmiers, sol quadrillé, l'œuf fêlé sur un nuage) dans notre propre plan ; on ne
   recopie ni un plan de l'anime ni le décor de EH5.
@@ -160,20 +163,52 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
 ## 9. Contrôles et commandes
 
 ```bash
-cd /home/user/-/roblox/carte-egghead
-PY=/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/bvenv/bin/python
+cd /home/user/-/roblox/carte-onigashima
+PY=/tmp/claude-0/s/468800367381/scratchpad/bvenv/bin/python
 $PY apercu.py assets.tours_rondes:tour_galettes --variant 0 --params '{"hauteur": 200, "diametre": 54}' \
-    --res 1200x675 --samples 12                       # vues A (3/4 avant) et B (3/4 arrière) ; lire les PNG avec Read
+    --res 1200x675 --samples 12                       # vues A (3/4 avant) et B (3/4 arrière), de nuit ; lire les PNG avec Read
+$PY apercu.py assets.tours_rondes:tour_galettes --ambiance jour --res 1200x675 --samples 12   # formes et couleurs de jour
 $PY apercu.py assets.tours_rondes:tour_galettes --cam="0,60,-260" --target-pt="0,90,0" --fov 40   # vue lointaine
-$PY carte.py --stats                                  # build/parts.json + vérifications (sans Blender)
+$PY carte.py --stats                                  # build/parts.json + vérifications, lumières comprises (sans Blender)
 $PY rendu.py --rapide --sans-export --vues capture1 --res 1000x539 --echantillons 12
 ```
 
 - Processeur partagé (4 cœurs, jusqu'à 6 agents) : aperçus ≤ 1200 × 675, 12 à 16 échantillons, **un seul rendu
   Blender à la fois**, pas de rendu inutile. Fichiers de travail dans
-  `/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/eh/build/<module>/`, jamais dans le dossier de la carte.
+  `/tmp/claude-0/s/468800367381/scratchpad/oni/build/<module>/` (option `--dossier` d'`apercu.py` et de `rendu.py`),
+  jamais dans le dossier de la carte.
 - Avant de livrer un asset (STYLE.md § 9.2) : rendus A et B regardés ; couleurs de la palette ; aucune moitié basse
   d'ellipsoïde visible, rien qui flotte par erreur ; studs seulement sur les dessus ; Neon ≤ 10 % des pièces de
   l'asset (hors anneaux lumineux voulus) ; verre isolé ; collisions sensées ; aucun texte, logo, visage, personnage ;
   pièces dans le budget ; `faces_confondues` vide.
 - Ne jamais lancer git (l'orchestrateur s'en charge). Ne modifier que ses propres fichiers.
+
+## 10. Lumières (PointLight) et nuit
+
+La carte se voit **de nuit** par défaut (`plan.AMBIANCE = "nuit"` : aperçus, rendus et place de démo). Le Neon
+brille sans éclairer ses voisins (dans Roblox comme dans les rendus) : ce qui doit **éclairer** (flaque de lumière
+chaude au sol, façade qui rougeoie) porte une lumière. API : OUTILS.md, « Lumières (PointLight) ».
+
+- **Porteuse** : la pièce lumineuse elle-même (cœur Neon d'un lampion, braise, fenêtre allumée), jamais le cadre,
+  le toit ou le socle : `b.ball(..., material="Neon", lumiere=lumiere_lanterne())`. Sans couleur donnée, la lumière
+  prend celle de la pièce. Pour éclairer depuis un point vide (sous un auvent, au centre d'un anneau, dans une
+  maison) : `b.point_lumineux(centre, lumiere(couleur, portee, luminosite))`.
+- **Budget : ≤ 160 lumières pour toute la carte** (`plan.BUDGET_LUMIERES`, compté par `carte.py --stats`, par
+  module dans `par_module`). Les mettre là où le joueur passe et regarde (apparition, allées, devantures) ; dans
+  une rangée de lanternes, une sur deux ou trois porte une lumière, les autres restent en Neon seul. Peu ou pas de
+  lumières dans le lointain (île du ciel, dos des façades) : de loin, le Neon et le Bloom se voient, une PointLight
+  à peine.
+- **Réglages** : `lumiere_lanterne()` (14 studs, luminosité 1,2) pour les lanternes ; portée 8-20 en général,
+  30-60 pour une grande source rare (brasero, porte rougeoyante) ; luminosité 0,5-2 (au-delà, les surfaces
+  proches blanchissent). **`ombres=False`** partout, sauf deux ou trois sources voulues près de l'apparition.
+- **Espacement** : pas deux lumières à moins de 6 studs l'une de l'autre (une seule, plus forte). Sans ombres, la
+  lumière traverse les pièces : une lanterne contre un mur éclaire aussi l'autre côté, jusqu'à sa portée ; si
+  l'autre côté se voit, écarter la lanterne ou réduire sa portée.
+- **Lisibilité** : l'ambiance de nuit (lumière d'ambiance violette, jamais noire) suffit à lire la carte ; les
+  lumières ajoutent des accents, elles ne rendent pas un passage praticable visible : sols et bords restent
+  lisibles par leurs couleurs.
+- **Lune** : le ciel de la place de démo montre une lune au nord (entre nord-ouest et nord-nord-est, environ
+  25-30° au-dessus de l'horizon vue de l'apparition). Une lune construite en pièces impose `"lune_ciel": False`
+  dans `carte.meta()` (sinon deux lunes).
+- **Contrôle** : aperçu de nuit (défaut d'`apercu.py`) pour juger les lumières, aperçu `--ambiance jour` pour les
+  formes et les couleurs ; `controles(...)["lumieres"]` donne le nombre de lumières de l'asset.

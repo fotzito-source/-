@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rendus Blender et exports de la carte (île du futur, style stud).
+"""Rendus Blender et exports de la carte (style stud).
 
 À lancer avec le Python qui contient `bpy` (Blender 5.2 en module) ou via Blender :
     python rendu.py                              # carte.py → build/parts.json → rendus/*.png + exports
@@ -8,7 +8,12 @@
     python rendu.py --sans-rendu                 # exports seulement
     python rendu.py --sans-export --dossier /tmp/controle --res 1200x675 --echantillons 12
     python rendu.py --sans-rendu --export /tmp/essai_export      # exports dans un autre dossier
+    python rendu.py --rapide --sans-export --vues capture1 --ambiance jour --suffixe=-jour
     blender -b -P rendu.py -- --vues plan
+
+Ambiance (`--ambiance`) : par défaut `plan.AMBIANCE` (« nuit » pour cette carte : ciel étoilé, clair de lune, brume
+violette, halo des Neon, lumières ponctuelles des pièces), sinon « jour » ; aussi « crepuscule ». Réglages :
+blender_scene.py (CIEL_NUIT, LUNE, AMBIANT_NUIT, BRUME_NUIT, NEON_NUIT, GLOW, LUMIERE).
 
 Vues (calculées à partir de l'emprise de la carte, aucune coordonnée à régler) :
 - « aerienne » : 3/4 plongeante, depuis le côté du soleil, toute la carte dans le cadre ;
@@ -104,8 +109,9 @@ def main() -> None:
     ap.add_argument("--sans-export", action="store_true")
     ap.add_argument("--echantillons", type=int, default=48)
     ap.add_argument("--res", default="1920x1080")
-    ap.add_argument("--ambiance", choices=("jour", "crepuscule"), default="jour",
-                    help="jour : plein soleil tropical (comme le jeu) ; crepuscule : rendus bonus au soleil couchant")
+    ap.add_argument("--ambiance", choices=bs.AMBIANCES, default=None,
+                    help="nuit : clair de lune, brume violette, halo des Neon, lumières ; jour : plein soleil ; "
+                         "crepuscule : soleil couchant (par défaut : plan.AMBIANCE, sinon jour)")
     ap.add_argument("--suffixe", default="", help="ajouté au nom des images (ex. --suffixe=-crepuscule)")
     ap.add_argument("--dossier", default=None, help="dossier des images (par défaut rendus/)")
     ap.add_argument("--export", dest="dossier_export", default=None, help="dossier des exports (par défaut export/)")
@@ -114,7 +120,7 @@ def main() -> None:
     write_stud_textures()
     b = carte.build_carte()
     meta = carte.meta()
-    nom = meta.get("nom") or "CarteEgghead"
+    nom = meta.get("nom") or "Carte"
     if args.sans_export:
         # rendus de contrôle sans export : dossier temporaire propre au processus (plusieurs rendus peuvent tourner
         # en parallèle, et rien n'est laissé dans le projet)
@@ -134,19 +140,18 @@ def main() -> None:
     if inconnues:
         sys.exit(f"vues inconnues : {inconnues} (connues : {sorted(vues)})")
 
+    import plan as _plan
+    ambiance = args.ambiance or getattr(_plan, "AMBIANCE", "jour")
+    if ambiance not in bs.AMBIANCES:
+        sys.exit(f"plan.AMBIANCE inconnue : {ambiance!r} (connues : {', '.join(bs.AMBIANCES)})")
+
     bs.reset_scene()
     st = bs.build(pj)
-    print(json.dumps({k: v for k, v in st.items() if k != "tris_by_object"}))
+    print(json.dumps({"ambiance": ambiance, **{k: v for k, v in st.items() if k != "tris_by_object"}}))
     lo, hi = bornes(b.parts)
     rayon = float(np.linalg.norm(hi - lo)) / 2
-    if args.ambiance == "crepuscule":
-        # soleil bas à l'ouest (azimut 250), ciel orangé et rose : silhouettes, Neon qui ressortent
-        bs.setup_world(sun_elev=10, sun_azim=250, exposure=0.0, ciel=bs.CIEL_CREPUSCULE, soleil=(1.0, 0.62, 0.38),
-                       soleil_energie=3.6, ciel_force=1.4)
-        bs.setup_brume(debut=max(80.0, rayon * 0.6), profondeur=1000, maximum=0.35, couleur=(0.78, 0.50, 0.42))
-    else:
-        bs.setup_world()
-        bs.setup_brume(debut=max(150.0, rayon * 1.1), profondeur=1400, maximum=0.30, couleur=bs.CIEL_JOUR[0])
+    # ciel, soleil ou lune, brume, halo des Neon (réglages : blender_scene.reglages_ambiance)
+    bs.setup_ambiance(ambiance, rayon=rayon)
 
     out = Path(args.dossier) if args.dossier else HERE / "rendus"
     w, h = (int(v) for v in args.res.split("x"))
@@ -155,7 +160,6 @@ def main() -> None:
         w, h, samples = w // 2, h // 2, 12
     if not args.sans_rendu:
         import bpy
-        import plan as _plan
         out.mkdir(parents=True, exist_ok=True)
         for name in noms:
             t0 = time.time()

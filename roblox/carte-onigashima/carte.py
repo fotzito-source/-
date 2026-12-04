@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Carte « île du futur » (CarteEgghead) : assemble toute la carte d'après plan.py (cotes) et assets/*.py.
+"""Carte Onigashima (CarteOnigashima) : assemble toute la carte d'après plan.py (cotes) et assets/*.py.
 
 Interface attendue par rendu.py :
 - `build_carte(seed=7) -> Builder` : toute la carte, pivot = origine = centre de la pelouse au niveau du sol (y = 0) ;
-- `meta() -> dict` : {"nom": "CarteEgghead", "version": …} (nom du modèle et des fichiers exportés) ;
+- `meta() -> dict` : {"nom": "CarteOnigashima", "version": …, "ambiance": plan.AMBIANCE} (nom du modèle et des
+  fichiers exportés ; ambiance de la place de démo) ;
 - `verifications(b) -> dict` : contrôles (la liste « problemes » doit rester vide ; « provisoires » informe) ;
 - `VUES` = plan.VUES : {nom: ((x, y, z) caméra, (x, y, z) cible, champ vertical en degrés)}.
 
@@ -20,7 +21,8 @@ Ordre de construction (SPECS.md, fiche carte.py) :
 Chaque module d'assets est importé à part : un module ou une fonction absente, ou qui lève une exception, est
 remplacé par un bloc provisoire lavande à l'emprise de l'emplacement (groupe Provisoire/<id>) et listé dans
 `verifications(b)["provisoires"]` : la carte se construit toujours. Chaque appel est mesuré (pièces, Neon,
-transparentes) et comparé à plan.budget_appel (par appel), plan.BUDGETS (par module) et plan.BUDGET_CARTE.
+transparentes, lumières) et comparé à plan.budget_appel (par appel), plan.BUDGETS (par module), plan.BUDGET_CARTE
+et plan.BUDGET_LUMIERES (PointLight de toute la carte).
 
     python carte.py                     # build/parts.json + vérifications (résumé)
     python carte.py --stats             # + pièces par groupe racine et par module, appels hors budget
@@ -44,11 +46,11 @@ sys.path.insert(0, str(HERE))
 import numpy as np  # noqa: E402
 
 import plan  # noqa: E402
-from kit import (GROUPE_REPERES, Builder, _faces_confondues, bornes, controles, exporter_roblox,  # noqa: E402
-                 mix)
+from kit import (GROUPE_REPERES, Builder, _faces_confondues, a_lumiere, bornes, controles,  # noqa: E402
+                 exporter_roblox, mix)
 from palette import c as coul  # noqa: E402
 
-NOM = "CarteEgghead"
+NOM = "CarteOnigashima"
 VERSION = "1.0"
 VUES = dict(plan.VUES)
 
@@ -159,7 +161,8 @@ def poser(b: Builder, suivi: Suivi, ident: str, cle: str, variante: int, params:
         suivi.provisoires.append({"id": ident, "fonction": cle, "raison": raison})
     n, neon, transp = _compter(b.parts[n0:])
     suivi.appels.append({"id": ident, "fonction": cle, "variante": variante, "params": params, "pieces": n,
-                         "neon": neon, "transp": transp, "provisoire": f is None})
+                         "neon": neon, "transp": transp, "provisoire": f is None,
+                         "lumieres": sum(1 for p in b.parts[n0:] if a_lumiere(p))})
     suivi.resultats[ident] = res if isinstance(res, dict) else {}
     return suivi.resultats[ident]
 
@@ -791,7 +794,8 @@ def build_carte(seed: int = 7) -> Builder:
 
 
 def meta() -> dict:
-    return {"nom": NOM, "version": VERSION}
+    # « ambiance » : éclairage de la place de démo écrite par roblox_export.luau (« nuit » ou « jour »)
+    return {"nom": NOM, "version": VERSION, "ambiance": plan.AMBIANCE}
 
 
 # =====================================================================================================================
@@ -1060,16 +1064,20 @@ def verifications(b: Builder) -> dict:
         pb["hors_budget"].append(f"carte : {ctl['neon']} Neon > {BC['neon']}")
     if ctl["transparentes"] > BC["transparentes"]:
         pb["hors_budget"].append(f"carte : {ctl['transparentes']} transparentes > {BC['transparentes']}")
+    if ctl["lumieres"] > plan.BUDGET_LUMIERES:
+        pb["hors_budget"].append(f"carte : {ctl['lumieres']} lumières (PointLight) > {plan.BUDGET_LUMIERES}")
     par_module: dict = {}
     appels_hors = []
     provisoires = []
     if suivi is not None:
         tot = defaultdict(lambda: [0, 0, 0])
+        lum = defaultdict(int)                     # lumières par module (information ; plafond : carte entière)
         for a in suivi.appels:
             if a["provisoire"]:
                 tot["provisoires"][0] += a["pieces"]
                 continue
             mod = _module_budget(a["fonction"])
+            lum[mod] += a.get("lumieres", 0)
             for k, v in enumerate((a["pieces"], a["neon"], a["transp"])):
                 tot[mod][k] += v
             cap = plan.budget_appel(a["fonction"], a["params"], a["variante"])
@@ -1081,10 +1089,11 @@ def verifications(b: Builder) -> dict:
                             or p.group.startswith(("Tours/MurDeFond", "Tours/Tubes", "Tours/Limites",
                                                    "Tours/FondsDeBaie"))])
         tot["carte"] = list(propres)
+        lum["carte"] = ctl["lumieres"] - sum(lum.values())     # posées par carte.py elle-même
         for mod, (cap, capn, capt) in plan.BUDGETS.items():
             v = tot.get(mod, [0, 0, 0])
             par_module[mod] = {"pieces": v[0], "plafond": cap, "neon": v[1], "plafond_neon": capn,
-                               "transp": v[2], "plafond_transp": capt}
+                               "transp": v[2], "plafond_transp": capt, "lumieres": lum.get(mod, 0)}
             if v[0] > cap or v[1] > capn or v[2] > capt:
                 pb["hors_budget"].append(f"module {mod} : {tuple(v)} > {(cap, capn, capt)}")
         par_module["provisoires"] = {"pieces": tot["provisoires"][0]}
@@ -1099,6 +1108,7 @@ def verifications(b: Builder) -> dict:
         "neon": ctl["neon"],
         "verre": ctl["verre"],
         "transparentes": ctl["transparentes"],
+        "lumieres": ctl["lumieres"],
         "pieces_a_studs": ctl["pieces_a_studs"],
         "sans_collision": ctl["sans_collision"],
         "reperes": len(noms_rep),
@@ -1163,10 +1173,11 @@ def main() -> None:
     court = {k: x for k, x in v.items() if k not in ("provisoires", "par_module")}
     print(json.dumps({"fichier": str(out), "secondes": b._duree, **court}, ensure_ascii=False, default=str))
     if args.stats:
+        print(f"lumières (PointLight) : {v['lumieres']} / {plan.BUDGET_LUMIERES}")
         print("pièces par groupe racine :")
         for k, n in b.stats().items():
             print(f"  {n:6d}  {k}")
-        print("par module (pièces, Neon, transparentes / plafonds) :")
+        print("par module (pièces, Neon, transparentes, lumières / plafonds) :")
         for k, d in v["par_module"].items():
             print(f"  {k:14s} {json.dumps(d, ensure_ascii=False)}")
         print("faces confondues par module (problèmes, même teinte ; premiers cas) :")

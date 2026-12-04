@@ -1081,11 +1081,18 @@ VUES = {
     "plan_carte": ((0.0, 4500.0, -62.5), (0.0, 0.0, -62.55), 13.4),
 }
 RESOLUTIONS = {"capture1": (2000, 1077), "capture2": (2000, 1050), "plan_carte": (1200, 1500)}
+# Ambiance par défaut de cette carte : « nuit » (nuit japonaise : ciel indigo, lune, brume violette, lanternes) ou
+# « jour ». rendu.py et apercu.py la prennent sauf option --ambiance ; carte.meta() la transmet à roblox_export.luau
+# (éclairage de la place de démo, option --ambiance du script pour forcer l'autre).
+AMBIANCE = "nuit"
 
 # =====================================================================================================
 # 10. Budgets (pièces, Neon, verre/transparentes) — plafonds par module ; la carte entière ≤ 24 000 / 1 500 / 400
 # =====================================================================================================
 BUDGET_CARTE = {"pieces": 24000, "neon": 1500, "transparentes": 400, "cible": 21000}
+# Lumières : pièces qui portent une PointLight (champ `lumiere` du kit) dans toute la carte ; carte.py --stats les
+# compte (« lumieres ») et signale un dépassement dans « hors_budget ».
+BUDGET_LUMIERES = 160
 BUDGETS = {
     # module: (pièces, Neon, transparentes) — totaux de tout ce que le module pose sur la carte
     "carte": (2400, 40, 60),           # sol, routes, trottoirs, bordures, marquages, mur de fond, repères, tubes

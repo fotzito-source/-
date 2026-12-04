@@ -18,6 +18,10 @@ Conventions Roblox reprises telles quelles :
 Assemblages arrondis (méthodes du Builder, faits uniquement de primitives) : `anneau`, `disque`, `cone_etage`, `dome`,
 `oeuf`, `tube`, `boule_flottante` ; outils : `cyl_entre`, `bloc_entre`, `repere`, `decouper`. Chacun renvoie un objet
 `Pieces` (la liste des Parts créées, plus un dictionnaire `info`). Mode d'emploi complet : OUTILS.md.
+
+Lumières : toute primitive et tout assemblage accepte `lumiere=` (réglage d'une PointLight Roblox : couleur, portée,
+luminosité, ombres ; voir `lumiere`, `lumiere_lanterne`) et le pose sur UNE pièce (la pièce principale d'un
+assemblage) ; `point_lumineux` pose une lumière seule (pièce invisible). Budget de la carte : plan.BUDGET_LUMIERES.
 """
 
 from __future__ import annotations
@@ -47,6 +51,15 @@ GROUPE_REPERES = "Reperes"
 VERRE = "#AEE6FF"         # verre bleuté des tubes et des hublots
 NEON_CYAN = "#3DE8FF"     # halo de lévitation
 BLANC_LABO = "#EEF1F6"    # blanc cassé des socles et colliers
+
+# Lumières : une pièce peut porter une PointLight Roblox (champ `lumiere` de Part, format de parts.json :
+# {"couleur": [r, g, b] entiers 0-255, "portee": studs, "luminosite": nombre, "ombres": bool}).
+LUMIERE_CLES = ("couleur", "portee", "luminosite", "ombres")
+LUMIERE_PORTEE = (4.0, 60.0)          # PointLight.Range, en studs (Roblox plafonne à 60)
+LUMIERE_LUMINOSITE = (0.1, 5.0)       # PointLight.Brightness
+LUMIERE_PORTEE_DEFAUT = 16.0
+LUMIERE_LUMINOSITE_DEFAUT = 1.0
+LANTERNE = "#FF8A3D"                  # lueur chaude d'une lanterne de papier (couleur conseillée, remplaçable)
 
 
 def rot_x(deg: float) -> np.ndarray:
@@ -138,6 +151,83 @@ class Part:
     shadow: bool = True
     label: dict | None = None  # panneau texte : {face, text, color, bg?, font?, glow?}
     attrs: dict = field(default_factory=dict)
+    # PointLight portée par la pièce (lanterne, braise, fenêtre allumée) : {couleur, portee, luminosite, ombres}
+    # ou None. Mis en forme et contrôlé à la création (normaliser_lumiere) ; couleur absente = celle de la pièce.
+    lumiere: dict | None = None
+
+    def __post_init__(self):
+        if self.lumiere is not None:
+            self.lumiere = normaliser_lumiere(self.lumiere, self.color)
+
+
+def normaliser_lumiere(l, couleur_piece=None) -> dict | None:
+    """Contrôle et met en forme un réglage de lumière (PointLight Roblox) au format de parts.json :
+    {"couleur": [r, g, b] entiers 0-255, "portee": 4 à 60 studs, "luminosite": 0,1 à 5, "ombres": bool}.
+
+    Accepte None ou False (pas de lumière : renvoie None), True (réglage par défaut), un dict complet ou partiel
+    (défauts : portée 16, luminosité 1, sans ombres, couleur `couleur_piece`), une couleur "#RRGGBB", "#RGB" ou
+    (r, g, b). Lève ValueError sur une clé inconnue, une couleur invalide ou une valeur hors bornes.
+    """
+    if l is None or l is False:
+        return None
+    if l is True:
+        l = {}
+    if not isinstance(l, dict):
+        raise ValueError(f"lumiere : dict attendu ({', '.join(LUMIERE_CLES)}), reçu {l!r}")
+    inconnues = sorted(set(l) - set(LUMIERE_CLES))
+    if inconnues:
+        raise ValueError(f"lumiere : clés inconnues {inconnues} (clés permises : {', '.join(LUMIERE_CLES)})")
+    c = l.get("couleur")
+    if c is None:
+        c = couleur_piece
+    if c is None:
+        raise ValueError("lumiere : couleur manquante")
+    try:
+        c = hexrgb(c) if isinstance(c, str) else c
+        assert _est_couleur(c)
+        c = [int(round(float(v))) for v in c]
+    except (AssertionError, ValueError, TypeError):
+        raise ValueError(f"lumiere : couleur invalide {l.get('couleur')!r}") from None
+    if any(v < 0 or v > 255 for v in c):
+        raise ValueError(f"lumiere : couleur hors de 0-255 {c}")
+    try:
+        portee = float(l.get("portee", LUMIERE_PORTEE_DEFAUT))
+        lum = float(l.get("luminosite", LUMIERE_LUMINOSITE_DEFAUT))
+    except (ValueError, TypeError):
+        raise ValueError(f"lumiere : portee et luminosite doivent être des nombres ({l!r})") from None
+    if not LUMIERE_PORTEE[0] <= portee <= LUMIERE_PORTEE[1]:
+        raise ValueError(f"lumiere : portee {portee} hors de {LUMIERE_PORTEE[0]:g}-{LUMIERE_PORTEE[1]:g} studs "
+                         "(PointLight.Range)")
+    if not LUMIERE_LUMINOSITE[0] <= lum <= LUMIERE_LUMINOSITE[1]:
+        raise ValueError(f"lumiere : luminosite {lum} hors de {LUMIERE_LUMINOSITE[0]:g}-{LUMIERE_LUMINOSITE[1]:g} "
+                         "(PointLight.Brightness)")
+    ombres = l.get("ombres", False)
+    if not isinstance(ombres, (bool, np.bool_)):
+        raise ValueError(f"lumiere : ombres doit valoir True ou False, reçu {ombres!r}")
+    return {"couleur": c, "portee": _clean(portee), "luminosite": _clean(lum), "ombres": bool(ombres)}
+
+
+def lumiere(couleur=None, portee: float = LUMIERE_PORTEE_DEFAUT, luminosite: float = LUMIERE_LUMINOSITE_DEFAUT,
+            ombres: bool = False) -> dict:
+    """Réglage d'une PointLight, à passer en `lumiere=` à une primitive ou à un assemblage (une seule lumière par
+    appel). `couleur` None : la couleur de la pièce qui la porte (une lanterne Neon orange éclaire en orange).
+    `portee` = PointLight.Range (4-60 studs), `luminosite` = Brightness (0,1-5), `ombres` = Shadows (coûteuses :
+    False sauf exception). Les valeurs sont contrôlées tout de suite."""
+    l = {"couleur": couleur, "portee": portee, "luminosite": luminosite, "ombres": ombres}
+    normaliser_lumiere(l, (255, 255, 255))          # contrôle immédiat (la couleur réelle est résolue sur la pièce)
+    return l
+
+
+def lumiere_lanterne(couleur=None, portee: float = 14.0, luminosite: float = 1.2) -> dict:
+    """Préréglage « lanterne » (lampion de papier, lanterne de pierre, fanal de pont) : lueur chaude de 14 studs,
+    luminosité 1,2, sans ombres. À porter par la pièce lumineuse (Neon) de la lanterne, pas par son cadre : la
+    couleur par défaut est celle de la pièce porteuse (sinon `LANTERNE` ou une couleur de la palette)."""
+    return lumiere(couleur, portee, luminosite, False)
+
+
+def a_lumiere(p: Part) -> bool:
+    """La pièce porte-t-elle une lumière (PointLight) ?"""
+    return p.lumiere is not None and p.lumiere is not False
 
 
 def hexrgb(h: str) -> tuple:
@@ -191,10 +281,14 @@ class Pieces(list):
         self.info = dict(info)
 
     def regler(self, **props) -> "Pieces":
-        """Change un attribut sur toutes les pièces, ex. `regler(collide=False, shadow=False)`."""
+        """Change un attribut sur toutes les pièces, ex. `regler(collide=False, shadow=False)`. `regler(lumiere=None)`
+        éteint les lumières ; pour en poser une, `lumiere=` à l'appel de l'assemblage (une seule lumière)."""
         for k, v in props.items():
             if k == "material":
                 assert v in MATERIALS, v
+            if k == "lumiere" and v is not None and v is not False:
+                raise ValueError("regler(lumiere=…) poserait une PointLight sur chaque pièce : passer lumiere= à "
+                                 "l'assemblage (une seule lumière) ou régler p.lumiere sur la pièce choisie")
             for p in self:
                 if not hasattr(p, k):
                     raise AttributeError(f"Part n'a pas d'attribut {k!r}")
@@ -353,6 +447,18 @@ class Builder:
         return self.part("block", (float(np.linalg.norm(d)), epaisseur, largeur), (p0 + p1) / 2,
                          repere_direction(d, haut), color, **kw)
 
+    def point_lumineux(self, centre, lumiere, name: str = "Lumiere") -> Part:
+        """Lumière seule en un point (repère courant) : petite pièce invisible de 0,2 stud (sans collision, sans
+        ombre ; ni Touch ni Query dans Roblox) qui porte la PointLight. Pour éclairer d'un endroit sans pièce : centre
+        d'un grand anneau, intérieur d'une maison, dessous d'un auvent. `lumiere` : réglage avec sa couleur (la pièce
+        est invisible), ex. `kit.lumiere(LANTERNE, 18, 1.5)`. Compte dans le budget des lumières, ni dans les Neon ni
+        dans les transparentes. 1 pièce."""
+        l = normaliser_lumiere(lumiere, None)
+        if l is None:
+            raise ValueError("point_lumineux : réglage de lumière manquant")
+        return self.part("block", (0.2, 0.2, 0.2), centre, None, "#ffffff", name=name, transparency=1.0,
+                         collide=False, shadow=False, lumiere=l)
+
     def repere(self, nom: str, centre, taille=(6, 1, 6), yaw: float = 0.0) -> Part:
         """Repère invisible pour le jeu, rangé dans le dossier racine `Reperes` quel que soit le groupe courant.
 
@@ -390,6 +496,8 @@ class Builder:
         En "carre" et "plat", deux segments qui se recouvrent n'ont jamais la même épaisseur (paliers de +0,04,
         soit 0,02 de chaque côté ; une rondelle large à petit trou en demande 3 à 5) : aucune face n'est confondue
         avec celle d'un voisin (sinon scintillement dans Roblox, taches noires dans Cycles).
+        `lumiere=` : une seule PointLight, portée par le premier segment (sur le cercle, pas au centre : pour une
+        lumière au centre d'un grand anneau, `point_lumineux`).
         Pièces : round(n × arc / 360), soit 24 pour un anneau complet par défaut (12-16 suffisent sous 6 studs de
         rayon).
         """
@@ -421,6 +529,7 @@ class Builder:
                 while paliers[k] in pris:
                     paliers[k] += 1
         nom = kw.pop("name", "Anneau")
+        lum = kw.pop("lumiere", None)          # une seule lumière, portée par le premier segment
         out = Pieces(segments=m, rayon=rayon, centre=_pt(c), paliers=max(paliers) + 1)
         for k in range(m):
             th = math.radians(depart) + (k + 0.5) * step
@@ -435,10 +544,12 @@ class Builder:
             R = np.column_stack([X, Y, np.cross(X, Y)])          # Z local = rayon vers l'extérieur
             bosse = 0.04 * paliers[k]
             col = cols[k % len(cols)]
+            lk = lum if k == 0 else None
             if section == "rond":
-                p = self.part("cyl", (long_, epaisseur, epaisseur), pos, R, col, name=nom, **kw)
+                p = self.part("cyl", (long_, epaisseur, epaisseur), pos, R, col, name=nom, lumiere=lk, **kw)
             else:
-                p = self.part("block", (long_, epaisseur + bosse, w), pos, R, col, studs=studs, name=nom, **kw)
+                p = self.part("block", (long_, epaisseur + bosse, w), pos, R, col, studs=studs, name=nom, lumiere=lk,
+                              **kw)
             out.append(p)
         return out
 
@@ -450,7 +561,8 @@ class Builder:
         Percé (`rayon_int` > 0) : rondelle de n blocs (anneau section "plat"), n pièces (24 par défaut). Le bord
         intérieur (polygone) est inscrit dans le cercle de rayon `rayon_int` : autour d'une colonne de ce rayon,
         il reste caché dedans (aucun jour entre la rondelle et la colonne).
-        Orientation : `axe` / `rot` comme `anneau`.
+        Orientation : `axe` / `rot` comme `anneau`. `lumiere=` : portée par le disque plein, ou par le premier
+        segment d'un disque percé.
         """
         F = _orient(axe, rot)
         if rayon_int > 0:
@@ -480,6 +592,7 @@ class Builder:
         - `hauteurs` : liste des hauteurs d'étage (remise à l'échelle de `hauteur`) pour des rayures inégales.
         - `pointe` : None, une couleur, ou (couleur, rayon) : boule au sommet (+1 pièce).
         - `studs="top"` : studs sur les marches visibles (dessus de chaque étage).
+        - `lumiere=` : une seule PointLight, portée par l'étage du milieu (index `etages // 2`).
         Pièces : `etages` (+1 avec la pointe).
         """
         assert profil in ("milieu", "bas"), profil
@@ -494,6 +607,7 @@ class Builder:
             studs = {"top": ("Top",), "none": ()}[studs]
         cap = ("Right",) if "Top" in studs else ()
         nom = kw.pop("name", "Cone")
+        lum = kw.pop("lumiere", None)
         R = F @ rot_z(90)
         out = Pieces()
         y = 0.0
@@ -502,7 +616,8 @@ class Builder:
             r = rayon_bas + (rayon_haut - rayon_bas) * f
             assert r > 0, ("cone_etage : rayon nul", i)
             out.append(self.part("cyl", (h, 2 * r, 2 * r), b0 + F @ np.array([0.0, y + h / 2, 0.0]), R,
-                                 cols[i % len(cols)], studs=cap, name=nom, **kw))
+                                 cols[i % len(cols)], studs=cap, name=nom,
+                                 lumiere=lum if i == len(hs) // 2 else None, **kw))
             y += h
         sommet = b0 + F @ np.array([0.0, hauteur, 0.0])
         if pointe is not None:
@@ -531,6 +646,7 @@ class Builder:
           (ellipsoïde sans collision) ou "gradins" (ellipsoïde sans collision + 4 cylindres invisibles en
           escalier qui suivent la forme : on peut marcher dessus).
         - `material="Glass", transparency=0.4` pour un dôme de verre (le tambour reste opaque).
+        - `lumiere=` : portée par l'ellipsoïde (lumière au centre de la base : lanterne sous coupole).
         Pièces : 1 (+1 tambour, +4 gradins).
         """
         assert collision in ("boite", "aucune", "gradins"), collision
@@ -569,7 +685,8 @@ class Builder:
         Deux ellipsoïdes : un « ventre » bas et rond (hauteur 2 × `ventre` × `hauteur`) et un grand ellipsoïde
         sur toute la hauteur ; sous la ligne du ventre, le grand reste caché dans le petit (vérifié), au-dessus
         c'est lui qu'on voit. `ventre` = 0,5 : un seul ellipsoïde ; 0,35-0,42 : œuf franc. `enfonce` : enfonce
-        l'œuf dans le sol (assise plate). `rot` : inclinaison. Pièces : 2 (1 si `ventre` ≥ 0,5).
+        l'œuf dans le sol (assise plate). `rot` : inclinaison. `lumiere=` : une seule PointLight, portée par le
+        grand ellipsoïde (centre à mi-hauteur : lampion ovale). Pièces : 2 (1 si `ventre` ≥ 0,5).
         """
         assert 0.2 <= ventre <= 0.5, ventre
         F = _mat(rot)
@@ -577,10 +694,11 @@ class Builder:
         H = float(hauteur)
         a = ventre * H                                         # demi-hauteur du ventre
         nom = kw.pop("name", "Oeuf")
+        lum = kw.pop("lumiere", None)
         out = Pieces()
         if ventre >= 0.5 - 1e-9:
             out.append(self.ellipsoid(b0 + F @ np.array([0.0, H / 2, 0.0]), (2 * rayon, H, 2 * rayon), couleur,
-                                      rot=F, name=nom, **kw))
+                                      rot=F, name=nom, lumiere=lum, **kw))
         else:
             r_bas = rayon * 2 * math.sqrt(a * (H - a)) / H     # rayon du ventre : les deux se rejoignent en y = a
             # Contrôle : sous y = a, le grand ellipsoïde reste dans le ventre (aucune bosse sous l'œuf)
@@ -591,7 +709,7 @@ class Builder:
             out.append(self.ellipsoid(b0 + F @ np.array([0.0, a, 0.0]), (2 * r_bas, 2 * a, 2 * r_bas), couleur,
                                       rot=F, name=nom, **kw))
             out.append(self.ellipsoid(b0 + F @ np.array([0.0, H / 2, 0.0]), (2 * rayon, H, 2 * rayon), couleur,
-                                      rot=F, name=nom, **kw))
+                                      rot=F, name=nom, lumiere=lum, **kw))
         out.info.update(sommet=_pt(b0 + F @ np.array([0.0, H, 0.0])))
         return out
 
@@ -612,8 +730,11 @@ class Builder:
         - `coeur` : une couleur → fil Neon dans l'axe, arrêté 0,05 avant chaque bout (tube plein seulement).
         - `materiau`, `transparence` : Glass et 0,45 par défaut (0 pour un autre matériau, sauf valeur donnée) ;
           `materiau="SmoothPlastic"` pour une conduite opaque.
+        - `lumiere=` : une seule PointLight, au milieu du tube : portée par le cœur s'il y en a un, sinon par le tube
+          plein, ou par la lame du fond d'un tube creux.
         Pièces : plein 1 + colliers (+1 cœur) ; creux `creux` × (1 + colliers).
         """
+        lum = kw.pop("lumiere", None)
         p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
         d = p1 - p0
         L = float(np.linalg.norm(d))
@@ -642,9 +763,11 @@ class Builder:
                 # Paliers de longueur (+0,04) : les faces de bout de deux lames voisines se recouvrent dans le coin
                 # intérieur ; décalées de 0,02, elles ne sont jamais dans le même plan.
                 pal = 2 if (nl % 2 and k == nl - 1) else k % 2
-                out.append(self.part("block", (L + 0.04 * pal, ep, larg), ctr, R, couleur, name=nom, **tkw))
+                out.append(self.part("block", (L + 0.04 * pal, ep, larg), ctr, R, couleur, name=nom,
+                                     lumiere=lum if k == 0 else None, **tkw))
         else:
-            out.append(self.cyl_entre(p0, p1, rayon, couleur, name=nom, **tkw))
+            avec_coeur = coeur is not None
+            out.append(self.cyl_entre(p0, p1, rayon, couleur, name=nom, lumiere=None if avec_coeur else lum, **tkw))
         if isinstance(colliers, (int, np.integer)):
             k = int(colliers)
             fr = [] if k <= 0 else [0.5] if k == 1 else [i / (k - 1) for i in range(k)]
@@ -674,7 +797,7 @@ class Builder:
         if coeur is not None and not creux:
             ins = min(0.05, L / 4)       # arrêté avant les bouts : ses disques ne se confondent pas avec ceux du tube
             out.append(self.cyl_entre(p0 + d / L * ins, p1 - d / L * ins, max(0.1, 0.18 * rayon), coeur,
-                                      material="Neon", collide=False, shadow=False, name="Coeur"))
+                                      material="Neon", collide=False, shadow=False, name="Coeur", lumiere=lum))
         return out
 
     def boule_flottante(self, centre, rayon: float, couleur, *, aplatissement: float = 0.8, hublot=VERRE,
@@ -688,6 +811,7 @@ class Builder:
         - `aplatissement` : hauteur / largeur de la coque. `hublot`, `ceinture` (anneau de 16 segments autour de
           l'équateur), `halo`, `socle` : une couleur, ou None pour s'en passer. `faisceau=False` : pas de faisceau.
         - `**kw` (collide, shadow…) s'applique à la coque et à la bulle ; halo et faisceau sont sans collision.
+          `lumiere=` : une seule PointLight, portée par la coque.
         Pièces : coque 1 + hublot 1 + halo 1 + faisceau 1 + socle 2 = 6 par défaut (+16 avec la ceinture).
         """
         c = np.asarray(centre, float)
@@ -742,7 +866,18 @@ class Builder:
             out[top] = out.get(top, 0) + 1
         return dict(sorted(out.items(), key=lambda kv: -kv[1]))
 
+    def lumieres(self) -> list:
+        """Pièces qui portent une lumière (PointLight)."""
+        return [p for p in self.parts if a_lumiere(p)]
+
     def save_json(self, path: Path, meta: dict | None = None) -> None:
+        # une lumière réglée à la main après coup (p.lumiere = {...}) est remise au format de parts.json (ou refusée)
+        for p in self.parts:
+            if p.lumiere is not None:
+                try:
+                    p.lumiere = normaliser_lumiere(p.lumiere, p.color)
+                except ValueError as e:
+                    raise ValueError(f"{p.group}/{p.name} : {e}") from None
         data = {"meta": meta or {}, "parts": [asdict(p) for p in self.parts]}
         Path(path).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -766,7 +901,9 @@ def lune_path() -> str | None:
 
 def exporter_roblox(parts_json, dossier, *options: str) -> dict:
     """Lance roblox_export.luau sur `parts_json` : écrit NOM.rbxm, NOM.rbxmx et NOM-demo.rbxl dans `dossier`, relit
-    les fichiers (contrôles) et renvoie le résumé JSON imprimé par le script. Lève RuntimeError en cas d'échec."""
+    les fichiers (contrôles) et renvoie le résumé JSON imprimé par le script. Lève RuntimeError en cas d'échec.
+    `options` : passées au script, ex. "--ambiance", "jour" (éclairage de la place de démo ; par défaut
+    meta.ambiance de parts.json, sinon "nuit"), "--stud-id", "rbxassetid://123"."""
     import subprocess
     lune = lune_path()
     if not lune:
@@ -913,6 +1050,13 @@ def controles(parts) -> dict:
     for p in parts:
         par_forme[p.shape] = par_forme.get(p.shape, 0) + 1
     reperes = [p for p in parts if p.group == GROUPE_REPERES or p.group.startswith(GROUPE_REPERES + "/")]
+    lumieres_invalides = []           # lumières réglées à la main après coup (p.lumiere = …) hors du format permis
+    for p in parts:
+        if p.lumiere is not None:
+            try:
+                normaliser_lumiere(p.lumiere, p.color)
+            except ValueError as e:
+                lumieres_invalides.append((p.name, p.group, str(e)[:120]))
     confondues, memes = _faces_confondues(parts)
     pb = {
         "trop_grandes": [(p.name, p.group, p.size) for p in parts if max(p.size) > TAILLE_MAX][:10],
@@ -924,6 +1068,7 @@ def controles(parts) -> dict:
         "boules_non_rondes": [(p.name, p.group, p.size) for p in parts
                               if p.shape == "ball" and max(p.size) - min(p.size) > 1e-3][:10],
         "reperes_visibles": [p.name for p in reperes if p.transparency < 1 or p.collide][:10],
+        "lumieres_invalides": lumieres_invalides[:10],
         "faces_confondues": confondues,
     }
     return {
@@ -934,6 +1079,7 @@ def controles(parts) -> dict:
         "neon": sum(1 for p in parts if p.material == "Neon"),
         "verre": sum(1 for p in parts if p.material == "Glass"),
         "transparentes": sum(1 for p in parts if 0 < p.transparency < 1),
+        "lumieres": sum(1 for p in parts if a_lumiere(p)),          # PointLight (budget : plan.BUDGET_LUMIERES)
         "pieces_a_studs": sum(1 for p in parts if p.studs),
         "sans_collision": sum(1 for p in parts if not p.collide),
         "reperes": sorted(p.name for p in reperes),

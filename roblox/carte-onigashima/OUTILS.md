@@ -1,28 +1,29 @@
-# Outils de la carte « île du futur » (CarteEgghead)
+# Outils de la carte Onigashima (CarteOnigashima)
 
-Carte autonome d'un nouveau jeu Roblox (pas une zone de couloir) : une île scientifique futuriste, **sol entièrement
-en studs**, bâtiments **arrondis, propres, façon jouet** (dômes, œufs, anneaux, cônes rayés, tubes de verre), en
-**plein soleil tropical**. Même chaîne que les zones précédentes, étendue aux formes rondes :
+Carte autonome d'un nouveau jeu Roblox (pas une zone de couloir), **sol entièrement en studs**, décrite en Parts
+Roblox par des scripts Python. Même chaîne que les zones précédentes, étendue aux formes rondes et aux **lumières**
+(PointLight des lanternes) ; ambiance de **nuit** par défaut (`plan.AMBIANCE`) pour les rendus et la place de démo :
 
 ```
 carte.py + assets/*.py ──► kit.Builder ──► build/parts.json ──┬──► blender_scene.py ──► rendus PNG, .blend, .glb
                                                               └──► roblox_export.luau (Lune) ──► .rbxm, .rbxmx, -demo.rbxl
 ```
 
-`CarteEgghead` est un nom de fichier interne, jamais affiché aux joueurs.
+`CarteOnigashima` est le nom du modèle et des fichiers, jamais affiché aux joueurs (Onigashima, « l'île des
+démons », est l'île du conte de Momotarō : nom de folklore, permis ; aucun autre nom de la licence).
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `kit.py` | Le kit : `Builder`, primitives (bloc, coin, cylindre, boule, **ellipsoïde**), assemblages arrondis, repères, découpage, contrôles, export Lune |
-| `carte.py` | La carte complète : sol, routes, couronne, barrière invisible des façades, tapis, centre, ciel, mobilier, repères ; `--stats` (pièces, budgets, contrôles) et `--export DOSSIER` (Lune) |
+| `kit.py` | Le kit : `Builder`, primitives (bloc, coin, cylindre, boule, **ellipsoïde**), assemblages arrondis, **lumières** (`lumiere=`, `point_lumineux`), repères, découpage, contrôles, export Lune |
+| `carte.py` | La carte complète : sol, routes, couronne, barrière invisible des façades, tapis, centre, ciel, mobilier, repères ; `--stats` (pièces, budgets, lumières, contrôles) et `--export DOSSIER` (Lune) |
 | `assets/exemple.py` | Asset de référence : kiosque rond (conventions, budget, panneau) |
 | `assets/test_primitives.py` | Vitrine de toutes les formes du kit (contrôle visuel et d'export) |
-| `blender_scene.py` | Scène Blender : maillages des pièces, matériau stud, ciel tropical, brume, caméras, rendu Cycles, exports |
+| `blender_scene.py` | Scène Blender : maillages des pièces, matériau stud, ambiances (nuit par défaut, jour, crépuscule), lampes des pièces éclairées, brume, caméras, rendu Cycles, exports |
 | `rendu.py` | Rendus de la carte (vues aerienne, plan, joueur…) et exports (.blend, .glb, puis Lune) |
 | `apercu.py` | Aperçu d'un asset isolé sur un petit sol stud (une ou plusieurs caméras) |
-| `roblox_export.luau` | Conversion en fichiers Roblox avec Lune : modèle, place de démo, relecture et contrôles |
+| `roblox_export.luau` | Conversion en fichiers Roblox avec Lune : modèle (PointLight comprises), place de démo éclairée de nuit (ou de jour), relecture et contrôles |
 | `textures.py` | Texture stud (calque) et images des panneaux de texte ; polices téléchargées depuis google/fonts |
 
 Dossiers produits : `build/` (parts.json), `apercus/`, `.cache/` (polices), `textures/panneaux/` : ignorés par git ;
@@ -34,7 +35,8 @@ Dossiers produits : `build/` (parts.json), `apercus/`, `.cache/` (polices), `tex
 - Repère **Roblox** : X à droite, **Y vers le haut**, Z vers l'arrière ; **1 unité = 1 stud**. Un personnage mesure
   environ 5 studs de haut et 2 de large ; la caméra Roblox le suit d'environ 12 studs.
 - **Origine de la carte = centre de la carte, au niveau du sol (y = 0)** : c'est le pivot du modèle Roblox
-  (`workspace.CarteEgghead:PivotTo(CFrame.new(X, Y, Z))` pose ce centre en (X, Y, Z)). Le dessus du sol est à y = 0.
+  (`workspace.CarteOnigashima:PivotTo(CFrame.new(X, Y, Z))` pose ce centre en (X, Y, Z)). Le dessus du sol est à
+  y = 0.
 - **Origine d'un asset : centre de son emprise au sol, y = 0.** Un objet en lévitation se décrit par son centre,
   à la hauteur voulue, et doit être relié à une source visible (faisceau, socle, câble : voir `boule_flottante`).
 - **L'avant d'un asset regarde -Z local.** La carte l'oriente avec `b.at(pos, yaw=…)` : la direction de l'avant
@@ -63,6 +65,7 @@ Dossiers produits : `build/` (parts.json), `apercus/`, `.cache/` (polices), `tex
 
 ```python
 from kit import Builder, rot_x, rot_y, rot_z, shade, mix, varier, VERRE, NEON_CYAN, BLANC_LABO
+from kit import lumiere, lumiere_lanterne, LANTERNE                 # lumières (PointLight), voir « Lumières »
 
 def mon_asset(b, variant=0, **params):
     with b.group("Corps"):
@@ -100,7 +103,8 @@ Options communes : `studs=` (`"top"`, `"all"`, `"sides"`, `"top+sides"`, `"none"
 "Front")` ; sur un cylindre, seuls les disques des bouts en reçoivent), `material=` (`SmoothPlastic` par défaut,
 `Plastic`, `Wood`, `WoodPlanks`, `Slate`, `Concrete`, `Brick`, `Cobblestone`, `Rock`, `Sand`, `Grass`, `Fabric`,
 `Metal`, `Neon`, `Glass`), `transparency=`, `reflectance=`, `collide=False`, `shadow=False`, `name=`, `attrs={}`
-(attributs Roblox). Chaque primitive renvoie la `Part`. Panneau texte sur un **bloc** : `p.label = {"face": "Front",
+(attributs Roblox), `lumiere=` (PointLight portée par la pièce : voir « Lumières »). Chaque primitive renvoie la
+`Part`. Panneau texte sur un **bloc** : `p.label = {"face": "Front",
 "text": "INFO", "color": (r, g, b), "bg": None, "font": "rond"}` (SurfaceGui dans Roblox). Polices : `rond`
 (Fredoka / FredokaOne dans Roblox, par défaut), `futur` (Michroma), `sans` (GothamBlack), `serif` (Garamond),
 `brush` (GothamBold). Pour un texte lisible des deux côtés : deux pièces dos à dos.
@@ -235,19 +239,67 @@ Coque ellipsoïdale, bulle de verre dessus, halo Neon dessous, faisceau lumineux
 sol (`sol` = hauteur du sol dans le repère courant) : rien ne flotte « par erreur ». Chaque élément se retire avec
 `None` / `False`. **Pièces : 6 par défaut (+16 avec la ceinture).**
 
+### Lumières (PointLight)
+
+Le Neon brille sans éclairer ses voisins (dans Roblox comme dans les rendus) : ce qui doit **éclairer** (flaque de
+lumière chaude sous une lanterne, mur rougeoyant près d'un brasero) porte une **lumière** : une `PointLight`
+enfant de la pièce dans Roblox, une lampe ponctuelle au centre de la pièce dans Blender. Toutes les primitives,
+les outils de placement et les assemblages acceptent `lumiere=` :
+
+```python
+b.ball((0, 6, 0), 0.9, LANTERNE, material="Neon", lumiere=lumiere_lanterne())          # lampion : lueur orangée
+b.boxc((0, 3, 0), (1, 1.6, 1), "#FFB766", material="Neon", lumiere=lumiere(portee=10, luminosite=0.8))
+b.cyl((0, 2, 0), 0.6, 1.2, "#FF5A2E", material="Neon", lumiere={"portee": 24, "luminosite": 2})   # dict permis
+b.point_lumineux((0, 4, 0), lumiere(LANTERNE, 18, 1.5))      # lumière seule en un point (pièce invisible)
+```
+
+| Clé (`parts.json`) | PointLight | Valeurs permises | Défaut |
+|---|---|---|---|
+| `couleur` | `Color` | `"#RRGGBB"`, `"#RGB"` ou `(r, g, b)` ; écrite `[r, g, b]` entiers 0-255 | couleur de la pièce |
+| `portee` | `Range` (studs) | 4 à 60 (Roblox plafonne à 60) | 16 |
+| `luminosite` | `Brightness` | 0,1 à 5 | 1 |
+| `ombres` | `Shadows` | `True` / `False` | `False` |
+
+- `lumiere(couleur=None, portee=16.0, luminosite=1.0, ombres=False) -> dict` : réglage contrôlé tout de suite
+  (ValueError hors bornes) ; `couleur=None` = couleur de la pièce porteuse (un lampion Neon orange éclaire en
+  orange).
+- `lumiere_lanterne(couleur=None, portee=14.0, luminosite=1.2) -> dict` : préréglage lampion, lanterne de pierre,
+  fanal ; sans ombres. `LANTERNE = "#FF8A3D"` : lueur chaude conseillée (la palette peut la remplacer).
+- `b.point_lumineux(centre, lumiere, name="Lumiere") -> Part` : lumière seule (centre d'un anneau, intérieur d'une
+  maison, dessous d'un auvent) portée par un bloc invisible de 0,2 stud (`Transparency` 1, sans collision ni
+  ombre) ; la couleur est obligatoire. 1 pièce, comptée ni dans les Neon ni dans les transparentes.
+- Aussi permis : un dict partiel (clés inconnues refusées), `True` (réglage par défaut), `None` ou `False`
+  (aucune lumière). `Part.lumiere` est mise au format de `parts.json` dès la création ; une valeur posée à la main
+  après coup (`p.lumiere = {...}`) est remise au format par `save_json` (ou refusée, avec le nom de la pièce) et
+  signalée par `controles()` (`problemes["lumieres_invalides"]`).
+- **Une lumière par appel.** Un assemblage la donne à une seule de ses pièces : `anneau` → le premier segment ;
+  `disque` → le disque (percé : le premier segment) ; `cone_etage` → l'étage du milieu ; `dome` → l'ellipsoïde ;
+  `oeuf` → le grand ellipsoïde ; `tube` → le cœur s'il y en a un, sinon le tube (creux : la lame du fond) ;
+  `boule_flottante` → la coque. Pour une lumière au centre exact d'un anneau ou d'un tube : `point_lumineux`.
+  `res.regler(lumiere=…)` est refusé (une lumière sur chacune des 24 pièces d'un anneau crèverait le budget) ;
+  `res.regler(lumiere=None)` les éteint toutes.
+- `b.lumieres()` : pièces éclairées ; `controles(...)["lumieres"]` : leur nombre. **Budget : `plan.BUDGET_LUMIERES`
+  (160) pour toute la carte**, contrôlé par `carte.py`.
+- Sans ombres (`ombres=False`, le défaut), la lumière traverse les pièces, dans Roblox comme dans Blender : une
+  lanterne posée contre un mur éclaire aussi l'autre côté du mur si la portée l'atteint. Les ombres de PointLight
+  coûtent cher dans Roblox : à réserver à quelques sources voulues. Avec `ombres=True`, la pièce porteuse est
+  écrite sans ombre portée (`CastShadow` false, dans Roblox comme dans Blender) : elle n'arrête pas sa propre
+  lumière, placée en son centre.
+
 ### Contrôles et export
 
 ```python
 from kit import bornes, bornes_part, controles, faces_confondues, exporter_roblox
 lo, hi = bornes(b.parts)          # boîte englobante des pièces visibles
-controles(b.parts)                # comptes (formes, Neon, verre, transparentes, studs, repères) + "problemes"
+controles(b.parts)                # comptes (formes, Neon, verre, transparentes, lumières, studs, repères) + "problemes"
 faces_confondues(b.parts)         # faces de deux pièces dans le même plan, du même côté, qui se recouvrent
 exporter_roblox("build/parts.json", "export")   # lance roblox_export.luau, renvoie son résumé (lève si échec)
+exporter_roblox("build/parts.json", "export", "--ambiance", "jour")     # options passées au script Lune
 ```
 `controles(...)["problemes"]` doit rester vide : pièces > 2048 studs (taille maximale Roblox) ou < 0,05,
 ellipsoïdes à studs, studs sur Neon ou verre, panneaux hors d'un bloc, boules non rondes, repères visibles ou
-solides, **faces confondues** (scintillement : deux faces planes de pièces différentes dans le même plan, tournées
-du même côté, qui se recouvrent). Les paires de même couleur, matériau et transparence, sans studs, ne sont pas
+solides, lumières hors format (`lumieres_invalides`), **faces confondues** (scintillement : deux faces planes de
+pièces différentes dans le même plan, tournées du même côté, qui se recouvrent). Les paires de même couleur, matériau et transparence, sans studs, ne sont pas
 des problèmes (le scintillement ne se voit pas dans Roblox) mais font des taches noires dans les rendus Cycles :
 elles sont listées à part, pour information, dans `controles(...)["faces_confondues_meme_teinte"]`. Une seule
 recherche remplit les deux listes : 4 à 8 s pour 20 000 pièces.
@@ -256,12 +308,18 @@ recherche remplit les deux listes : 4 à 8 s pour 20 000 pièces.
 
 `rendu.py` attend, et la conception doit garder :
 - `build_carte(seed=7) -> Builder` : toute la carte (sol, assets posés, repères, puis `b.decouper(("Sol",), 64)`) ;
-- `meta() -> dict` : au moins `{"nom": "CarteEgghead", "version": "…"}` (nom du modèle et des fichiers) ;
-- `verifications(b) -> dict` : contrôles imprimés par `rendu.py` et `python carte.py` (y garder `"problemes"`) ;
+- `meta() -> dict` : `{"nom": "CarteOnigashima", "version": "…", "ambiance": plan.AMBIANCE}` (nom du modèle et
+  des fichiers ; éclairage de la place de démo, `"nuit"` ou `"jour"`) ; facultatif `"lune_ciel": False` quand la
+  carte construit sa propre lune en pièces : la place de démo cache alors la lune et le soleil du ciel Roblox
+  (sinon deux lunes) ;
+- `verifications(b) -> dict` : contrôles imprimés par `rendu.py` et `python carte.py` (y garder `"problemes"` ;
+  `"lumieres"` = nombre de PointLight, détaillé par module dans `"par_module"`) ;
 - facultatif `VUES = {nom: ((x, y, z) caméra, (x, y, z) cible, champ vertical)}` : vues ajoutées ou remplacées.
 
 La carte actuelle : pelouse 410 × 637, routes, couronne de tours, esplanade nord, repère `Spawn` en (0, 0, 205)
-tourné vers le nord (-Z) ; budgets dans `plan.BUDGET_CARTE` (24 000 pièces, 1 500 Neon, 400 transparentes).
+tourné vers le nord (-Z) ; budgets dans `plan.BUDGET_CARTE` (24 000 pièces, 1 500 Neon, 400 transparentes) et
+`plan.BUDGET_LUMIERES` (**160 lumières** pour toute la carte ; un dépassement s'ajoute à
+`problemes["hors_budget"]`). Ambiance des rendus et de la place de démo : `plan.AMBIANCE` (`"nuit"`).
 
 ## Studs
 
@@ -270,7 +328,7 @@ tourné vers le nord (-Z) ; budgets dans `plan.BUDGET_CARTE` (24 000 pièces, 1 
   `Part.Color`. Chaque pièce à studs porte aussi l'attribut `Studs` (liste des faces).
 - Pour que les studs se raccordent d'une dalle à l'autre : tailles entières (de préférence paires) et coins sur des
   coordonnées entières.
-- Texture HD facultative : `require(workspace.CarteEgghead.Outils.AppliquerStuds)("rbxassetid://ID")` (image
+- Texture HD facultative : `require(workspace.CarteOnigashima.Outils.AppliquerStuds)("rbxassetid://ID")` (image
   `textures/stud.png` à téléverser) ; `{ mode = "materiau" }` crée le MaterialVariant `StudsCarte` ; `(nil)` revient
   aux studs intégrés. L'export peut aussi poser les textures directement : `--stud-id ID`.
 - Studs aussi sur les dessus praticables (socles, plateaux, rebords, passerelles), jamais sur les ellipsoïdes ; sur
@@ -278,67 +336,107 @@ tourné vers le nord (-Z) ; budgets dans `plan.BUDGET_CARTE` (24 000 pièces, 1 
 
 ## Aperçu, rendus, export
 
-Python avec `bpy` 5.2 : `PY=/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/bvenv/bin/python`
-(ou `python3.13 -m venv .venv && .venv/bin/pip install bpy==5.2.3 numpy pillow`). Lune 0.10 : variable `LUNE`, ou
-`lune` dans le PATH, ou la copie de l'atelier (`kit.LUNE_SCRATCH`).
+Python avec `bpy` 5.2 : `PY=/tmp/claude-0/s/468800367381/scratchpad/bvenv/bin/python` (ou `python3.13 -m venv
+.venv && .venv/bin/pip install bpy==5.2.3 numpy pillow`). Lune 0.10 : variable `LUNE`, ou `lune` dans le PATH, ou
+la copie de l'atelier (`kit.LUNE_SCRATCH` = `/tmp/claude-0/s/468800367381/scratchpad/tools/lune/lune`). Fichiers
+de travail (essais, images de contrôle, exports d'essai) : `/tmp/claude-0/s/468800367381/scratchpad/oni/build/<module>/`,
+jamais dans le dossier de la carte.
 
 ```bash
-cd roblox/carte-egghead
-$PY apercu.py assets.exemple:kiosque --variant 1 --res 1200x675 --samples 12
-$PY apercu.py assets.test_primitives:vitrine --res 1200x675 --samples 12 --fov 42 \
+cd /home/user/-/roblox/carte-onigashima
+PY=/tmp/claude-0/s/468800367381/scratchpad/bvenv/bin/python
+B=/tmp/claude-0/s/468800367381/scratchpad/oni/build/mon_module      # dossier de travail (un par module)
+$PY apercu.py assets.exemple:kiosque --variant 1 --res 1200x675 --samples 12 --dossier $B        # de nuit (défaut)
+$PY apercu.py assets.exemple:kiosque --ambiance jour --res 1200x675 --samples 12 --dossier $B   # formes, couleurs
+$PY apercu.py assets.test_primitives:vitrine --res 1200x675 --samples 12 --fov 42 --dossier $B \
     --cam="-28,36,-82;34,34,78" --target-pt="2,3,-2;-2,3,0"      # plusieurs caméras : images -a, -b…
-$PY carte.py --stats                                  # build/parts.json + vérifications, sans Blender
-$PY carte.py --export /tmp/essai                      # + export Roblox avec Lune, sans Blender (rapide)
-$PY rendu.py --sans-export --res 1200x675 --echantillons 12 --dossier /tmp/controle     # vues de contrôle
-$PY rendu.py --rapide --sans-export --vues joueur --ambiance crepuscule --suffixe=-crepuscule
+$PY carte.py --stats                                  # build/parts.json + vérifications (lumières comprises), sans Blender
+$PY carte.py --export $B/export                       # + export Roblox avec Lune, sans Blender (rapide)
+$PY rendu.py --sans-export --res 1200x675 --echantillons 12 --dossier $B/controle    # vues de contrôle (nuit)
+$PY rendu.py --rapide --sans-export --vues joueur --ambiance jour --suffixe=-jour --dossier $B/controle
 $PY rendu.py --res 1600x900 --echantillons 16 --sans-export          # rendus finaux dans rendus/
 $PY rendu.py --sans-rendu                             # export : .blend, .glb, puis .rbxm, .rbxmx, -demo.rbxl
 ```
 
 - `apercu.py` : sans `--cam`, vue A en 3/4 avant et vue B en 3/4 arrière ; `--cam` / `--target-pt` acceptent
   plusieurs points séparés par `;` (écrire `--cam="-8,13,-44"` avec `=` quand la valeur commence par un signe
-  moins) ; `--sol "#RRGGBB"`, `--fov`, `--dossier`, `--out`, `--no-ground`, `--params '{"rayon": 8}'`. Il imprime
-  pièces, boîte, triangles et `controles`. Regarder les images avec l'outil Read.
+  moins) ; `--sol "#RRGGBB"`, `--fov`, `--dossier`, `--out`, `--no-ground`, `--params '{"rayon": 8}'`,
+  `--ambiance jour|nuit` (nuit par défaut : vérifier les lumières ; jour : lire les formes et les couleurs). Il
+  imprime pièces, boîte, triangles et `controles` (dont `lumieres`). Regarder les images avec l'outil Read.
 - `rendu.py` : vues `aerienne` (3/4 plongeante cadrée sur l'emprise), `plan` (dessus orthographique cadré sur
   l'emprise, -Z en haut), `joueur` (12 studs derrière et 7 au-dessus du repère Spawn) et les
   `carte.VUES` (= `plan.VUES`, qui remplacent `aerienne` et `joueur`). Sans `--res`, les vues de
   `plan.RESOLUTIONS` prennent leur propre taille (captures 2000 × 1077 et 2000 × 1050, `plan_carte` 1200 × 1500) ;
   options `--vues`, `--rapide`, `--sans-rendu`, `--sans-export`, `--dossier`, `--export`, `--res`, `--echantillons`,
-  `--ambiance jour|crepuscule`, `--suffixe`.
+  `--ambiance nuit|jour|crepuscule` (défaut : `plan.AMBIANCE`, la nuit), `--suffixe`. L'export Roblox de
+  `rendu.py` prend l'ambiance de `carte.meta()` (place de démo de nuit).
 - Processeur partagé : aperçus en 1200 × 675 au plus, 12 à 16 échantillons, **un seul rendu Blender à la fois**.
 - Rendu Blender fidèle à Roblox : pièces sans biseau, cylindres, boules et ellipsoïdes lissés (sphère UV avec un
   anneau de sommets sur l'équateur et aux quatre extrémités : étendue exacte = `Size`), pièces à studs rendues en
   `Plastic` comme dans l'export, **le Neon brille sans éclairer ses voisins** (comme dans Roblox ;
-  `blender_scene.NEON_ECLAIRE = True` pour l'effet « ambiance »), ombres éclairées par un ciel en partie désaturé
-  (proche d'`OutdoorAmbient`). Pas de Bloom dans les rendus.
+  `blender_scene.NEON_ECLAIRE = True` pour l'effet « ambiance »), ombres éclairées par la lumière d'ambiance
+  (proche d'`OutdoorAmbient`). Les pièces qui portent une lumière reçoivent une lampe ponctuelle (portée et
+  luminosité converties, sans ombres sauf `ombres=True`). De nuit, halo des pièces lumineuses (nœud Glare du
+  compositeur, l'équivalent du `BloomEffect` de la place de démo) ; pas de halo de jour.
 - `rendu.py --sans-export` écrit son parts.json dans un dossier temporaire (rien n'est laissé dans le projet).
 
 ### Ce que l'export Roblox écrit et vérifie
 
-`roblox_export.luau` écrit `NOM.rbxm` (binaire), `NOM.rbxmx` (XML) et `NOM-demo.rbxl` :
-- modèle `CarteEgghead` : pivot à l'origine ; groupes en `Model` (sol découpé en `Sol/Bloc_i_j`) ; dossier
+`roblox_export.luau` écrit `NOM.rbxm` (binaire), `NOM.rbxmx` (XML) et `NOM-demo.rbxl`
+(`lune run roblox_export.luau -- parts.json dossier [--stud-id ID] [--tuile 1] [--ambiance nuit|jour]`) :
+- modèle `CarteOnigashima` : pivot à l'origine ; groupes en `Model` (sol découpé en `Sol/Bloc_i_j`) ; dossier
   `Reperes` ; dossier `Outils` avec le module `AppliquerStuds` ; attribut `Version` ;
+- **lumières** : chaque pièce qui porte `lumiere` reçoit un enfant `PointLight` nommé `Lumiere` (`Color`, `Range`,
+  `Brightness`, `Shadows`, `Enabled` true) ; bornes revérifiées par le script (portée 4-60, luminosité 0,1-5) ;
+  pièce porteuse d'une lumière à ombres : `CastShadow` false ;
 - ellipsoïdes : `Part` Block + enfant `SpecialMesh` (`Ellipsoide`, Sphere, Scale 1, 1, 1, Offset 0 ; le type par
   défaut d'un SpecialMesh est Head, d'où le réglage explicite) ;
 - pièces à studs : `Plastic` + `SurfaceType.Studs` sur les faces marquées (Neon et verre refusés) ;
 - pièces sans collision : `CanQuery` false ; `CanTouch` false partout sauf les repères ;
-- place de démo : `StreamingEnabled` (`ModelStreamingBehavior` Improved) ; `SpawnLocation` « Apparition » sur le
-  repère `Spawn` (ou au centre) ; plein soleil tropical : `LightingStyle` Realistic, `ClockTime` 13,4,
-  `GeographicLatitude` 6, `Brightness` 3,2, `ColorShift_Top` chaud, `Atmosphere` limpide et cyan,
-  `ColorCorrectionEffect` (Saturation +0,22), `BloomEffect` (le Neon rayonne), `SunRaysEffect`.
+- place de démo : `StreamingEnabled` (`ModelStreamingBehavior` Improved, `StreamingTargetRadius` 1 200,
+  `StreamingMinRadius` 128), modèle `Ciel` en `Persistent` ; `SpawnLocation` « Apparition » sur le repère `Spawn`
+  (ou au centre) ; éclairage de l'ambiance choisie : `--ambiance`, sinon `meta.ambiance`, sinon la nuit.
+
+**Nuit** (par défaut) : inquiétante mais lisible ; chaque valeur est commentée dans le script, avec le sens dans
+lequel la régler dans Studio (Explorer › `Lighting`) :
+
+| Objet | Réglages |
+|---|---|
+| `Lighting` | `Technology` Future, `LightingStyle` Realistic, `PrioritizeLightingQuality` true (les PointLight éclairent finement) ; `ClockTime` 21,5 et `GeographicLatitude` -36,5 (nuit noire, lune levée au nord) ; `Brightness` 2 ; `ExposureCompensation` 0,2 ; `Ambient` (58, 46, 98) et `OutdoorAmbient` (92, 82, 152) : violet-bleu, jamais noirs (lisible sur mobile) ; `ColorShift_Top` (190, 180, 255), `ColorShift_Bottom` (36, 22, 66) ; `EnvironmentDiffuseScale` 0,4, `EnvironmentSpecularScale` 0,55 ; `ShadowSoftness` 0,25 ; `GlobalShadows` true |
+| `Sky` `CielNuit` | ciel par défaut assombri par la nuit ; `StarCount` 4 000 ; `CelestialBodiesShown` true (lune visible ; false si `meta.lune_ciel` vaut false) ; `MoonAngularSize` 18 (grosse lune ; 11 par défaut) |
+| `Atmosphere` | `Density` 0,3 (au-delà de 0,35 l'île du ciel se perd), `Offset` 0,22, `Color` (128, 98, 196) brume violette, `Decay` (52, 30, 92), `Glare` 0,35, `Haze` 1,8 |
+| `ColorCorrectionEffect` `Couleurs` | `TintColor` (238, 230, 255), `Contrast` 0,12, `Saturation` 0,12, `Brightness` 0,02 |
+| `BloomEffect` `Lueur` | `Intensity` 1, `Size` 30, `Threshold` 0,9 : le Neon (lanternes, yeux du crâne) rayonne |
+
+Plus de peur : baisser `OutdoorAmbient` et `ExposureCompensation` ; plus de lisibilité : les monter. **La lune** :
+sa direction dépend de `ClockTime` et `GeographicLatitude` et Lune ne sait pas la calculer ; d'après les formules
+du moteur, elle se tient au nord, entre nord-ouest et nord-nord-est, à environ 25-30° au-dessus de l'horizon, vue de
+l'apparition. Pour la voir : `print(game.Lighting:GetMoonDirection())` dans la barre de commande de Studio ; la
+déplacer : `ClockTime` (20,5 à 23, d'est en ouest ; au-delà de 23,5 elle descend derrière la couronne) et
+`GeographicLatitude` (-25 la monte, -45 la baisse).
+
+**Jour** (`--ambiance jour`, ou `"ambiance": "jour"` dans `meta()`) : plein soleil des cartes précédentes
+(`ClockTime` 13,4, `GeographicLatitude` 6, `Brightness` 3,2, `ColorShift_Top` chaud, `Atmosphere` limpide,
+`ColorCorrectionEffect` Saturation +0,22, `BloomEffect` léger, `SunRaysEffect`), sans `Sky`.
 
 Relecture automatique (l'export s'arrête sur la première erreur), dans le `.rbxm`, le `.rbxmx` et la place :
 **chaque pièce relue est comparée à sa ligne de parts.json** (ordre de création conservé par `GetChildren`) :
 classe et forme, nom, `Size`, `CFrame` (position à 0,001 près, matrice à 0,0001 près : une matrice transposée ou un
-axe permuté est refusé), matériau, transparence, `CanCollide`, présence du `SpecialMesh` et du panneau, nombre de
+axe permuté est refusé), matériau, transparence, `CanCollide`, `CastShadow`, présence du `SpecialMesh` et du panneau, nombre de
 pièces par groupe ; puis chaque `SpecialMesh` sous une `Part` Block, Sphere, Scale 1, Offset 0, sans studs ; pivot à
 l'origine ; repères invisibles, sans collision, détectables ; repère `Spawn` cohérent ; `SpawnLocation` au bon
-endroit ; `StreamingEnabled` ; éclairage ; module `AppliquerStuds` intact et compilable. Le résumé JSON donne
-pièces, ellipsoïdes, Neon et verre (matériaux réellement écrits), faces stud, panneaux, repères, apparition, pivot et
-emprise.
+endroit ; **chaque PointLight** (exactement une `Lumiere` sous chaque pièce éclairée et aucune ailleurs ; couleur,
+portée, luminosité, ombres, allumée ; total égal au nombre de lumières de parts.json) ; **chaque réglage de
+`Workspace` et de l'éclairage relu dans la place** (classe et valeur ; les enfants de `Lighting` sont exactement
+ceux écrits) ; module `AppliquerStuds` intact et compilable. Le résumé JSON donne pièces, ellipsoïdes, Neon et verre
+(matériaux réellement écrits), faces stud, panneaux, lumières, repères, apparition, pivot, emprise, ambiance,
+`lune_ciel` et nombre de réglages relus.
 
-**Dans Studio** : ouvrir `export/CarteEgghead-demo.rbxl` puis Play ; ou, dans un jeu, Explorer › clic droit sur
-`Workspace` › Insert from File… › `export/CarteEgghead.rbxm`, puis `workspace.CarteEgghead:PivotTo(CFrame.new(X, Y, Z))`.
+**Dans Studio** : ouvrir `export/CarteOnigashima-demo.rbxl` puis Play ; ou, dans un jeu, Explorer › clic droit sur
+`Workspace` › Insert from File… › `export/CarteOnigashima.rbxm`, puis
+`workspace.CarteOnigashima:PivotTo(CFrame.new(X, Y, Z))`. Le modèle apporte ses PointLight mais pas l'éclairage :
+pour la nuit dans un autre jeu, reprendre les réglages de `Lighting` de la place de démo et copier ses enfants
+(`CielNuit`, `Atmosphere`, `Couleurs`, `Lueur`).
 
 ## Pièces et performances
 
@@ -352,11 +450,13 @@ emprise.
 | `oeuf` | 2 |
 | `tube` | plein : 1 + colliers (+1 cœur) ; creux : `creux` × (1 + colliers) |
 | `boule_flottante` | 6 (+16 ceinture) |
+| `point_lumineux` | 1 (invisible ; 1 lumière) |
 | Sol 200 × 200 en dalles de 50 | 16 |
 
 Repères pour toute la carte : **≤ 24 000 pièces** (cible 20 000-22 000 ; la zone Black Clover, la plus riche, en
 compte 13 275), dont **≤ 1 500 Neon** et **≤ 400 pièces transparentes** (verre, faisceaux : coûteuses en tri et en surimpression ;
-éviter d'empiler plusieurs verres l'un derrière l'autre). Conseils :
+éviter d'empiler plusieurs verres l'un derrière l'autre), et **≤ 160 lumières** (`plan.BUDGET_LUMIERES` : chaque
+PointLight a un coût de rendu, ses ombres bien plus). Conseils :
 - un grand aplat = un seul bloc ; des dalles de sol de 50 à 64 studs, découpées en blocs de 64 ;
 - `collide=False` pour tout décor hors de portée ou très fin (anneaux Neon, halos, faisceaux, antennes, colliers),
   `shadow=False` pour les éléments très fins ou lumineux : moins de calcul physique et d'ombres ;
@@ -364,7 +464,10 @@ compte 13 275), dont **≤ 1 500 Neon** et **≤ 400 pièces transparentes** (ve
   `collide=False` ;
 - les assemblages arrondis coûtent vite : un anneau de 24 sur chaque bâtiment, c'est 24 pièces de plus par
   bâtiment ; préférer `n` adapté au rayon, et `disque` plein quand le trou ne se voit pas ;
-- garder des tailles entières ou au demi-stud, 0,1 stud au minimum ; une pièce ne dépasse pas 2048 studs.
+- garder des tailles entières ou au demi-stud, 0,1 stud au minimum ; une pièce ne dépasse pas 2048 studs ;
+- lumières : `ombres=False`, portée juste suffisante (8-20 studs pour une lanterne), pas deux lumières à quelques
+  studs l'une de l'autre (une seule, plus forte), peu ou pas dans le lointain : de loin une PointLight se remarque
+  à peine (et la qualité graphique de l'appareil peut l'ignorer), le Neon et le Bloom y suffisent.
 
 ## Pièges connus
 
@@ -382,21 +485,33 @@ compte 13 275), dont **≤ 1 500 Neon** et **≤ 400 pièces transparentes** (ve
 - **Verre** : rendu par transparence simple dans Blender comme dans Roblox ; sur un ellipsoïde, Roblox peut
   l'afficher comme un plastique transparent un peu plus terne que sur un bloc.
 - **Vue `joueur`** : celle de `plan.VUES` (caméra Roblox par défaut derrière l'apparition) remplace la vue calculée.
+- **Lanterne qui n'éclaire rien** : la lumière est sur le cadre ou le toit (souvent caché dans du bois) au lieu du
+  cœur lumineux, ou elle manque : le Neon seul n'éclaire pas. Porter la lumière par la pièce Neon, ou
+  `point_lumineux` juste dessous.
+- **Lumière au mauvais endroit** : un assemblage porte sa lumière sur une seule pièce (le premier segment d'un
+  anneau, l'étage du milieu d'un cône…) ; pour un point précis, `point_lumineux`.
+- **Lumière à travers les murs** : sans ombres, une PointLight éclaire aussi derrière un mur proche ; écarter la
+  lanterne du mur ou réduire sa portée.
+- **Deux lunes** : une lune construite en pièces impose `"lune_ciel": False` dans `carte.meta()`.
 
 ## Dans Studio : pose de la carte (finition)
 
 - **Baseplate** : le dessus du sol de la carte est à y 0, exactement comme le dessus de la Baseplate par défaut
   (y -16 → 0) : tout scintillerait. Dans une place créée depuis le modèle Baseplate, **supprimer la Baseplate**, ou
-  poser la carte plus haut : `workspace.CarteEgghead:PivotTo(CFrame.new(0, 2, 0))` (les dalles, de y -2 à 0,
+  poser la carte plus haut : `workspace.CarteOnigashima:PivotTo(CFrame.new(0, 2, 0))` (les dalles, de y -2 à 0,
   reposent alors sur la Baseplate) et monter d'autant le `SpawnLocation` du jeu.
-- **Streaming** : le modèle `Ciel` est en `ModelStreamingMode = Persistent` (l'œuf, à 1 100-1 200 studs du sud de la
-  carte, reste visible) ; la place de démo règle `StreamingTargetRadius` à 1 200. Le dossier `Reperes` est un
-  Folder ordinaire : avec StreamingEnabled, un LocalScript ne reçoit que les repères proches ; lire les repères
-  depuis un script serveur (ou `WaitForChild`).
-- **Nom du modèle** : le Model racine s'appelle `CarteEgghead` (nom de travail, comme les fichiers). Avant de publier
-  le jeu, le renommer en un nom neutre (par exemple `IleDuFutur`) : c'est le seul mot de la licence dans le .rbxm.
-- **Fichier .blend** : `export/CarteEgghead.blend` (≈ 66 Mo) n'est pas suivi par git (`.gitignore`) ; il se
-  régénère avec `python rendu.py --sans-rendu` (écrit aussi .glb, .rbxm, .rbxmx et la place de démo dans export/).
+- **Streaming** : le modèle `Ciel` est en `ModelStreamingMode = Persistent` (l'île lointaine du ciel reste visible
+  de partout) ; la place de démo règle `StreamingTargetRadius` à 1 200. Le dossier `Reperes` est un Folder
+  ordinaire : avec StreamingEnabled, un LocalScript ne reçoit que les repères proches ; lire les repères depuis un
+  script serveur (ou `WaitForChild`).
+- **Nom du modèle** : le Model racine s'appelle `CarteOnigashima` (nom de travail, comme les fichiers). Avant de
+  publier le jeu, on peut le renommer en un nom neutre (par exemple `IleDesDemons`) : c'est le seul nom propre du
+  .rbxm (décision de l'utilisateur).
+- **Éclairage** : la place de démo est de nuit ; dans un autre jeu, reprendre ses réglages de `Lighting` (voir plus
+  haut). Sur les appareils modestes, Roblox baisse lui-même la qualité : les PointLight peuvent y paraître plus
+  grossières, d'où des ambiances jamais noires.
+- **Fichier .blend** : `export/CarteOnigashima.blend` n'est pas suivi par git (`.gitignore`) ; il se régénère avec
+  `python rendu.py --sans-rendu` (écrit aussi .glb, .rbxm, .rbxmx et la place de démo dans export/).
 - **Barrière des façades** : `Tours/Limites` (8 blocs invisibles à collision, y 0,4 → 40) ferme la couronne au niveau
   de la rue ; la caméra Roblox (Popper) ignore les pièces transparentes.
 
