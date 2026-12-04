@@ -13,8 +13,9 @@ Ordre de construction (SPECS.md, fiche carte.py) :
    routes et marquages (tirets, lignes de rive, flèches, passages piétons), sol de la couronne et esplanade nord,
    mur de fond, traces des parcelles (facultatives), repères du jeu (dossier Reperes) ;
 2. tapis roulant (assets/tapis.py ; portails de tête seulement si plan.PORTAILS en contient : le plan final n'en a
-   pas), pièces du U (assets/centre.py, kiosques et portail violet de assets/tours_formes.py) ;
-3. couronne : chaque emplacement de plan.CEINTURE (assets/tours_rondes.py, assets/tours_formes.py) ;
+   pas), pièces du U (assets/centre.py) ;
+3. couronne : chaque emplacement de plan.CEINTURE (assets/maisons.py, edifices.py, falaises.py ; un « socle »
+   (piton) est posé d'abord, l'édifice sur son plateau) ;
 4. tubes de verre entre les tours (posés ici), ciel (assets/ciel.py), mobilier (assets/mobilier.py) ;
 5. découpage du groupe Sol en blocs de 64 × 64.
 
@@ -54,27 +55,24 @@ NOM = "CarteOnigashima"
 VERSION = "1.0"
 VUES = dict(plan.VUES)
 
-MODULES_ASSETS = ("tapis", "centre", "tours_rondes", "tours_formes", "ciel", "mobilier", "esplanade")
+MODULES_ASSETS = ("onigashima", "ciel", "falaises", "edifices", "maisons", "tapis", "centre", "nature", "mobilier")
 
-# --- Couleurs du sol (palette.py ; tons dérivés par mix / shade seulement) ----------------------------------------
-SOL_VERT = coul("sol_vert")
-# Lignes de la grille : la grille de l'île (refEH4) est un fin quadrillage vert clair, pas un carrelage blanc. La
-# ligne fait 1 stud (studs alignés), soit 1/8 de la case contre ≈ 1/25 dans l'anime : on baisse donc son contraste
-# (sol_ligne mêlé à 10 % au vert clair, essais du 12-13/11 sous la lumière de la carte : à 22 %, la grille paraît
-# blanche dans capture2).
-LIGNE_GRILLE = mix(coul("sol_vert_clair"), coul("sol_ligne"), 0.10)
-SOL_COURONNE = coul("sol_vert_clair")
-DALLE = coul("dalle_labo")
-VOIE = coul("voie")
-BLANC = coul("blanc_labo")
-ROUGE = coul("rouge")
+# --- Couleurs du sol (palette.py, STYLE.md § 2.2) : ébauche de la conception ; l'intégrateur refait le sol (damier
+# de la pelouse, dalles du trottoir, planches, bordures 4 + 4, tirets) selon SPECS.md ----------------------------
+SOL_VERT = coul("pelouse")
+LIGNE_GRILLE = coul("pelouse_claire")
+SOL_COURONNE = coul("pierre_sombre")
+DALLE = coul("dalle")
+VOIE = coul("pave")
+BLANC = coul("pierre_inlay")
+ROUGE = coul("bordure_rouge")
 OR = coul("or")
-MUR = coul("skyline")                 # finition : le mur de fond se lit comme une façade lointaine (bande vitrée)
-VITRE_MUR = coul("hublot")
-FOND_BAIE = mix(coul("lavande"), coul("blanc_labo"), 0.55)
-BANDEAU = coul("lavande")
-PROVISOIRE = coul("lavande")
-VERRE_TUBE = coul("verre")
+MUR = coul("pierre_sombre")
+VITRE_MUR = coul("n_lanterne")
+FOND_BAIE = coul("enduit")
+BANDEAU = coul("ardoise")
+PROVISOIRE = coul("provisoire")
+CORDON = coul("cordon")
 
 EP = plan.EPAISSEUR_DALLE          # toutes les dalles descendent à y = -2
 DECALAGE_PELOUSE = 4               # joints des dalles de pelouse en 64k + 4 : jamais au pied d'une ligne de grille
@@ -411,9 +409,9 @@ def routes(b: Builder) -> None:
 
 
 def sol_couronne(b: Builder) -> None:
-    """Sol de la couronne (sol_vert_clair, dessus à 0,4) de la ligne des façades (+1 : le trottoir passe sous leur
-    pied) au bord extérieur, avec le renfoncement nord : esplanade (voie, rangées de tirets blancs : aire des
-    navettes) entre ses deux flancs, et la couronne du fond derrière elle."""
+    """Sol de la couronne (dessus à 0,4) de la ligne des façades (+1 : le trottoir passe sous leur pied) au bord
+    extérieur, avec le renfoncement nord : esplanade entre ses deux flancs (allée et cour de gravier :
+    plan.ESPLANADE, à poser par l'intégrateur), et la couronne du fond derrière elle."""
     j = plan.JOINT_COURONNE
     AX, AZS, AZN = plan.ALIGNEMENT_X + j, plan.ALIGNEMENT_Z_SUD + j, plan.ALIGNEMENT_Z_NORD + j
     CX, CZS, CZN = plan.COURONNE_X, plan.COURONNE_Z_SUD, plan.COURONNE_Z_NORD
@@ -430,15 +428,6 @@ def sol_couronne(b: Builder) -> None:
             dalles(b, -FX, FX, -FZ, -EZ, y, SOL_COURONNE, "SolCouronne")                 # couronne du fond
         with b.group("Esplanade"):
             dalles(b, -EX, EX, -EZ, -AZN, y, VOIE, "Esplanade")
-            # rangées de tirets blancs (comme les places de la référence) : 3 rangées de tirets 6 × 1 tous les 12
-            z_f = plan.ALIGNEMENT_Z_NORD
-            for zr in (-z_f - 22, -z_f - 66):          # la rangée du milieu laisse place au port de nacelles
-                for k in range(-10, 11):
-                    xc = 12 * k
-                    if abs(xc) + 3 > plan.ESPLANADE_X - 8:
-                        continue
-                    b.box((xc - 3, y, zr), (xc + 3, y + plan.NIVEAU_MARQUAGE, zr + 1), BLANC, studs="top",
-                          name="Tiret")
 
 
 def _mur(b: Builder, x0, x1, z0, z1, y0, yb, y1, bandeau_x, bandeau_z) -> None:
@@ -520,7 +509,7 @@ def _tapis_provisoire(b: Builder) -> None:
         d = t["direction"]
         yaw = math.degrees(math.atan2(d[0], d[1]))          # Z local le long du tronçon
         for nom, col, h in (("bordure_int", BLANC, plan.TAPIS_DESSUS_BORDURE),
-                            ("bande", coul("bleu_nuit"), plan.TAPIS_DESSUS),
+                            ("bande", coul("laque_noire"), plan.TAPIS_DESSUS),
                             ("bordure_ext", BLANC, plan.TAPIS_DESSUS_BORDURE)):
             q = t[nom]
             cx, cz = sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4
@@ -547,15 +536,26 @@ def tapis_et_centre(b: Builder, suivi: Suivi) -> None:
 # =====================================================================================================================
 
 def couronne(b: Builder, suivi: Suivi) -> None:
+    """Chaque emplacement de plan.CEINTURE ; une pièce à « socle » pose d'abord son piton (falaises.piton, groupe
+    Tours/<id>/Socle) puis l'édifice sur le plateau, à y = NIVEAU_COURONNE + hauteur du socle (celle du plan : le
+    piton garantit un plateau plat à exactement cette hauteur)."""
     for e in plan.CEINTURE:
         cle = f"{e['module']}.{e['fonction']}"
-        h = e.get("hauteur") or 20
+        y0 = plan.NIVEAU_COURONNE
+        so = e.get("socle")
+        if so:
+            poser(b, suivi, e["id"] + "_Socle", f"{so['module']}.{so['fonction']}", so["variante"], dict(so["params"]),
+                  (e["x"], y0, e["z"]), e["yaw"], f"Tours/{e['id']}/Socle",
+                  ("rond", so["params"]["diametre"] / 2, so["hauteur"], 0))
+            y0 += so["hauteur"]
+        h = (e.get("hauteur") or 20) - (so["hauteur"] if so else 0.0)
         if e["forme"] == "rond":
-            prov = ("rond", (e.get("diametre_sol") or min(e["largeur"], e["profondeur"])) / 2, h, 0)
+            r = (e["params"].get("diametre") or e.get("diametre_sol") or min(e["largeur"], e["profondeur"])) / 2
+            prov = ("rond", r, h, 0)
         else:
             prov = ("rect", e["largeur"], e["profondeur"], h, 0)
-        poser(b, suivi, e["id"], cle, e["variante"], dict(e["params"]), (e["x"], plan.NIVEAU_COURONNE, e["z"]),
-              e["yaw"], f"Tours/{e['id']}", prov)
+        poser(b, suivi, e["id"], cle, e["variante"], dict(e["params"]), (e["x"], y0, e["z"]), e["yaw"],
+              f"Tours/{e['id']}", prov)
 
 
 def limites(b: Builder) -> None:
@@ -580,7 +580,7 @@ def limites(b: Builder) -> None:
             for (xa, xb, za, zb) in blocs:
                 x0, x1 = sorted((xa, xb))
                 z0, z1 = sorted((za, zb))
-                b.box((x0, y0, z0), (x1, y1, z1), coul("blanc_labo"), **kw)
+                b.box((x0, y0, z0), (x1, y1, z1), coul("enduit"), **kw)
 
 
 def _intervalles_vides() -> list[tuple[str, float, float]]:
@@ -589,7 +589,7 @@ def _intervalles_vides() -> list[tuple[str, float, float]]:
     for cote, seq in plan.RANG1.items():
         s = plan.COTES[cote]["s0"]
         for item in seq:
-            if item[1] is None and item[0] <= 60:
+            if item[1] is None and item[0] <= 60 and cote != "sud":     # sud : la grande porte (rect) le remplit
                 out.append((cote, s, s + item[0]))
             s += item[0]
     return out
@@ -626,14 +626,6 @@ def fonds_de_baie(b: Builder) -> None:
                     b.box((xa, y0, za), (xb, plan.NIVEAU_COURONNE + hy, zb), FOND_BAIE, studs="top", name="FondDAngle")
 
 
-def esplanade(b: Builder, suivi: Suivi) -> None:
-    """Port de nacelles de l'esplanade nord : aires rondes à nacelle garée (plan.AIRES_NACELLES)."""
-    for a in plan.AIRES_NACELLES:
-        R = plan.AIRE_NACELLE_RAYON
-        poser(b, suivi, a["id"], "esplanade.aire_nacelle", a["variante"], {"rayon": R},
-              (a["x"], plan.NIVEAU_COURONNE, a["z"]), 0, f"Mobilier/{a['id']}", ("rond", R, 0.3, 0))
-
-
 def _ame(suivi: Suivi, e: dict) -> float:
     r = suivi.resultats.get(e["id"]) or {}
     a = r.get("ame")
@@ -642,122 +634,116 @@ def _ame(suivi: Suivi, e: dict) -> float:
     return 0.35 * (e.get("diametre_sol") or e["largeur"])
 
 
-def tubes(b: Builder, suivi: Suivi) -> None:
-    """Tubes de verre entre deux tours (plan.TUBES) : bouts dans l'axe des tours (cachés dans leur âme), anneaux sur
-    la partie visible seulement ; « fin » : anneaux d'or hexagonaux tous les 24 et fil Neon cyan au cœur ; « geant » :
-    anneaux épais jaune d'or / orange tous les 36, tournés de 15° l'un après l'autre ; onde > 0 : tronçons de 24 sur
-    une sinusoïde verticale (un anneau à chaque jonction). Sans collision."""
-    with b.group("Tours"):
-        with b.group("Tubes"):
-            for t in plan.TUBES:
-                A, B_ = plan.CEINTURE_PAR_ID[t["de"]], plan.CEINTURE_PAR_ID[t["vers"]]
-                y = plan.NIVEAU_COURONNE + t["y"]
-                pa, pb = np.array([A["x"], y, A["z"]]), np.array([B_["x"], y, B_["z"]])
-                L = float(np.linalg.norm(pb - pa))
-                u = (pb - pa) / L
-                s0, s1 = _ame(suivi, A) + 3, L - _ame(suivi, B_) - 3
-                geant = t["type"] == "geant"
-                r = plan.TUBE_RAYON[t["type"]]
-                pas = plan.TUBE_PAS_ANNEAUX[t["type"]]
-                with b.group(t["id"]):
-                    # axe : droite, ou sinusoïde verticale sur la partie visible (bouts à la hauteur des quais)
-                    if t.get("onde", 0) > 0 and s1 - s0 > 2 * pas:
-                        n = max(2, round((s1 - s0) / 24))
-                        ss = [0.0] + [s0 + (s1 - s0) * i / n for i in range(n + 1)] + [L]
-                        pts = []
-                        for s in ss:
-                            dy = t["onde"] * math.sin(2 * math.pi * (s - s0) / (s1 - s0)) if s0 <= s <= s1 else 0.0
-                            pts.append(pa + u * s + np.array([0, dy, 0]))
-                        anneaux_s = ss[1:-1]
-                    else:
-                        pts = [pa, pb]
-                        m = max(1, int((s1 - s0) // pas) + 1) if s1 > s0 else 0
-                        debut = (s0 + s1) / 2 - (m - 1) * pas / 2
-                        anneaux_s = [debut + i * pas for i in range(m)]
-                    for i in range(len(pts) - 1):
-                        res = b.tube(pts[i], pts[i + 1], r, VERRE_TUBE, materiau="Glass", transparence=0.5,
-                                     coeur=None if geant else coul("cyan"), collide=False, name="Tube")
-                        res.regler(collide=False)
-                    for i, s in enumerate(anneaux_s):
-                        # point et direction sur la polyligne
-                        c, d = None, u
-                        acc = 0.0
-                        for j in range(len(pts) - 1):
-                            seg = float(np.linalg.norm(pts[j + 1] - pts[j]))
-                            if s <= acc + seg + 1e-6 or j == len(pts) - 2:
-                                f = (s - acc) / seg
-                                c = pts[j] + (pts[j + 1] - pts[j]) * f
-                                d = (pts[j + 1] - pts[j]) / seg
-                                if j + 1 < len(pts) - 1 and abs(s - (acc + seg)) < 1e-6:   # jonction
-                                    d2 = (pts[j + 2] - pts[j + 1]) / float(np.linalg.norm(pts[j + 2] - pts[j + 1]))
-                                    d = (d + d2) / float(np.linalg.norm(d + d2))
-                                break
-                            acc += seg
-                        if geant:
-                            col = coul("jaune_or") if i % 2 == 0 else coul("orange")
-                            b.anneau(tuple(c), plan.TUBE_RAYON_ANNEAU["geant"], 2.4, col, 12, axe=tuple(d),
-                                     section="carre", depart=15 * i,
-                                     collide=False, name="Anneau")
-                        else:
-                            b.anneau(tuple(c), plan.TUBE_RAYON_ANNEAU["fin"], 1.2, OR, 6, axe=tuple(d),
-                                     section="carre", collide=False,
-                                     name="Anneau")
-
-
 # =====================================================================================================================
 # 4. Le ciel et le mobilier
 # =====================================================================================================================
 
+def _ile_provisoire(bb: Builder) -> None:
+    """Enveloppe de l'île (STYLE § 4.A) en blocs, repère local de l'île (bouche à y 0, visage vers -Z local) : sert
+    tant que assets/onigashima.py ne s'importe pas."""
+    F = plan.ONIGASHIMA["F"]
+    kw = dict(collide=False, name="Provisoire")
+    bb.box((-0.5 * F, 0, -0.30 * F), (0.5 * F, 0.78 * F, 0.5 * F), PROVISOIRE, **kw)                 # visage
+    bb.box((-0.56 * F, 0.78 * F, -0.2 * F), (0.56 * F, 1.02 * F, 0.5 * F), PROVISOIRE, **kw)          # crâne
+    bb.box((-1.55 * F, -0.30 * F, -0.18 * F), (1.55 * F, 0.02 * F, 0.70 * F), PROVISOIRE, **kw)       # falaise
+    for (w, y0, y1) in ((1.40, -0.47, -0.30), (1.02, -0.62, -0.47), (0.65, -0.75, -0.62), (0.15, -0.95, -0.75)):
+        bb.box((-w * F, y0 * F, -0.1 * F), (w * F, y1 * F, 0.55 * F), PROVISOIRE, **kw)                # racine
+    for sx in (-1, 1):
+        pts = [(sx * 0.48 * F, 0.58 * F, 0.05 * F), (sx * 1.25 * F, 0.50 * F, -0.05 * F),
+               (sx * 1.52 * F, 1.30 * F, -0.12 * F), (sx * 1.12 * F, 1.62 * F, -0.18 * F)]
+        for a, c in zip(pts, pts[1:]):
+            bb.cyl_entre(a, c, 0.07 * F, coul("corne"), **kw)                                          # cornes
+        bb.ball((sx * 0.22 * F, 0.48 * F, -0.31 * F), 0.09 * F, coul("n_oeil"), material="Neon", **kw)  # yeux
+
+
+def _guirlande_provisoire(p0, p1, fleche):
+    def f(bb: Builder) -> None:
+        a, c = np.array(p0, float), np.array(p1, float)
+        L = float(np.linalg.norm(c - a))
+        pts = [a + (c - a) * t + np.array([0.0, -4 * fleche * L * t * (1 - t), 0.0]) for t in np.linspace(0, 1, 7)]
+        for u, v in zip(pts, pts[1:]):
+            bb.cyl_entre(tuple(u), tuple(v), 0.25, CORDON, collide=False, name="Provisoire")
+        for u in pts[1:-1]:
+            bb.ball(tuple(u + np.array([0, -1.2, 0])), 0.9, coul("n_lanterne"), material="Neon", collide=False,
+                    name="Provisoire")
+    return f
+
+
+def _bout_guirlande(suivi: Suivi, ref, y: float, vers) -> tuple:
+    """Bout d'une guirlande : point monde donné, ou point sur l'âme d'une pièce de la couronne (rayon « ame » du
+    résultat de l'asset, sinon 0,35 × diamètre), du côté de l'autre bout, à y au-dessus du sol de la couronne."""
+    if not isinstance(ref, str):
+        return tuple(float(v) for v in ref)
+    e = plan.CEINTURE_PAR_ID[ref]
+    r = suivi.resultats.get(ref) or {}
+    ame = r["ame"] if isinstance(r.get("ame"), (int, float)) else 0.35 * (e.get("diametre_sol") or e["largeur"])
+    if isinstance(vers, str):
+        o = plan.CEINTURE_PAR_ID[vers]
+        vx, vz = o["x"], o["z"]
+    else:
+        vx, vz = vers[0], vers[2]
+    d = np.array([vx - e["x"], vz - e["z"]], float)
+    d /= max(float(np.linalg.norm(d)), 1e-6)
+    return (round(e["x"] + d[0] * ame, 3), plan.NIVEAU_COURONNE + y, round(e["z"] + d[1] * ame, 3))
+
+
 def ciel(b: Builder, suivi: Suivi) -> None:
-    o = plan.OEUF
-    k = o["echelle"]
-    poser(b, suivi, "Oeuf", o["fonction"], o["variante"], {"echelle": k}, (o["x"], o["y"], o["z"]), o["yaw"],
-          "Ciel/Oeuf", ("boule", 150 * k))
-    cb = plan.CABLE
-    poser(b, suivi, "Cable", cb["fonction"], cb["variante"], {"depart": cb["de"], "arrivee": cb["a"]}, (0, 0, 0), 0,
-          "Ciel/Cable", lambda bb: bb.cyl_entre(cb["de"], cb["a"], 1.0, PROVISOIRE, collide=False, name="Provisoire"))
-    n_volants = len(b.parts)
-    for n in plan.NACELLES:
-        poser(b, suivi, n["id"], "ciel.nacelle", n["variante"],
-              {"rayon": n["rayon"], "inclinaison": plan.NACELLE_INCLINAISON}, (n["x"], n["y"], n["z"]), n["yaw"],
-              f"Ciel/Nacelles/{n['id']}", ("boule", n["rayon"]))
-    for i, pc in enumerate(plan.PIECES_OR):
-        v = 1 if i % 4 == 2 else 0
-        poser(b, suivi, pc["id"], plan.PIECE_FONCTION, v, {"rayon": plan.PIECE_RAYON}, (pc["x"], pc["y"], pc["z"]),
-              pc["yaw"], f"Ciel/PiecesOr/{pc['id']}",
-              lambda bb: bb.cyl((0, 0, 0), plan.PIECE_RAYON, 1.6, PROVISOIRE, axis="z", collide=False,
-                                name="Provisoire"))
-    dg = plan.DIRIGEABLE
-    poser(b, suivi, "Dirigeable", dg["fonction"], dg["variante"], {"longueur": dg["longueur"]},
-          (dg["x"], dg["y"], dg["z"]), dg["yaw"], "Ciel/Dirigeable", ("boule", dg["longueur"] / 4))
-    # objets volants (nacelles, pièces d'or, dirigeable) sans ombre portée : pas de taches sombres sur la pelouse ni
-    # sur les parcelles des joueurs (CastShadow = false dans Roblox ; l'œuf, son nuage et les cumulus n'en ont pas)
-    for p in b.parts[n_volants:]:
+    """Le ciel (plan.CIEL) : l'île, les nuages, les brumes, les lanternes volantes, les guirlandes, la couronne
+    lointaine. Tout sans ombre portée (CastShadow = false). La lune est celle du moteur (aucune pièce)."""
+    n0 = len(b.parts)
+    o = plan.ONIGASHIMA
+    poser(b, suivi, "Onigashima", o["fonction"], o["variante"], dict(o["params"]), (o["x"], o["y"], o["z"]),
+          o["yaw"], "Ciel/Onigashima", _ile_provisoire)
+    for n in plan.NUAGES:
+        poser(b, suivi, n["id"], "ciel.nuage_volute", n["variante"], {"largeur": n["largeur"]},
+              (n["x"], n["y"], n["z"]), n["yaw"], f"Ciel/Nuages/{n['id']}", ("boule", n["largeur"] / 4))
+    for br in plan.BRUMES:
+        params = {k: br[k] for k in ("longueur", "hauteur", "courbe", "crochet")}
+        poser(b, suivi, br["id"], "ciel.bande_brume", br["variante"], params, (br["x"], br["y"], br["z"]), br["yaw"],
+              f"Ciel/Brumes/{br['id']}",
+              lambda bb, L=br["longueur"], H=br["hauteur"]: bb.box((-L / 2, -H / 2, -0.5), (L / 2, H / 2, 0.5),
+                                                                coul("brume"), material="Neon", collide=False,
+                                                                name="Provisoire"))
+    for g in plan.LANTERNES_VOLANTES:
+        params = {k: g[k] for k in ("n", "rayon", "hauteur", "graine")}
+        poser(b, suivi, g["id"], "ciel.lanternes_volantes", 0, params, (g["x"], g["y"], g["z"]), 0,
+              f"Ciel/Lanternes/{g['id']}",
+              lambda bb: bb.ball((0, 0, 0), 2.0, coul("n_coeur"), material="Neon", collide=False, name="Provisoire"))
+    for gl in plan.GUIRLANDES:
+        y_de = gl.get("y", 0.0)
+        p0 = _bout_guirlande(suivi, gl["de"], y_de, gl["vers"])
+        p1 = _bout_guirlande(suivi, gl["vers"], y_de, gl["de"])
+        poser(b, suivi, gl["id"], "ciel.guirlande", 0, {"depart": p0, "arrivee": p1, "fleche": gl["fleche"]},
+              (0, 0, 0), 0, f"Ciel/Guirlandes/{gl['id']}", _guirlande_provisoire(p0, p1, gl["fleche"]))
+    poser(b, suivi, "CouronneLointaine", "ciel.couronne_lointaine", 0, {"massifs": plan.COURONNE_LOINTAINE},
+          (0, 0, 0), 0, "Ciel/CouronneLointaine",
+          lambda bb: [bb.box((m["x"] - m["largeur"] / 2, -0.05 * (k + 1), m["z"] - m["profondeur"] / 2),
+                             (m["x"] + m["largeur"] / 2, m["h"], m["z"] + m["profondeur"] / 2),
+                             coul("lointain_1" if m["teinte"] == 0 else "lointain_2"), name="Provisoire")
+                      for k, m in enumerate(plan.COURONNE_LOINTAINE)])
+    for p in b.parts[n0:]:
         p.shadow = False
-    for cu in plan.CUMULUS:
-        poser(b, suivi, cu["id"], plan.CUMULUS_FONCTION, cu["variante"], {"largeur": cu["largeur"]},
-              (cu["x"], cu["y"], cu["z"]), 0, f"Ciel/Cumulus/{cu['id']}", ("boule", cu["largeur"] / 2))
-    # skyline lointaine C07 (coordonnées de la carte : pose à l'origine), dans le modèle Ciel (Persistent)
-    poser(b, suivi, "Skyline", plan.SKYLINE_FONCTION, 0, {"tours": plan.SKYLINE}, (0, 0, 0), 0, "Ciel/Skyline",
-          lambda bb: None)
 
 
-_PROV_MOBILIER = {"lampadaire": ("rond", 0.6, 9, 0), "groupe_palmiers": None, "jardiniere": None,
-                  "banc": ("rect", 5, 2, 2, 0), "poubelle": ("rond", 1, 3, 0), "feu_tricolore": ("rond", 0.6, 10, 0),
-                  "potelet": ("rond", 0.5, 3.5, 0), "coupole_miniature": ("rond", 3, 5, 0),
-                  "panneau": ("rect", 6, 1, 7, 0), "champignon_lumineux": ("rond", 1.5, 3, 0), "rambarde": None}
+_PROV_MOBILIER = {"toro": ("rond", 1.2, 5, 0), "lanterne_poteau": ("rond", 0.6, 9, 0),
+                  "poteau_chochin": ("rond", 0.6, 8, 0), "banc_parasol": ("rect", 5, 2, 2, 0),
+                  "tonneaux": ("rond", 2, 3, 0), "komainu": ("rect", 3, 4, 5, 0), "renard": ("rect", 3, 3, 5, 0),
+                  "arbre_mort": ("rond", 0.8, 12, 0), "rocher": ("rect", 5, 4, 3, 0)}
 
 
 def mobilier(b: Builder, suivi: Suivi) -> None:
     for m in plan.MOBILIER:
         nom = m["fonction"].split(".")[1]
-        prov = _PROV_MOBILIER.get(nom)
-        if nom == "groupe_palmiers":
-            prov = ("rond", m["params"].get("diametre", 8) / 2, 20, 0)
-        elif nom == "jardiniere":
-            prov = ("rect", m["params"].get("largeur", 12), m["params"].get("profondeur", 6), 3, 0)
-        elif nom == "rambarde":
-            prov = ("rect", m["params"].get("longueur", 16), 0.6, 2.5, 0)
+        q = m["params"]
+        prov = m.get("prov") or _PROV_MOBILIER.get(nom)
+        if prov is None and nom in ("sakura", "pin", "prunier", "erable"):
+            prov = ("rond", q.get("rayon", 5), q.get("hauteur", 14), 0)
+        elif prov is None and nom == "bambou":
+            prov = ("rect", q.get("largeur", 8), q.get("profondeur", 4), q.get("hauteur", 14), 0)
+        elif prov is None and nom == "cloture":
+            prov = ("rect", q.get("longueur", 16), 0.6, 2.5, 0)
+        elif prov is None and nom == "cimetiere":
+            prov = ("rect", q.get("largeur", 14), q.get("profondeur", 10), 3, 0)
         elif prov is None:
             prov = ("rond", 1, 3, 0)
         poser(b, suivi, m["id"], m["fonction"], m["variante"], dict(m["params"]), (m["x"], m["y"], m["z"]),
@@ -783,8 +769,6 @@ def build_carte(seed: int = 7) -> Builder:
     couronne(b, suivi)
     limites(b)
     fonds_de_baie(b)
-    esplanade(b, suivi)
-    tubes(b, suivi)
     ciel(b, suivi)
     mobilier(b, suivi)
     b.decouper(("Sol",), taille=plan.DALLE_SOL)
@@ -950,8 +934,9 @@ def verifications(b: Builder) -> dict:
         aire += np.clip(ix1 - ix0, 0, None) * np.clip(iz1 - iz0, 0, None)
     # liste blanche : toits du stand et des kiosques du U, lampadaires, palmes, panneaux (SPECS), et l'œuf du monument, une sculpture posée
     # sur son plateau (sa coquille déborde de 2,5 au plus de son cylindre de collision : personne ne passe dessous)
-    blanche = np.array([g.startswith(("Centre/Vente", "Centre/Kiosque_", "Centre/Monument/Oeuf", "Tapis/Portail_",
-                                      "Mobilier/Lampe", "Mobilier/Palmier", "Mobilier/Panneau", "Provisoire/"))
+    blanche = np.array([g.startswith(("Centre/Vente", "Centre/Kiosque_", "Centre/Portail", "Mobilier/Grand_Torii",
+                                      "Mobilier/Arbre", "Mobilier/Bambou", "Mobilier/Banc", "Mobilier/Lanterne",
+                                      "Mobilier/Chochin", "Mobilier/Etang", "Provisoire/"))
                         for g in groupes])
     m = visible & (lo[:, 1] > 5) & (lo[:, 1] < plan.HAUTEUR_LIBRE) & (aire > 64) & ~blanche
     # supports possibles : pièces à collision (même invisibles) qui montent du sol (hors dalles de sol)
@@ -999,11 +984,15 @@ def verifications(b: Builder) -> dict:
     fines = [nomme(i) for i, p in enumerate(parts) if min(p.size) < 0.1 - 1e-6 and p.group != GROUPE_REPERES]
     if fines:
         pb["trop_fines"] += fines[:10]
-    # --- fenêtre de l'œuf : aucun bâtiment au-dessus de la hauteur maximale dans |x| < 70, au fond de l'esplanade ----
-    F = plan.FENETRE_OEUF
-    m = tours & visible & (hi[:, 1] > F["hauteur_max"] + plan.NIVEAU_COURONNE + 1e-6) & \
+    # --- fenêtre de l'île : aucun bâtiment au-dessus de la hauteur maximale dans |x| < 70, au fond de l'esplanade -----
+    V = plan.VISEE_ILE
+    F = V["fenetre"]
+    # bâtiments de la couronne, blocs provisoires compris (ébauche)
+    bat = tours | np.array([g.startswith("Provisoire/") and g.split("/")[1].replace("_Socle", "") in plan.CEINTURE_PAR_ID
+                            for g in groupes])
+    m = bat & visible & (hi[:, 1] > F["hauteur_max"] + plan.NIVEAU_COURONNE + 1e-6) & \
         _inter_rect(lo, hi, F["x0"], F["x1"], F["z0"], F["z1"])
-    pb["fenetre_oeuf"] += [(nomme(i), round(float(hi[i, 1]), 1)) for i in np.flatnonzero(m)[:8]]
+    pb["fenetre_ile"] += [(nomme(i), round(float(hi[i, 1]), 1)) for i in np.flatnonzero(m)[:8]]
     # --- repères des parcelles et des entrées : boîte monde = géométrie du plan (0,01 près), avant vers le tapis -------
     rep = {p.name: i for i, p in enumerate(parts) if p.group == GROUPE_REPERES}
     for pc in plan.PARCELLES:
@@ -1020,20 +1009,49 @@ def verifications(b: Builder) -> dict:
                 pb["reperes_parcelles"].append((nom, [round(float(v), 2) for v in (lo[i, 0], hi[i, 0], lo[i, 2],
                                                                                     hi[i, 2])],
                                                 [round(float(v), 3) for v in avant]))
-    # --- visée de l'œuf : depuis l'œil d'apparition, les bâtiments de la fenêtre restent sous le dessous du nuage ----
-    ox, oy, oz = plan.OEIL_APPARITION
-    dans_f = tours & visible & _inter_rect(lo, hi, F["x0"], F["x1"], F["z0"], F["z1"])
+    # --- visée de l'île (STYLE § 5.5) depuis l'œil d'apparition : (1) les bâtiments de la fenêtre restent sous le
+    # dessous de l'île ; (2) rien d'autre que l'île dans le cône du visage (|az| ≤ 6°, él. 15-25°) devant son plan ;
+    # (3) le monument du centre sous monument_max --------------------------------------------------------------------
+    ox, oy, oz = V["oeil"]
+    ile = np.array([g.startswith(("Ciel/Onigashima", "Provisoire/Onigashima")) for g in groupes])
+    dans_f = bat & visible & _inter_rect(lo, hi, F["x0"], F["x1"], F["z0"], F["z1"])
     elev_bat = [math.degrees(math.atan2(hi[i, 1] - oy, oz - hi[i, 2])) for i in np.flatnonzero(dans_f)
                 if oz - hi[i, 2] > 1]
-    nuage = [i for i, g in enumerate(groupes) if g.startswith("Ciel/Oeuf/Nuage")]
-    # minorant de l'angle du bas du nuage : coin bas et avant de la boîte de chaque flocon (plus bas et plus proche que
-    # la surface réelle) ; on ne garde que les flocons dans le cône de la fenêtre (|azimut| ≤ 20°)
-    elev_nuage = [math.degrees(math.atan2(lo[i, 1] - oy, oz - hi[i, 2])) for i in nuage
-                  if abs(math.degrees(math.atan2(pos_x := (lo[i, 0] + hi[i, 0]) / 2 - ox, oz - hi[i, 2]))) <= 20]
+    # minorant de l'angle du dessous de l'île : coin bas et avant de la boîte de chaque pièce dans |azimut| ≤ 20°
+    elev_ile = [math.degrees(math.atan2(lo[i, 1] - oy, oz - hi[i, 2])) for i in np.flatnonzero(ile & visible)
+                if abs(math.degrees(math.atan2((lo[i, 0] + hi[i, 0]) / 2 - ox, oz - hi[i, 2]))) <= 20]
+    # corps de l'île (hors Neon : rubans, lanternes et éclairs peuvent passer dessous, vus sous la racine)
+    elev_corps = [math.degrees(math.atan2(lo[i, 1] - oy, oz - hi[i, 2]))
+                  for i in np.flatnonzero(ile & visible & np.array([p.material != "Neon" for p in parts]))
+                  if abs(math.degrees(math.atan2((lo[i, 0] + hi[i, 0]) / 2 - ox, oz - hi[i, 2]))) <= 20]
     visee = {"batiments_max_deg": round(max(elev_bat), 2) if elev_bat else None,
-             "nuage_bas_deg": round(min(elev_nuage), 2) if elev_nuage else None}
-    if elev_bat and elev_nuage and max(elev_bat) >= min(elev_nuage):
-        pb["visee_oeuf"].append(visee)
+             "ile_dessous_deg": round(min(elev_ile), 2) if elev_ile else None,
+             "ile_corps_dessous_deg": round(min(elev_corps), 2) if elev_corps else None}
+    if elev_bat and elev_ile and max(elev_bat) >= min(elev_ile):
+        pb["visee_ile"].append(dict(visee, probleme="bâtiment de la fenêtre au-dessus du dessous de l'île"))
+    if elev_corps and min(elev_corps) < V["dessous_min_deg"] - 0.3:
+        pb["visee_ile"].append(dict(visee, probleme=f"dessous de l'île sous {V['dessous_min_deg']}°"))
+    # cône du visage : les 8 coins de chaque boîte (pièces visibles hors île, devant le plan du visage)
+    zf = plan.ILE_ENVELOPPE["plan_visage_z"]
+    az_max, (el0, el1) = V["visage_az_deg"], V["visage_el_deg"]
+    cand = np.flatnonzero(visible & ~ile & (hi[:, 1] > oy + 20) & (lo[:, 2] < oz) & (hi[:, 2] > zf))
+    masques = []
+    for i in cand:
+        xs = np.array([lo[i, 0], hi[i, 0]])
+        zs = np.clip(np.array([lo[i, 2], hi[i, 2]]), None, oz - 1.0)
+        ys = np.array([lo[i, 1], hi[i, 1]])
+        X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
+        dh = np.hypot(X - ox, oz - Z)
+        az = np.degrees(np.arctan2(X - ox, oz - Z))
+        el = np.degrees(np.arctan2(Y - oy, dh))
+        if az.min() <= az_max and az.max() >= -az_max and el.min() <= el1 and el.max() >= el0:
+            masques.append((nomme(i), round(float(az.min()), 1), round(float(el.max()), 1)))
+    visee["masques_visage"] = len(masques)
+    if masques:
+        pb["visee_ile"] += [{"devant_le_visage": x} for x in masques[:8]]
+    mon = [i for i, g in enumerate(groupes) if g.startswith(("Centre/Monument", "Provisoire/Monument"))]
+    if mon and max(float(hi[i, 1]) for i in mon) > V["monument_max"] + 1e-6:
+        pb["visee_ile"].append({"monument_trop_haut": round(max(float(hi[i, 1]) for i in mon), 1)})
     # --- repères ----------------------------------------------------------------------------------------------------
     noms_rep = [p.name for p in parts if p.group == GROUPE_REPERES]
     spawn = [p for p in parts if p.group == GROUPE_REPERES and p.name == "Spawn"]
@@ -1119,7 +1137,7 @@ def verifications(b: Builder) -> dict:
         "nb_provisoires": len(provisoires),
         # information : emplacements de la couronne dont l'asset sort de son emprise sous y 40 (id → (écart, pièce))
         "debordements": dict(sorted(debord.items(), key=lambda kv: -kv[1][0])),
-        "visee_oeuf": visee,
+        "visee_ile": visee,
         "faces_confondues_meme_teinte": ctl["faces_confondues_meme_teinte"],
         "problemes": problemes,
     }

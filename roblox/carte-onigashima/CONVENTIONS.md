@@ -39,9 +39,10 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
 
 - Signature : `f(b, variant=0, **params) -> dict`, paramètres **nommés** exactement comme dans `SPECS.md` (on peut
   en ajouter d'autres, facultatifs, avec une valeur par défaut). Le dict renvoyé contient au moins
-  `"emprise": (x, z)` et `"hauteur": h` ; les tours ajoutent `"ame"` (rayon du fût plein, pour les tubes).
-- **Origine : centre de l'emprise au sol, y = 0** au sol de l'asset. Un objet volant (nacelle, pièce, œuf) a son
-  origine en son centre (ou au point défini dans sa fiche), à l'altitude où `carte.py` le pose.
+  `"emprise": (x, z)` et `"hauteur": h` ; les pièces hautes ajoutent `"ame"` (rayon du corps plein, pour accrocher les
+  guirlandes) ; le piton ajoute `"sommet"` et `"plateau"`.
+- **Origine : centre de l'emprise au sol, y = 0** au sol de l'asset. Un objet volant (nuage, lanterne volante, l'île : niveau de sa
+  bouche) a son origine en son centre (ou au point défini dans sa fiche), à l'altitude où `carte.py` le pose.
 - **L'avant regarde -Z local.** `carte.py` pose avec `with b.at((x, y, z), yaw=…, group=…)` : l'avant regarde alors
   `(-sin yaw, 0, -cos yaw)` et l'axe X local devient `(cos yaw, 0, -sin yaw)`. Couronne : est **yaw 90**, ouest
   **270**, nord **180**, sud **0**, coins 135 (NE), 225 (NO), 45 (SE), 315 (SO) : l'avant regarde toujours la carte.
@@ -93,11 +94,10 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
   `varier(c, b.rng, 0,03)` seulement pour le végétal et les nuages.
 - Accord : une dominante (60-70 %) + une secondaire (20-30 %) + un accent (≤ 10 %), plus `blanc_labo` ou `creme`
   pour piliers et socles ; chaud contre froid ; rayures à deux valeurs opposées ; l'or seulement pour anneaux,
-  pièces, étoiles, flèches et bagues ; **ni gris, ni noir, ni métal** ; `sol_vert` réservé au sol.
-- Matériaux : `SmoothPlastic` (défaut) ; `Plastic` automatiquement quand une pièce porte des studs ; **Neon** en
-  petites pièces (fentes, pilules, liserés, hublots allumés, halos fins ; jamais plus de 4 studs de large), **une
-  seule couleur de Neon par bâtiment** ; **Glass** transparence 0,45-0,6 pour bulles, coupoles et tubes, jamais
-  derrière ou dans un autre verre, contenu des bulles opaque. Interdits : Wood, Brick, Concrete, Slate, Metal,
+  épis, fleurons, chevrons et gardes ; couleurs de `palette.py` seulement (STYLE.md § 2), règles de nuit § 8 bis.
+- Matériaux : `SmoothPlastic` (défaut) ; `Plastic` automatiquement quand une pièce porte des studs ; **Neon** pour les
+  lanternes, fenêtres (derrière barreaux), liserés, brume et rubans (aucun aplat pâle de plus de 6 × 6 hors des yeux
+  du crâne) ; **Glass** ou transparence pour l'eau des étangs (0,3) et les halos d'éclairs, jamais empilés. Interdits : Wood, Brick, Concrete, Slate, Metal,
   Grass, Sand, Fabric, Foil. `Reflectance` 0 (0,1 au plus sur le verre).
 - Aucun Neon au sol (grille, route, trottoirs) : avec le Bloom de Roblox il éblouit.
 
@@ -122,8 +122,8 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
   « dessous » : STYLE.md § 3.0) ; `res.info["dessous_visible"]` du kit signale un tambour trop court.
 - **Octogones** : jamais deux carrés à 45° (étoile à 8 branches) ; cylindre, ou 2 blocs + 4 coins, ou
   `disque(n=8, rayon_int=…)` / `anneau(n=8)`.
-- **Rien ne flotte par accident** : ce qui vole est voulu et lisible (nacelles en file avec halo, pièces en ligne,
-  cubes en arc, nuage, halos autour d'un élément vertical sans le toucher, écart ≥ 4) ; tout le reste repose sur
+- **Rien ne flotte par accident** : ce qui vole est voulu et lisible (l'île, nuages, brumes, lanternes volantes,
+  guirlandes accrochées dans le corps des pièces) ; tout le reste repose sur
   quelque chose. Hublots et cadres collés au mur (épaisseur 0,4 + f²/2R sur un mur courbe).
 - **Tailles** : 0,1 au minimum sur chaque axe, 2 048 au maximum. Positions et tailles au 1/10 de stud de préférence.
 - **Collisions** : petits détails, halos, antennes, fentes, colliers, palmes : `collide=False` (et
@@ -131,9 +131,9 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
   du fût ou d'un bloc invisible ajusté. Ce que le joueur touche (socles, comptoirs, marches, murs des boutiques) a
   une collision franche.
 - **Hauteur libre** : rien de large (aire horizontale > 64 studs²) suspendu entre 5 et 40 au-dessus d'une zone
-  praticable (pelouse, trottoirs, route) — la caméra Roblox sauterait. Permis : le toit du stand de vente, l'arche
-  des portails du tapis, les têtes de lampadaires, les palmes, les panneaux. Tubes et nacelles au-dessus des voies :
-  ≥ 40 (tubes ≥ 70).
+  praticable (pelouse, trottoirs, route) — la caméra Roblox sauterait. Permis (liste blanche de
+  carte.py) : le toit du stand, les kiosques, les torii, les arbres, bambous, ombrelles de bancs, lanternes sur
+  poteau, l'étang. Lanternes volantes et brumes : ≥ 45 au-dessus du praticable ; guirlandes : ≥ 40.
 - **Couronne** : rien devant la ligne des façades (d < 0) sauf enseignes plates de moins de 1,5 de saillie au-dessus
   de y = 8 ; une tour reste dans son disque au sol (`diametre`) ; ce qui la dépasse (bords de chapeau, soucoupes,
   halos) est au-dessus de y = 40.
@@ -144,21 +144,35 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
 
 ## 8. Propriété intellectuelle (Roblox retire les contenus sous licence)
 
-- **Aucun texte dans la carte** (pas de `p.label`) : ni nom de la licence (« Egghead », « Punk », « Vega »,
-  « Records », « Labophase », « Fabriophase », noms de personnages ou de navires), ni chiffres d'hologramme, ni
-  textes du jeu de référence (« DOMAIN MACHINE », noms de joueurs, quêtes). Les mots du jeu (vendre, quêtes) sont
-  affichés par l'interface du jeu, pas par le décor. Enseignes : pictogrammes abstraits, tirets Neon (« faux
-  texte »), damiers, hublots, ou rien.
-- **Aucun personnage**, robot, satellite, statue, silhouette humanoïde, dragon, pirate, drapeau à tête de mort,
-  logo, emblème ; aucune nacelle « à visage » ; les deux hublots-yeux sur les dômes sont permis (style de l'île),
-  jamais de bouche, de nez ni de sourcils.
-- **Aucune marque** : pas de canette, pas de manette copiée d'une console du commerce (pas de boutons aux quatre
-  couleurs d'une marque, pas de forme exacte).
-- Noms de groupes et de pièces génériques et français. `CarteOnigashima` est le nom de travail du modèle et des
-  fichiers ; le modèle publié pourra prendre un nom neutre : décision de l'utilisateur.
-- Composition : on recompose les archétypes génériques (tours rondes, dômes, soucoupes, cônes rayés, anneaux, tubes
-  de verre, nacelles, pièces d'or, palmiers, sol quadrillé, l'œuf fêlé sur un nuage) dans notre propre plan ; on ne
-  recopie ni un plan de l'anime ni le décor de EH5.
+Règle du dépôt (CLAUDE.md) : aucun nom, emblème ni personnage de la licence ; éléments génériques seulement.
+Liste de contrôle de la bible (STYLE.md § 6.3), à appliquer par chaque constructeur :
+
+- **Aucun texte dans la carte** (pas de `p.label`) : noren, lanternes, bannières, plaques, ema, sotoba, montants de
+  torii, tonneaux et enseignes restent **unis** ; pas de kanji, de lettres ni de chiffres. Les mots du jeu (vendre,
+  quêtes) sont affichés par l'interface du jeu, pas par le décor.
+- **Aucun emblème** : ni drapeau de pirate ou tête de mort d'équipage, ni os croisés près du crâne, ni motif de crâne
+  sur une voile ou une bannière, ni blason de clan (les abouts de tuiles et les faces des lanternes sont des disques
+  unis). Les nobori, s'il y en a, sont des aplats de couleur sans signe.
+- **Aucun personnage ni créature nommée** : pas de dragon, pas de carpe géante, pas d'humain, pas de statue de
+  personnage. Permis : komainu, renards, masques d'oni génériques, crâne d'oni rocheux générique (l'île), katana
+  générique (aucun sabre nommé), torii, sanctuaires, pagodes, châteaux, maisons de l'époque d'Edo, lanternes, cerisiers,
+  pins, bambous, navires de bois à voiles unies.
+- **Noms** : groupes et pièces en français simple (« Ile_Crane », « Pagode », « Machiya », « Donjon »…). Jamais
+  « Wano », « Kaido », « One Piece », « Beasts », « Flower Capital » ni nom de personnage. « Onigashima » (l'île aux
+  démons du conte de Momotarō) seulement comme nom du modèle et des fichiers (`CarteOnigashima`) ; le modèle publié
+  pourra prendre un nom neutre : décision de l'utilisateur.
+- **Composition** : on recompose des archétypes génériques (ville japonaise de nuit, pitons, pagodes, donjons, île au
+  crâne) dans le plan du jeu de l'utilisateur ; on ne recopie ni un plan, ni un décor, ni une image des références
+  (aucune décalcomanie ni texture tirée des références).
+
+## 8 bis. Lisibilité de nuit (règle de la carte)
+
+La carte se voit de nuit (`plan.AMBIANCE = "nuit"`). Règles R1-R7 de STYLE.md § 2.1, rappelées dans `palette.py` :
+bases non Neon de valeur V ≥ 0,25 ; voisins à ΔV ≥ 0,10 (ou chaud contre froid) ; façades tournées vers la pelouse
+claires ou à fenêtres chaudes (la lune est au nord : elles sont en contre-jour) ; liseré clair en haut de ce qui se
+découpe sur le ciel ; vapeur (brume, bords de nuages) en Neon atténué ; Neon chaud le plus vif réservé au crâne ;
+au plus 10-15 % de chaud et 10 % de violet surnaturel par image. Juger chaque asset dans les deux ambiances
+(`apercu.py` nuit par défaut, `--ambiance jour` pour les formes).
 
 ## 9. Contrôles et commandes
 

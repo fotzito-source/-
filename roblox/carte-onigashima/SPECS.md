@@ -1,552 +1,384 @@
-# Fiches des modules (carte « île du futur », CarteEgghead)
+# SPECS — carte Onigashima (CarteOnigashima) : fiches des constructeurs
 
-Six constructeurs en parallèle, une fiche chacun ; chaque fiche se suffit à elle-même. À lire aussi :
-`CONVENTIONS.md` (repère, studs, couleurs, budgets, pièges, propriété intellectuelle), `CONCEPTION.md` (intention et
-composition), `OUTILS.md` (API du kit), `plan.py` (toutes les cotes), `palette.py` (couleurs et schémas de
-variantes), et la bible `/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/eh/style/STYLE.md` (recettes T01-T18, K01-K07, M01-M21,
-C01-C16, G01-G07 citées ci-dessous).
+Directeur artistique, 4 décembre 2026. Bible de style : `SP/style/STYLE.md` (SP = `/tmp/claude-0/s/468800367381/scratchpad/oni`),
+esquisses validées : `SP/style/sketches/esquisses.py` (aides réutilisables : `_toit`, `_toit_auvent`, `_corne`, `_chochin`,
+`_toro`, `_torii`, `_sakura`, `_machiya`, `_kura`, `_crane`, `_ruban2`, `_fleche`, `_pagode`, `_rocher`, `ile3`, `piton` ;
+copiez-les dans votre module, n'importez pas `esquisses`). Rendus : `SP/style/sketches/rendus/` (planche :
+`planche_esquisses.png`). Toutes les cotes sont dans `plan.py`, les couleurs dans `palette.py` ; intention : `CONCEPTION.md`.
 
-**Rappels valables pour toutes les fiches**
-- Signature `f(b, variant=0, **params) -> dict` avec **exactement** les paramètres nommés de la fiche (on peut en
-  ajouter, facultatifs). Retour : au moins `{"emprise": (x, z), "hauteur": h}` ; les tours ajoutent `"ame"`.
-- Origine : centre de l'emprise au sol (y = 0), **avant vers -Z local**, largeur le long de X local. `carte.py` pose
-  avec `b.at((x, y, z), yaw)`. Ne jamais poser de sol sous un asset (carte.py le fait).
-- Couleurs : `palette.schema(<archétype>, variant)` (variante k = V(k+1) de la bible) ou `palette.c(nom)` ; tons
-  dérivés `shade` / `mix` seulement. Neon : petites pièces, une seule couleur par bâtiment. Verre : isolé, contenu
-  opaque. Aucun texte, logo, personnage, visage (hors deux hublots-yeux), marque.
-- Studs sur tous les dessus plats (jamais murs, flancs, ellipsoïdes, Neon, Glass). Aucune face confondue
-  (`kit.faces_confondues(b.parts)` vide), aucune moitié basse d'ellipsoïde visible, rien qui flotte par accident,
-  toutes tailles ≥ 0,1, détails fins `collide=False`.
-- **Mise à l'échelle des recettes de la bible** : sauf indication contraire, échelle horizontale
-  `kx = diametre / D_recette` et verticale `ky = hauteur / H_recette` ; tous les rayons × kx, toutes les hauteurs × ky.
-  Si `ky / kx > 1,6`, ne pas étirer les éléments répétés (galettes, bourrelets, pneus, rangs de damier, rayures) :
-  garder leur épaisseur et leur pas × kx et **en ajouter** pour remplir la hauteur. Portes, marches et cadres de
-  porte restent à l'échelle du personnage (porte 5 × 8 au pied) ; hublots et fentes × min(kx, 1,6).
-- Couronne : tours vues surtout de 150 à 500 studs : silhouette en trois parties nette (socle → fût → coiffe plus
-  large), gros détails sur la **moitié avant** (avant ± 70°) ; l'arrière peut rester en aplats.
-- Contrôles : `PY apercu.py assets.<module>:<fonction> --variant N --params '{...}' --res 1200x675 --samples 12`
-  (Read sur les PNG), au moins une vue lointaine (`--cam` à 250-400 studs), `kit.controles`, budgets. Un seul rendu
-  Blender à la fois. Fichiers de travail dans `/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/eh/build/<module>/`.
-- Images : références `/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/refs_eh/refEH3.png`, `refEH4.png` (canon des couleurs et du
-  mobilier), `refEH5.png` (canon des silhouettes), planches et agrandissements
-  `/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/eh/style/planche_batiments.png`, `planche_petits_batiments.png`,
-  `planche_sol_ciel.png`, `crops/*.png`. Qualité visée : au moins celle des meilleurs assets des zones finies
-  (`/home/user/-/roblox/zone-demon-slayer/rendus/`, `/home/user/-/roblox/zone-black-clover/rendus/`).
+## 0. Répartition (à distribuer telle quelle)
 
-> **État final (livraison, 13/11).** Ces fiches sont la commande de départ ; le code livré s'en écarte ainsi
-> (cotes dans `plan.py`) : plan du juge (pelouse 410 × 637, parcelles 110 × 102, bandes d'entrée 16 × 102, tapis à
-> ±48,5 sans portails de tête) ; centre : stand 28 × 24 en (-16,5 ; 244,5) et zone de vente de rayon 20 centrée en
-> (-15 ; 245), machine en (25 ; 240) sans tuyaux en J, monument en (0 ; 126) avec réplique à k 0,085, panneau des
-> quêtes en (14 ; 151), podium Ø 38 en (0 ; 35,5), apparition en (0 ; 205) sans potelets, `centre.portail_anneau`
-> en (0 ; -105), deux kiosques à dôme en (±29,5 ; -170,5) ; nouveau module `assets/esplanade.py` (`front_labo`,
-> 118 de haut, écran abstrait ; `aire_nacelle`) ; `ciel.skyline_lointaine` (36 tours pâles, sans collision) ;
-> fenêtre de l'œuf ≤ 125 ; tours en baie du rang 1 à 62-94 ; `Tours/Limites` et `Tours/FondsDeBaie` posés par
-> carte.py ; `groupe_palmiers(..., portee=)` pour les petits palmiers de la bande arrière (±198 ; ±88).
+| Agent | Fichiers (propriété exclusive) | Sections de ce document |
+|---|---|---|
+| **constructeur 1** | `assets/ciel.py` | § 1, § 3 |
+| **constructeur 2** | `assets/falaises.py` | § 1, § 4 |
+| **constructeur 3** | `assets/edifices.py` | § 1, § 5 |
+| **constructeur 4** | `assets/maisons.py` | § 1, § 6 |
+| **constructeur 5** | `assets/centre.py`, `assets/tapis.py` | § 1, § 7 |
+| **constructeur 6** | `assets/nature.py`, `assets/mobilier.py` | § 1, § 8 |
+| constructeur de l'île (déjà lancé) | `assets/onigashima.py` | § 1, § 2 |
+| **intégrateur** | `carte.py`, les poses de `plan.py` (après la conception) | § 1, § 9 (et toutes les interfaces) |
 
----
+Paires de workflows : (1, 2), (3, 4), (5, 6). Les fichiers `assets/centre.py`, `tapis.py`, `ciel.py` et `mobilier.py`
+contiennent encore le code d'Egghead : leurs constructeurs les **réécrivent** (le tapis garde sa géométrie, voir § 7).
+`exemple.py` et `test_primitives.py` restent (outillage). Aucun autre module d'Egghead n'existe plus.
 
-## assets/tours_rondes.py
+## 1. Règles communes (tous)
 
-**Rôle** : les tours rondes de la couronne (rang 2), ses quatre repères d'angle et les tambours et fusées du front de
-rue (rang 1). Neuf fonctions, 45 poses (20 tours et repères d'angle, 25 tambours et fusées du front de rue). **Budget du module ≤ 4 400 pièces, ≤ 400 Neon, ≤ 40 transparentes** (plafonds
-par appel ci-dessous, `plan.BUDGET_FONCTION`). Images : planche B01-B17, crops `eh5_*.png`, `r5_left.png`,
-`r5_right.png`, `r3_left.png`, `r3_right.png`, `eh3_*.png`, `eh4_r1.png`, `eh4_r2.png`.
+- **Signature** : `f(b, variant=0, **params) -> dict` avec au moins `{"emprise": (largeur, profondeur), "hauteur": h}`.
+  Les paramètres nommés ci-dessous sont **exacts** (mêmes noms, mêmes défauts) ; vous pouvez en ajouter (avec défaut),
+  jamais en retirer. Acceptez `**params` et ignorez ce que vous ne connaissez pas.
+- **Repère** : origine au centre de l'emprise, au sol (y = 0 local) ; avant = **-Z local** (côté pelouse / côté joueur) ;
+  la carte tourne l'asset par `b.at(pos, yaw)`. Pour une pièce posée sur un piton, y = 0 local = dessus du plateau.
+- **Imports permis** : `kit`, `palette`, `plan`, `textures`, `numpy`, `math` ; un autre module d'assets seulement derrière
+  un import gardé avec repli à vous (les autres modules s'écrivent en même temps que le vôtre).
+- **Studs** : `studs="top"` sur les dessus visibles ou praticables des pièces Plastic (pentes de toits, faîtages, terrasses,
+  plateaux, dessus de roches, chaperons, linteaux de torii, chapeaux de lanternes de pierre). Jamais sur un mur, du Neon, du
+  verre, une pièce transparente, une `ellipsoid`, une `ball`, une pièce SmoothPlastic décorative, les nuages, la brume, les
+  falaises lointaines (STYLE § 6.1).
+- **Nuit** (STYLE § 2.1, R1-R7) : bases non Neon V ≥ 0,25 ; voisins ΔV ≥ 0,10 ; façades vers la pelouse claires ou à
+  fenêtres chaudes ; liseré clair (`rive`, `ivoire`, `neige`, `roche_claire`) en haut de ce qui se découpe sur le ciel ;
+  vapeur en Neon atténué ; `n_oeil_coeur`, `n_oeil` et `n_bouche` réservés au crâne ; aucun aplat de Neon pâle > 6 × 6.
+- **Neon** : `material="Neon"`, `collide=False`, `shadow=False`. **Fenêtre allumée** = panneau Neon `n_shoji` 0,15-0,3
+  derrière des barreaux sombres (`bois_sombre`, 0,36-0,4 de large, tous les 0,9-1,0) ; surface minimale : 2 × 3 vue à 50,
+  3 × 5 à 150-500. **Épaisseur minimale d'un Neon vu de loin** : 1,2 à 150, 4 à 500, 10 à 1 200.
+- **Toits** (STYLE § 4.0 R1) : avant-toits concaves à coins relevés, planches de rive `rive` sur chaque toit, cornes
+  `ivoire` ; versions **R1-rue** (≈ 23 pièces) et **R1-loin** (≈ 15 pièces) obligatoires hors pièces maîtresses (un R1
+  complet coûte 46 pièces). Toit enneigé (`neige=True`) : pentes raides et faîtage en `neige`, jupe et rive gardées
+  (palette `SCHEMAS["toit"][2]`), sans pièce de plus.
+- **Lumières** (STYLE § 3.4) : `lumiere=kit.lumiere(palette.LUMIERES[...], portee, luminosite)` sur la pièce Neon qui
+  « émet », ombres False, au plus le nombre indiqué par fonction (`plan.LUMIERES_FONCTION`, `plan.lumieres_appel`) ;
+  `lumiere=False` en paramètre = aucune lumière. Jamais deux lumières à moins de 12 le long d'une rue.
+- **Budgets par appel** : `plan.BUDGET_FONCTION` (pièces, Neon, transparentes ; formules en L = largeur, n = nombre ;
+  `coin=True` : × 1,3) et `plan.budget_appel(f, params, variante)`. Par module : `plan.BUDGETS`,
+  `plan.BUDGET_LUMIERES_MODULE`. Carte entière ≤ 24 000 / 1 500 / 400, ≤ 160 lumières ; but ≈ 21 000 pièces.
+- **Propreté** : toute taille ≥ 0,1 ; aucune face confondue (`kit.faces_confondues` sur vos assets ; décalez de 0,02-0,05) ;
+  rien ne flotte par accident ; détails < 2 studs `collide=False, shadow=False` ; collisions sensées pour ce que les
+  joueurs touchent (socles, murs, troncs, piliers, ponts).
+- **Caméra Roblox** : rien de large (aire > 64 studs² par pièce) dont le dessous est entre 5 et 40 au-dessus d'une zone
+  praticable (pelouse, trottoirs, route, esplanade), sauf ce que l'intégrateur met en liste blanche (arbres, ombrelles,
+  torii, kiosques). Rien du rang 1 ne franchit la ligne des façades (local z < -profondeur/2) ; entre 8 et 40 de haut,
+  1,5 de saillie au plus (avant-toits, lanternes, noren entre d 0,2 et le mur).
+- **Propriété intellectuelle** (CONVENTIONS.md § 8) : aucun texte (noren, lanternes, ema, sotoba, plaques, tonneaux :
+  unis), aucun emblème, aucun drapeau, aucun personnage ni créature nommée ; noms de pièces et de groupes en français
+  simple (« Pagode », « Machiya »…), jamais « Wano », « Kaido », « One Piece »…
+- **Méthode** : `$PY apercu.py <module> <fonction> [variante]` (nuit par défaut ; `--ambiance jour` pour les formes),
+  au moins 4 tours rendu → correction sur vos fonctions principales ; aperçus ≤ 1200 × 675, 12-16 échantillons, un seul
+  rendu Blender à la fois. Fichiers de travail dans `SP/build/<module>/`. Ne lancez pas git. Script de contrôle final :
+  chaque fonction, chaque variante (comptes, emprises, hauteurs contre cette fiche).
 
-**Règles communes aux tours de ce module**
-- `diametre` = Ø maximal **au sol et jusqu'à 40 de haut** (la tour ne sort pas de ce disque sous y = 40) ; ce qui le
-  dépasse plus haut (bords de chapeau, soucoupes, halos) est permis. `hauteur` = sommet de la coiffe (une antenne
-  ou une flèche peut ajouter jusqu'à +10).
-- `quai=None | float | list[float]` (galettes, champignon) : hauteurs où un **tube de verre** entre dans la tour
-  (posé par carte.py, extrémité dans l'axe). À chaque quai, le fût reste **nu** sur ±6 (aucune galette, aucun halo),
-  avec deux bagues `cyl R(ame + 0,8) · ép 1,2` à quai ± 4,5 dans la couleur `cadres` (ou `bagues`) du schéma.
-- Retour : `{"emprise": (d, d), "hauteur": h, "ame": rayon_du_fut_plein, "sommet": y_max}`.
-- Porte en arche au pied, côté avant (STYLE § 3.0) ; deux hublots-yeux sur les dômes quand la recette les prévoit.
+## 2. L'île d'Onigashima — `assets/onigashima.py` (constructeur de l'île, déjà en cours)
 
-### `tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None)` — ≤ 140 pièces, ≤ 40 Neon (T01)
-Poses : `E-T-320` v0 H 200 Ø 54 quai [100, 150] · `E-T320` v3 H 190 Ø 54 quai [80] · `O-T-160` v1 H 210 Ø 54
-quai [75] · `N-T-100` v2 **H 245 Ø 58** quai [70] (tour de la fenêtre de l'œuf, côté ouest).
-- Recette T01 (H 96, galettes Ø 40) en version haute : socle `disque R 0,5D · ép 3` (studs) ; pied de 5 rayures
-  `cyl R 0,37D` de y 3 à 0,12 H (couleurs `pied`) ; fût `cyl R_f = 0,34 D` de 0,12 H à 0,87 H (`fut`) ; galettes
-  `ell D × 0,10 D × D` au pas de 0,20 D de 0,12 H + 0,1 D jusqu'à 0,84 H (≈ 12-14 galettes, `galettes`), le fût
-  visible entre elles ; 3 fentes Neon (`neon`) sur la moitié avant d'**une galette sur deux**, alignées en colonnes ;
-  bande de fentes sous le dôme ; dôme `b.dome` de rayon R_f + 0,3 et de hauteur 0,9 R_f, sommet à H (`dome`), deux
-  yeux (cadres `cadres`, f ≈ 0,19 R_f) ; porte au pied ; antenne facultative.
-- Variantes : `schema("tour_galettes", v)` : 0 soleil, 1 lagon, 2 bonbon, 3 marine.
-- Critères : silhouette « pile de disques » lisible à 400 studs, galettes nettement détachées et régulières, dôme plus
-  large que rien d'autre au sommet ; cheap = galettes collées ou en assiettes, Neon tout autour.
+Recette complète : **STYLE.md § 4.A** (A1 visage, yeux, nez, bouche, dents ; A2 cornes ; A3 falaise et épaules ; A4 racine ;
+A5 rangées de lanternes ; A6 édifices des épaules ; A7 rubans de flammes ; A8 katana et éclairs).
 
-### `tour_champignon(b, variant=0, hauteur=170, diametre=56, quai=None)` — ≤ 110 (T02)
-Poses : `O-T160` v2 H 170 Ø 56 quai [75] · `N-T-170` v3 H 165 Ø 54 quai [70] · `S-T80` v1 H 170 Ø 56 quai [80].
-- Recette T02 (H 93, bord Ø 40) ; `diametre` = Ø du **bord** du chapeau ; tambour de base Ø 0,75 D (c'est lui
-  l'emprise au sol, le bord est en hauteur), gradin à hublots, **pilier blanc fin** (R ≈ 0,11 D) de 0,34 H à 0,835 H,
-  **halo plat** autour du pilier à 0,58 H (R ≈ 3,1 × pilier, sans le toucher), cloche crème sous le bord, bord rayé
-  à 3 couches débordant, dôme à côtes (3 méridiens) et 4 hublots. Technique de la cloche obligatoire (STYLE § 3.0).
-- Quai : sur le pilier entre 0,36 H et 0,52 H (sous le halo) ; bagues R pilier + 0,8.
-- Variantes : 0 citron, 1 bonbon (base rouge à liseré blanc, sans texte), 2 lagon, 3 menthe.
-- Critères : chapeau large et bien calé, pilier et halo isolés dans le vide, la tour lisible comme un champignon.
+- `ile_onigashima(b, variant=0, F=170.0, **params) -> dict` ; origine = **niveau de la bouche (ym)** sur l'axe du visage ;
+  avant = -Z local. Retour : `{"emprise", "hauteur", "bas", "haut", "plan_visage_z", "yeux", …}` (repère local).
+- Variantes : 0 = A1-A7 ; 1 = + katana et éclairs (**posée sur la carte**) ; 2 = ombrelle à la place de l'édifice de
+  l'épaule ouest.
+- Pose (plan.ONIGASHIMA) : monde (0, 365, -1000), yaw 180, F = 170 ; enveloppe monde : plan.ILE_ENVELOPPE (corps ±264,
+  rubans ±340, stalactites ≥ y 203,5, cornes ≤ 640, plan du visage z ≈ -949).
+- Plafonds : 900 pièces, 180 Neon, 6 transparentes, 5 lumières (yeux 2, bouche 1, édifices des épaules ≤ 2).
+- Contrôles de la carte qui le concernent (carte.verifications()["visee_ile"]) : corps (hors Neon) au-dessus de 9,0° vu
+  de l'œil (0, 8, 217,5), donc **pointes des stalactites à y local ≥ -0,95 F** ; rien d'autre que l'île dans le cône du
+  visage (|az| ≤ 6°, él. 15-25°). État au 4/12 22 h 54 : la carte
+  construite avec l'île n'a aucun problème (corps à 9,07°, bâtiments de la fenêtre à 5,0°, cône du visage libre).
+- Sans ombre portée : l'intégrateur règle `shadow=False` sur tout le ciel (carte.ciel()).
 
-### `tour_soucoupe(b, variant=0, hauteur=150, diametre=56)` — ≤ 100, ≤ 14 Neon, ≤ 1 verre (T08)
-Poses : `E-T80` v1 H 160 Ø 56 · `O-T-320` v0 H 170 Ø 56 · `N-T240` v3 H 150 Ø 48 · **`Coin_SO` v2 H 230 Ø 70**
-(repère d'angle sud-ouest, avant vers le centre).
-- Recette T08 (H 119, pied Ø 56) : pied à studs, gros corps à rainures et deux fenêtres en boîte arrondie, porte,
-  large corniche, plateau (avec une **coupole de verre à miniature** M16 à la place des lettres de l'anime), tige,
-  gobelet (cloche) sous l'épaisse soucoupe à 10 fentes Neon, dôme, antenne à disque et boule.
-- La soucoupe peut atteindre 1,3 D (au-dessus de y 40). Au coin SO (H 230), soucoupe Ø ≈ 90 à y ≈ 185 : la plus
-  spectaculaire de la carte.
-- Variantes : 0 EH4 (corps turquoise foncé `turquoise*0.78`), 1 coucher, 2 fraise, 3 neige.
+## 3. Constructeur 1 — `assets/ciel.py` : le ciel (STYLE § 4.B)
 
-### `tour_tete_boule(b, variant=0, hauteur=150, diametre=42)` — ≤ 100 (T03)
-Poses : `E-T160` v2 H 150 Ø 42 · `S-T-240` v1 H 150 Ø 42 · **`O-T0` v0 H 215 Ø 50** (repère du milieu ouest,
-posé à d = 27 : son pied touche la rue ; avant vers la pelouse).
-- Recette T03 (H 100, base Ø 30) : tambour à porte et 4 hublots, balcon à studs (poteaux, bande vitrée opaque, main
-  courante), **grand cône rayé** (12 à 14 rayures égales, `cone`), col, **halo octogonal** (`anneau n=8`) plus large
-  que le cône, tête sphérique et menton, deux yeux à l'équateur.
-- Variantes : 0 phare (bleu nuit et citron, base orange, balcon rouge), 1 sucre d'orge, 2 lagune, 3 anime.
-- Critères : tête proportionnée (≈ 0,7 × le diamètre du cône), halo bien détaché du col.
+Module « ciel » : 1 200 pièces, 300 Neon, 60 transparentes, **0 lumière** (tout en Neon). Tout est `collide=False` ; la
+carte met `shadow=False`. Aucune pièce devant le crâne vue de l'apparition ou de l'esplanade (cône du visage).
 
-### `tour_pneus(b, variant=0, hauteur=240, diametre=72)` — ≤ 220, ≤ 40 Neon (T07)
-Poses : **`Coin_NO` v0 H 240 Ø 72** · **`Coin_SE` v1 H 230 Ø 70** (repères d'angle).
-- Recette T07 (H 111, pneus Ø 62) en version haute : socle blanc à porte et plinthe, âme continue, **9 pneus**
-  (épaisseur ≈ 10 kx, Ø décroissant de D à 0,9 D) séparés de bandes à hublots allumés / vitrées à meneaux (moitié
-  avant), dôme à hublots et méridiens, flèche dorée, **halo incliné** au-dessus, 2-3 anneaux verticaux accrochés aux
-  flancs (tangents aux pneus).
-- Variantes : 0 EH3 (bleu roi, bandes turquoise, anneaux orange), 1 rouille (orange, crème, dôme bleu roi).
-
-### `tour_ruban(b, variant=0, hauteur=250, diametre=72)` — ≤ 200, ≤ 12 Neon (T10)
-Pose : **`Coin_NE` v0 H 250 Ø 72** (repère d'angle nord-est, le plus haut de la carte).
-- Recette T10 (H 125) : `diametre` = Ø du socle (tambour à porte, bande de fenêtres, corniche) ; colonne de
-  **10 cylindres** dégradés (`colonne` : `mix(a, b, t)` en marches régulières) ; **chapeau géant** `ell ≈ 1,6 D (≤ 120)
-  × 36 × …` à y ≈ 0,89 H avec dessous plus sombre (`shade(chapeau, 0,75)`) et 8 fenêtres Neon sur le bord ;
-  **ruban en hélice** continu (2 tours, 24 segments par tour, `ruban`) autour de la colonne ; petit épi au sommet.
-- Le chapeau déborde du carré d'angle au-dessus des rues (y > 200) : voulu.
-- Variantes : 0 EH3 (orange, lavande → citron, chapeau prune, ruban orange), 1, 2.
-
-### `tour_bulbe(b, variant=0, hauteur=115, diametre=46)` — ≤ 60, ≤ 6 transparentes (T13)
-Poses : `O-T-240` v3 H 115 · `N-T-240` v0 H 130 · `S-T-160` v1 H 115 (Ø 46).
-- Recette T13 en version haute : tambour à porte `R 0,32 D` jusqu'à 0,3 H ; bague de col ; **bulbe en oignon**
-  `ell D × 0,5 H × D` centré à 0,55 H (enfoncé de 2 dans le tambour) ; bague de taille (seul son bord dépasse) ;
-  pointe `cône_étagé` de 0,8 H à 0,96 H + boule ; 4 hublots ; **cheminée** `R 0,06 D` de 0,6 H à 0,9 H à x = 0,3 D ;
-  **fumée** : 6 boules qui grossissent et pâlissent (transparence 0,25 → 0,45) de 0,95 H à 1,35 H, dérivant.
-- Variantes : 0 violet / lavande / or, 1 rose, 2 orange, 3 turquoise.
-
-### `tour_fusee(b, variant=0, hauteur=55, diametre=20, type="blanche")` — ≤ 50, ≤ 1 Neon (T11)
-Poses (rang 1, avant à 1 de la façade, dans une baie entre deux tours) : 16 poses, H 46-58, Ø 18-22 ; `type`
-« blanche » (recette A : cône étagé blanc à bandes, pointe, 3 ailerons, hublot emblème) ou « capsule » (recette B :
-corps à rainures et hublots, ogive à hublots, 4 ailerons). Ajouter un **socle rond à studs** (R D/2 + 1, ép 1) et
-une petite porte au pied (le joueur passe à côté). Variantes : 0 blanc et orange, 1 vert pomme et citron, 2 rouge et
-blanc, 3 bleu roi et jaune d'or.
-
-### `tour_hublots(b, variant=0, hauteur=42, diametre=30)` — ≤ 60, ≤ 6 Neon (T16, « cylindre à hublots »)
-Poses (rang 1, baies) : 9 poses, H 36-44, Ø 22-30.
-- Recette T16 : tambour, toit à studs débordant, petit dôme ; variantes 0 et 2 : **3 bandes vitrées** opaques à
-  meneaux (moitié avant) ; variantes 1 et 3 : **3 rangs de hublots** (5 par rang sur la moitié avant, cadres épais).
-  Porte en arche à l'avant, socle à studs. Variantes : 0 orange et turquoise, 1 rose et blanc, 2 jaune d'or et bleu
-  roi, 3 blanc et violet.
-
-**Livrer** : rapport par fonction et par variante (pièces, Neon, transparentes, emprise, hauteur, `ame`) ; 3-4 aperçus
-dont une vue lointaine de la ligne des tours (posées côte à côte à 80 d'écart) ; les quais rendus avec un tube d'essai.
-
----
-
-## assets/tours_formes.py
-
-**Rôle** : les tours « de formes » du rang 2 (manette, cône à étoile, bouteille à damier, tours à bourrelets, tour de
-bureaux, plateau à disques, tour à anneau) et **tout le front de rue** non rond : boutiques à arche, kiosques et
-connecteurs bas qui ferment la couronne. Dix fonctions, 116 poses. **Budget ≤ 5 200 pièces, ≤ 450 Neon, ≤ 30
-transparentes.** Images : planche B01-B17 et P01-P08, crops `eh5_boutique_z.png`, `eh5_kiosque_z.png`,
-`eh4_kiosque_z.png`, `eh4_console_z.png`, `eh5_c.png`, `eh5_d.png`, `eh4_boxes*.png`, `eh5_boxes*.png`.
-
-Règles communes des tours (`diametre`, `hauteur`, `quai`, retour avec `"ame"`) : comme `tours_rondes.py`.
-Front de rue : chaque fonction **remplit exactement** `largeur × profondeur` (avant sur la ligne des façades à
-z local = -profondeur/2), sans rien devant (d < 0) sauf enseignes plates de moins de 1,5 de saillie au-dessus de
-y = 8 ; toits plats à studs ; le côté ne laisse pas voir de vide (fermé jusqu'au fond de l'emprise).
-
-### `tour_manette(b, variant=0, hauteur=195, diametre=48, largeur_manette=72)` — ≤ 160, ≤ 8 Neon (T04)
-Pose : **`E-T0` v1** (repère du milieu est, d = 26, pied à la rue, avant vers la pelouse) : la **tour à
-enseigne-manette violette** sur tambour turquoise.
-- Version haute de T04 : socle rond à grande porte en arche (8 × 12) et colonnade (bagues + 16 poteaux) jusqu'à
-  0,14 H ; **tambour** `R D/2` jusqu'à 0,72 H avec 3 bandes de grands hublots cerclés (`cadres`) sur la moitié avant ;
-  rebord ; **deux pieds** visibles ; **manette** en boîte arrondie `largeur_manette × 0,45 largeur × 12` centrée à
-  0,87 H, façade plus claire (`facade`) à l'avant : croix directionnelle, 4 boutons ronds en losange (une seule
-  couleur `boutons`, jamais les quatre couleurs d'une marque), panneau central à 2 fentes Neon, 6 évents sur la
-  tranche haute ; petite antenne ou rotor au sommet (≤ H).
-- Variantes : 0 console (bleu roi / magenta), **1 menthe (turquoise / violet)**, 2 cerise (blanc / rouge).
-- Critères : manette plus large que le tambour, coins arrondis, lisible de la pelouse (300 studs) ; pas de logo.
-
-### `cone_etoile(b, variant=0, hauteur=130, diametre=40)` — ≤ 70 (T15)
-Poses : `E-T-160` v0 H 130 · `O-T320` v3 H 135 · `S-T240` v2 H 140 (Ø 40).
-- Recette T15 (H 60, Ø 22) : socle foncé, **cône rayé** de 14 rayures, **anneau** incliné de 8° à 0,33 H
-  (`anneau`, n 32, bien détaché du cône : écart ≥ 6), tige, **étoile à 5 rayons** dorée (5 blocs + boule) face à la
-  carte, au sommet. Variantes : 0 rouge / orange / or, 1 bleu nuit / citron / or, 2 violet / turquoise / citron,
-  3 turquoise et blanc / rouge / or.
-
-### `tour_damier(b, variant=0, hauteur=170, diametre=44)` — ≤ 140, ≤ 8 Neon (T06)
-Poses : `E-T240` v0 H 170 Ø 44 · `N-T170` v2 H 165 Ø 44 · **`S-T0` v1 H 215 Ø 52** (repère du milieu sud,
-d = 28 : la bouteille à damier rouge et blanc).
-- Recette T06 : socle à studs, corps à **damier** (plaques carrées de 8 kx tangentes à un dodécagone, une facette
-  sur deux, rangs décalés de 30°, 7-10 rangs), épaule bombée cannelée, col, disque, tête-soucoupe lenticulaire à
-  filet et 6 feux Neon dans des cadres, antenne à disque et boule. Variantes : 0 citron-pomme, 1 fraise, 2 raisin,
-  3 lagon.
-
-### `tour_bourrelets(b, variant=0, hauteur=160, diametre=44, quai=None)` — ≤ 120, ≤ 40 Neon (T05)
-Poses : `E-T-240` v3 H 150 Ø 44 quai [100] · `O-T240` v1 H 150 Ø 42 · **`N-T100` v0 H 240 Ø 52** quai [150]
-(tour de la fenêtre de l'œuf, côté est).
-- Variantes 0, 2, 3 : recette A (fût, pied rayé, bourrelets `ell` épais régulièrement espacés, 2-3 pilules Neon par
-  bourrelet sur la moitié avant, dôme à yeux, porte). Variante 1 : recette B (fût indigo, disques violets à liseré
-  Neon cyan de 0,2 qui dépasse seul, dôme lavande, un œil sombre). Bourrelets au pas et à l'épaisseur × kx, en
-  nombre pour remplir la hauteur. Quai : fût nu ± 6 et deux bagues.
-
-### `tour_bureaux(b, variant=0, hauteur=180, largeur=34, quai=None)` — ≤ 100, ≤ 6 Neon (T12, « tour à gradins »)
-Poses : `E-T-80` v3 H 180 · `O-T80` v0 H 185 quai [75] · `S-T-80` v2 H 175 (largeur 34 ; emprise = cercle de Ø 34
-pour la vérification : coins arrondis R ≥ 4).
-- T12 en **trois gradins** : corps bas en boîte arrondie `largeur × 0,5 H`, corps haut `(largeur − 8)` jusqu'à
-  0,84 H, cabine ronde vitrée, corniche, dôme à 3 fentes et un œil ; bandes vitrées opaques (`bandes`) tous les ≈ 9
-  sur les faces avant et latérales, bande verticale latérale à petites fenêtres. Quai : bandeau nu ± 6, cadre en
-  boîte arrondie à quai ± 4,5.
-
-### `plateau_disques(b, variant=0, hauteur=75, diametre=56)` — ≤ 90, ≤ 12 Neon, ≤ 2 transparentes (T14)
-Pose : **`N-T0` v0** H 75 Ø 56, **au centre de la fenêtre de l'œuf** (rien au-dessus de 80 : `plan.FENETRE_OEUF`).
-- T14 : socle, mât blanc, 4 disques turquoise à studs de rayons nettement décroissants (0,5 / 0,41 / 0,31 / 0,22 D)
-  avec sous-faces plus sombres, points Neon sur deux bords, boule au sommet ; **2 nacelles garées** posées sur les
-  disques (recette C02 ou C03 simplifiée, 6-10 pièces, coque `jaune_citron` et `orange`, sans personne ; bulle en
-  verre = 1 transparente chacune). Silhouette basse et large qui encadre l'axe sans cacher le nuage.
-
-### `tour_anneau(b, variant=0, hauteur=125, diametre=40, quai=None)` — ≤ 55, ≤ 8 Neon (T17)
-Poses : `O-T-80` v1 H 125 Ø 40 quai [75] · `S-T160` v3 H 125 Ø 40.
-- T17 : fût lisse (deux fines bandes vitrées), **anneau épais et bombé** (`diametre` = Ø de l'anneau) à 8 fentes
-  Neon, dôme dont le bas est caché par l'anneau, flèche rayée et mât à boule, porte en arche sombre. Fût étiré
-  jusqu'à ≈ 0,66 H (il porte le quai).
-
-### `boutique_arche(b, variant=0, largeur=30, profondeur=16, hauteur=28)` — ≤ 65, ≤ 4 Neon (K01)
-14 poses (front de rue, devant les tours) : largeur 30, profondeur 16, H 26-28.
-- K01 : façade en bloc aux arêtes avant arrondies, cadre épais, listel, **grande arche d'entrée** (porte
-  `blanc_labo` à chevron rouge et rivets ; collision franche, la porte est fermée), plaque d'enseigne en gélule (M11)
-  avec **pictogramme** (étoile, cœur, pièce, éclair, nuage : jamais de lettres), 2 × 3 petites fentes, panneau
-  latéral et tuyau en J (M14), toit plat à studs avec petit acrotère. Remplit 30 × 16.
-- Variantes : `schema("boutique_arche", v)` 0 magenta, 1 turquoise, 2 jaune d'or, 3 rose.
-
-### `kiosque(b, variant=0, type="dome", largeur=26, profondeur=26, hauteur=24)` — ≤ 50, ≤ 6 Neon
-21 poses. `type` :
-- « **dome** » (K04, 6 poses, baies 34 × 28 ou 30 × 28) : socle carré arrondi `largeur × profondeur × 1` à studs,
-  kiosque rond de Ø `profondeur − 2` (bord), tambour à fenêtres ovales, bord bombé, dôme à points et filets ;
-  schéma `kiosque_dome`.
-- « **boutons** » (K02, 3 poses, baies) : même socle, tambour rond couvert de 18 boutons ronds sur la moitié avant,
-  panneau central à écran Neon, bandeau **sans texte**, chapeau ; schéma `kiosque_boutons`.
-- « **arcade** » (K03, 8 poses, 30 × 14, H 22) : borne rectangulaire à toit en demi-cylindre, liserés, 6 fentes
-  Neon « faux texte », panneau bas à croix ; si `largeur` > 24, ajouter à côté un petit présentoir (cubes empilés
-  M17 ou parabole M15) pour remplir ; schéma `kiosque_arcade`.
-- « **hublots** » (K07, 7 poses, 30 × 14, H 16) : **paire de tambours** « machine à laver » (Ø 12-13) à grand
-  hublot avant et tuyaux en J, sur un socle commun, petit boîtier de commande entre les deux ; schéma
-  `kiosque_hublots`.
-
-### `connecteur(b, variant=0, largeur=8, profondeur=12, hauteur=16, couleur="lavande", accent="turquoise")` — ≤ 14 + 0,7 × largeur, ≤ 1 Neon
-65 poses : 60 de 8 de large, 4 de 16 (bouts des côtés nord et sud), **la galerie de 78** sur l'axe nord
-(`N-R1-13`, variante 0, blanc et violet, H 20, profondeur 14), et les 6 « ailes » (8 × 14, H 16) qui flanquent les
-repères de milieu de côté. `couleur` et `accent` sont des noms de la palette (zone du côté).
-- Toujours un volume fermé qui remplit `largeur × profondeur × hauteur`, toit plat à studs (légèrement débordant de
-  0,3 à l'avant), collision franche.
-- Variante 0 « **arcade** » : niches en arc plein cintre tous les 8 (fond `bleu_nuit` en retrait de 0,3, cadre
-  `accent`), rangée de boules de haie sur le toit. Pour la galerie de 78 : 9 niches et, au centre, un **grand arc**
-  (Ø 14) encadré de deux colonnes rayées qui marque l'axe vers l'œuf.
-- Variante 1 « **rayé** » : mur `couleur` à deux bandeaux horizontaux `accent` / `blanc_labo`, hublots ronds tous
-  les 8, jardinière de haie sur le toit.
-- Variante 2 « **vitrine** » : bande vitrée opaque `hublot` à meneaux, auvent en demi-cylindre `accent` à 2/3 de la
-  hauteur (saillie ≤ 1,5, dessous ≥ 8), pictogramme.
-- Variante 3 « **portique** » : deux piliers carrés arrondis, linteau, petit dôme sur le dessus, fond fermé `bleu_nuit`
-  avec un fin liseré Neon (`accent` si c'est une couleur Neon, sinon `cyan`).
-
-**Liste des poses** : `plan.CEINTURE` (filtrer `module == "tours_formes"`), avec `variante` et `params`.
-**Livrer** : rapport par fonction (pièces par variante, Neon, emprise, hauteur) ; un aperçu d'un tronçon de front de
-rue (boutique + connecteur + kiosque + connecteur, posés jointifs) vu du trottoir et de 200 studs ; la manette vue de
-la pelouse (≈ 300 studs).
-
----
-
-## assets/ciel.py
-
-**Rôle** : le repère du ciel (l'œuf-laboratoire fêlé sur son cumulus, avec cubes, anneau de données et bandes
-lumineuses) et son câble, les nacelles volantes, les pièces d'or, un dirigeable-baleine générique, des cumulus
-lointains. **Budget ≤ 1 300 pièces, ≤ 220 Neon, ≤ 60 transparentes.** Tout est `collide=False` (hors station
-d'ancrage) et `shadow=False` pour le nuage et l'œuf. Images : `refEH5.png` (œuf en haut), crops `r5_egg.png`,
-`r5_egg_zoom.png`, `eh4_sky_left.png`, `eh4_sky_mid.png`, `eh4_sky_right.png`, `r4_sky.png`, `eh4_anneaux.png`,
-`eh5_pod_z.png`, planche `planche_sol_ciel.png` (C01-C07). Lire STYLE.md § 6 en entier.
-
-### `oeuf_labo(b, variant=0, echelle=1.6)` — ≤ 320, ≤ 90 Neon, ≤ 4 transparentes (C01)
-Pose (carte.py) : `plan.OEUF` → `b.at((0, 290, -900), yaw=180)` ; origine = **pied de la coquille** sur l'axe
-(repère local y = 0 de la recette) ; avant (-Z local) vers la carte.
-- Recette C01 de STYLE.md § 6.2 **× echelle** (k = 1,6 : coquille 240 × 320, nuage ≈ 608 × 200 × 480) : coquille en
-  3 ellipsoïdes (`oeuf_violet`, `oeuf_mauve`, `oeuf_rose` : bandes violet 0-93 k, mauve 93-125 k, rose 125-168 k),
-  intérieur `oeuf_interieur` au-dessus de la cassure, **grille Neon** `neon_violet` (4 méridiens, 3 parallèles),
-  **14 dents** du zigzag (paires de coins, hauteurs irrégulières, penchées vers l'intérieur ; les plus hautes vers
-  l'avant), **anneau de données** en 6 arcs de 50° incliné de 6° + 10 pixels, **16 cubes** en arc au-dessus (dont 2
-  Neon `cyan`), **cumulus** (base ellipsoïde + 30 à 40 boules et ellipsoïdes `nuage` / `nuage_ombre`, bords nets,
-  dessus vers y 40 k où la coquille est enfoncée), **2 bandes lumineuses** autour du nuage (anneaux plats en arcs
-  interrompus, l'un en Neon `cyan`, l'autre `bleu_roi` à pixels Neon ; n 40 au plus).
-- Retour : `{"emprise": (≈ 608, ≈ 480), "hauteur": 200 k, "nuage_bas": ≈ -55 k, "nuage_haut": ≈ 40 k, "oeuf_haut": 200 k}`
-  (local).
-- Critères (vues `ciel`, `oeuf`, `joueur`) : on lit d'abord un œuf rose-lavande à fond violet, cassé en zigzag sur un
-  intérieur sombre quadrillé de lumière, posé sur un gros nuage blanc ; pas de pixel de nuage gris sale ; aucune
-  moitié basse visible ; rien d'écrit.
-
-### `cable(b, variant=0, depart=(-80, 216, -760), arrivee=(-80, 0, -560))` — ≤ 22, ≤ 8 Neon
-Coordonnées **de la carte** (carte.py appelle avec `b.at((0, 0, 0))` et `plan.CABLE`). `cyl_entre` R 1 `blanc_labo`
-du dessous du nuage à une **station d'ancrage** posée sur son propre socle au sol (dalle 24 × 24 à studs
-`sol_vert_clair`, tambour R 3 × 6, bague, balise Neon), + 7 perles Neon (`neon_blanc` et `rouge`) tous les 40.
-
-### `nacelle(b, variant=0, rayon=7, inclinaison=6, couleur=None)` — ≤ 12, ≤ 1 Neon, ≤ 1 verre
-18 poses (`plan.NACELLES` : position, yaw = cap, rayon). Origine = centre de la nacelle ; avant (-Z local) = sens de
-la marche ; inclinée de `inclinaison` vers l'avant. Variante 0 : bol bleu à bulle (C02) ; 1 : toupie (C03) ;
-2 : blanche et orange à coupole (C16). Échelle `rayon / 7`. `couleur` (nom de palette, facultatif) remplace la
-couleur de coque. Bulle de verre vide (**personne** dedans : siège et console seulement), halo Neon `cyan` sous le
-plot. Jamais deux voisines identiques (carte.py alterne les variantes).
-
-### `piece_or(b, variant=0, rayon=6)` — 2 pièces (M18)
-33 poses (`plan.PIECES_OR` : position, yaw qui oriente l'axe X local le long de la ligne). Disque `or` R `rayon`
-ép 1,6 d'axe **Z local** + face centrale `or_fonce` R 0,75 rayon ép 1,8 (saillie de 0,1 de chaque côté). Variante 1 :
-face centrale ornée d'une petite étoile en relief (≤ 8 pièces) pour une pièce sur quatre.
-
-### `dirigeable(b, variant=0, longueur=90)` — ≤ 60, ≤ 6 Neon
-Pose : `plan.DIRIGEABLE` (au-delà de la couronne sud, y 235, cap à l'est). Ballon en forme de **baleine générique**,
-opaque : corps `bleu_roi` dessus / `blanc_labo` ventre (deux ellipsoïdes décalés), tête arrondie, pédoncule,
-nageoire caudale à deux lobes, deux pectorales, rangée de hublots (`hublot`) sur le flanc, nacelle en boîte arrondie
-sous le ventre, deux petites hélices `orange`, 4-6 feux Neon `cyan`. **Ni œil, ni bouche, ni cicatrice**, rien qui
-rappelle un personnage ou un navire de la licence. Avant (-Z local) = la tête.
-
-### `cumulus(b, variant=0, largeur=220)` — ≤ 30
-3 poses (`plan.CUMULUS`). 20 à 28 boules et ellipsoïdes, `nuage` dessus, `nuage_ombre` dessous, dessous presque
-plat, `varier(c, b.rng, 0,03)` permis. Emprise ≈ largeur × 0,6 largeur, hauteur ≈ 0,35 largeur.
-
-**Livrer** : rapport (pièces, Neon, transparentes par fonction) ; aperçus de l'œuf seul (de face et de 3/4), d'une file
-de 3 nacelles, d'une ligne de pièces, du dirigeable ; les angles vus depuis l'apparition sont dans CONCEPTION.md § 3.2.
-
----
-
-## assets/tapis.py + assets/centre.py
-
-**Un constructeur, deux fichiers.** `tapis.py` : le tapis roulant **exactement sur la géométrie de `plan.py`** et les
-deux portails ; `centre.py` : les pièces de jeu du U. **Budget ≤ 1 400 pièces, ≤ 160 Neon, ≤ 12 transparentes.**
-Images : `refEH1.png`, `refEH2.png`, crops de l'analyste A
-`/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/eh/plan/A/crops/` (`chevrons.png`, `e1_chevL_x3.png`, `e1_chevR_x3.png`,
-`e1_curb_x5.png`, `e1_stallbase_x4.png`, `e1_machbase_x6.png`, `e1_shrine_x4.png`, `e1_loopend.png`), STYLE.md § 8.2
-(G01, G02, G03, G06, G07).
-
-### tapis.py — `tapis(b, variant=0)` — ≤ 480, ≤ 40 Neon
-Construit en **coordonnées de la carte** (carte.py appelle `with b.at((0, 0, 0), group="Tapis")`).
-- Géométrie : `plan.tapis_bandes()` donne, pour les 7 tronçons (`Voie_Ouest`, `Virage_O1`, `Virage_O2`,
-  `Virage_Sud`, `Virage_E2`, `Virage_E1`, `Voie_Est`), les **quadrilatères exacts** (onglets aux joints) de la bordure
-  intérieure, de la bande et de la bordure extérieure ; ils reproduisent les polygones mesurés du demi-tour au
-  1/10 de stud. Chaque quadrilatère = un bloc (partie rectangulaire) + un **coin posé à plat** (triangle rectangle,
-  `b.part("wedge", …)` tourné pour que ses faces triangulaires soient horizontales ; studs sur la face du dessus) à
-  chaque bout biseauté. Les voies droites vont de z = -293 (sous les portails) au début du demi-tour.
-- Bande : `bleu_nuit`, de y 0 à **0,6** (`plan.TAPIS_DESSUS`), studs. Bordures : `blanc_labo`, de 0 à **1,0**, studs,
-  avec sur leur arête côté bande un **liseré Neon `cyan`** (0,3 × 0,15, posé sur la bordure, `collide=False`) : un
-  par tronçon et par côté (14). Deux tronçons voisins n'ont jamais leurs dessus au même niveau là où ils se touchent
-  (décaler de 0,02 un tronçon sur deux).
-- **Chevrons** : `plan.chevrons()` (141 poses : pointe du « V » en (x, z), yaw = sens du flux) ; chaque chevron =
-  2 bras `blanc_labo` de 1,2 × 0,1 × ≈ 5,7 en « V » (envergure 9, flèche 3,5, la pointe vers l'avant), dessus à 0,7,
-  studs ; un bras 0,02 plus haut que l'autre (pas de face confondue à la pointe).
-- Aucune arche ni rien au-dessus du tapis (caméra) ; aucun Neon au sol hors des liserés.
-- Retour : `{"emprise": (112.86, ≈ 587), "hauteur": 1.0, "chevrons": 141}`.
-
-> **Finition (13/11)** : `plan.PORTAILS` est vide (plan du juge : rien de haut sur les têtes du tapis) ; la fonction
-> `tapis.portail` reste disponible mais n'est plus posée. Les repères `Parcelle_*` / `Entree_*` regardent le tapis
-> (côté E yaw 90, côté W yaw 270 ; voir CONVENTIONS § 4).
-
-### tapis.py — `portail(b, variant=0, largeur=30, profondeur=16, hauteur=36)` — ≤ 90, ≤ 12 Neon, ≤ 1 verre
-Poses : `plan.PORTAILS` : `Portail_Ouest` (-48,38 ; -289) variante 0 (entrée : les objets apparaissent, Neon
-`neon_violet`) et `Portail_Est` (48,38 ; -289) variante 1 (sortie, Neon `cyan`), **yaw 180** : l'avant (-Z local)
-regarde le tapis (sud) ; le tapis passe dessous dans l'axe x local = 0, de z local = -8 (face avant, monde z = -281)
-à +4 (monde -293).
-- Deux socles en boîte arrondie à studs de part et d'autre de la bande (faces intérieures à |x| ≥ 9,25 :
-  `plan.PORTAIL_OUVERTURE` = 18,5), deux **colonnes rayées** (cylindres empilés), une **grande arche** en anneau
-  (`anneau`, axe z, arc 180, section carrée, `or`) de rayon ≈ 12 posée sur les colonnes (sommet ≈ 34), une fine
-  arche Neon devant, un **fond fermé** arrondi `blanc_labo` avec un **cœur lumineux** rond (Neon) où naissent les
-  objets, un petit dôme et une antenne au sommet, une capsule de verre facultative sur une colonne.
-- Seul élément au-dessus du tapis : l'arche (segments fins) ; le dessous de l'arche ≥ 20.
-
-### centre.py — six fonctions (poses : `plan.CENTRE`, y = 0 sur la pelouse)
-Rien de plus haut que 0,3 dans les zones libres (centre du podium, zone de vente) ; collisions franches pour socles,
-comptoirs, plateaux ; ellipsoïdes `collide=False` avec collision par un bloc ou cylindre invisible si on peut y buter.
-
-`stand_vente(b, variant=0)` — ≤ 90, ≤ 6 Neon. Pose (-17, 242), yaw 0, emprise **28 × 28**, H ≈ 18 (pièce d'or
-jusqu'à ≈ 25). Socle carré arrondi 28 × 28 × 1 `dalle_labo` à studs avec bord rayé rouge et blanc ; dessus, le
-**kiosque G01** : comptoir en arc de 220° tourné vers l'avant (nord), colonne, **toit-dôme** sur tambour,
-**lambrequin rayé rouge et blanc**, quelques points Neon sous le bord, mât et **pièce d'or géante** debout face au
-nord ; **zone de vente** : demi-disque de rayon 14 au nord du socle (centre au milieu du bord nord, z local -14)
-tracé en **pointillés blancs** au sol (12-16 tirets 0,6 × 0,1 × 2, dessus à 0,3, studs). Aucun texte.
-
-`machine(b, variant=0)` — ≤ 50, ≤ 6 Neon, ≤ 1 verre. Pose (25, 240), yaw 0, emprise **12 × 10**, H ≈ 15. G02 adapté :
-socle arrondi 12 × 10 à studs + bord `indigo`, 2 pylônes rayés `bleu_nuit`/`blanc_labo` (x ±4) à boules Neon
-`cyan`, bulle de verre (R ≈ 3,2) à cœur Neon `neon_violet` opaque, anneau orbital d'or incliné, 2 arcs Neon fins
-des boules vers la bulle, tuyaux en J à l'arrière.
-
-`monument(b, variant=0)` — ≤ 120, ≤ 20 Neon. Pose (0, 127), **yaw 180** (avant vers le sud), emprise **34 × 34**,
-H ≈ 32. G03 : plateau de 3 disques (R 17 / 14 / 11, `turquoise` / `blanc_labo` / `turquoise`, studs), halo Neon
-`neon_violet` (n 16), **réplique de l'œuf** (recette C01 à k ≈ 0,15 : 3 coquilles, intérieur, 2 méridiens Neon,
-10 dents), anneau de données et 5 petits cubes en arc, 4 lampadaires-soucoupes bas sur le plateau ; collision de
-l'œuf par un cylindre invisible.
-
-`vitrine(b, variant=0)` — ≤ 60, ≤ 10 Neon. Pose (0, 34), yaw 180, **podium octogonal Ø 36** (entre plats), H 2,5 :
-deux gradins octogonaux (2 blocs en croix + 4 coins à plat chacun, dessus décalés de 0,05 ; jamais deux carrés à
-45°), anneau octogonal Neon sur la contremarche, bord doré, **disque central de Ø 20 laissé libre** (dessus plat à
-studs, rien au-dessus de 2,6 : la statue du jeu s'y pose ; repère `Vitrine`).
-
-`panneau_quetes(b, variant=0)` — ≤ 25, ≤ 4 Neon, ≤ 2 transparentes. Pose (0, 151), yaw 180 (face au sud), emprise
-12 × 4, H ≈ 16 : émetteur rond à studs, **mât fin**, cadre en boîte arrondie (10 × 6) `bleu_nuit` à bord
-`blanc_labo`, écran holographique Neon `cyan` transparence 0,35 **sans texte** (3 tirets `neon_blanc` comme faux
-texte), étoile dorée sur le cadre. Le panneau ne collisionne pas, le mât et le socle oui.
-
-`apparition(b, variant=0)` — ≤ 40, ≤ 16 Neon. Pose (-3, 206,5), yaw 0, emprise 14 × 14 : plaque dorée M13 agrandie
-(R 5 ; `or`, `or_fonce`, anneau `blanc_labo` à studs), halo Neon `cyan` (disque percé ou anneau, n 16) au ras du
-sol, 4 potelets M06 autour (R 7,5). Dessus à ≈ 0,35 (au-dessus des lignes de grille).
-
-**Livrer** : rapport (pièces, Neon, transparentes par fonction) ; aperçus : le tapis entier vu d'en haut (vérifier les
-onglets et les chevrons) et de la caméra `capture1` ; les portails ; chaque pièce du centre de 3/4.
-
----
-
-## assets/mobilier.py
-
-**Rôle** : le mobilier urbain et les petits objets, posés par carte.py d'après `plan.MOBILIER` (≈ 200 poses).
-**Budget ≤ 4 600 pièces posées, ≤ 220 Neon, ≤ 30 transparentes.** Studs sur les dessus praticables ; poteaux,
-palmes, lisses, antennes `collide=False, shadow=False` quand ils sont fins ; ce que le joueur touche (bordures,
-assises, bacs) a une collision franche. Origine au pied, avant (-Z local) = côté « utile » (écran, assise, feux).
-Images : planche `planche_petits_batiments.png` et `planche_sol_ciel.png` (A01-A06), crops `eh4_bordure.png`,
-`eh4_cloture.png`, `r4_fence.png`, `eh4_ground_l.png`, `eh4_ground_r.png`, `eh4_left.png`, `eh4_cl.png`,
-`eh4_cr.png`, `r4_center.png`. Recettes STYLE.md § 4.
-
-| Fonction | Recette | Plafond | Poses |
+| Fonction (signature exacte) | Emprise, hauteur | Budget / appel | Poses (plan.py) |
 |---|---|---|---|
-| `palmier(b, variant=0, hauteur=18, courbure=1.0)` | M01 : stipe annelé courbe (7 segments), 8 palmes en 2 ellipsoïdes, 4 noix ; variantes : courbure à gauche / à droite, 6 ou 8 palmes | 28 | via les groupes |
-| `groupe_palmiers(b, variant=0, n=2, diametre=8, hauteur=None, portee=1)` | jardinière **ronde** de Ø `diametre` à bordure rayée rouge et blanc (anneau carré de 12-16 segments, studs), terre `haie` et 3-6 boules de haie, `n` palmiers de hauteurs différentes (18 → 28 ; `hauteur` = le plus grand), courbures opposées | 16 + 28 n | 22 (marges, angles, U, parvis des coins) |
-| `jardiniere(b, variant=0, largeur=12, profondeur=6, palmier=True)` | M03 : bordure rayée M04 (segments de 2, carré blanc aux angles), 10-14 boules de haie sur deux rangs, un palmier au centre | 70 | 18 (trottoir extérieur, contre les façades) |
-| `lampadaire(b, variant=0, hauteur=9)` | v0 : **à écran** M07 (écran Neon `cyan` vers l'avant, rien d'écrit) ; v1 : **soucoupe** M08 | 10, 1 Neon | 74 |
-| `banc(b, variant=0)` | M10 arrondi ; assise et dossier `orange`, `turquoise`, `rose_bonbon` ou `jaune_citron` selon la variante | 10 | 26 |
-| `poubelle(b, variant=0)` | capsule ronde (corps, bague de couleur, couvercle bombé, fente) | 6 | 7 |
-| `feu_tricolore(b, variant=0, hauteur=10)` | K05 simple sur mât : boîtier arrondi, 3 feux Neon (`rouge`, `jaune_citron`, `vert_lime`) et visières vers l'avant, plateau à points | 14, 3 Neon | 8 |
-| `potelet(b, variant=0)` | M06 (H 3,5) | 5 | 16 |
-| `coupole_miniature(b, variant=0)` | M16 : socle blanc et bague, coupole de verre, scène **opaque** (mini-palmier, maisonnette-œuf, 2 boules) | 14, 1 verre | 6 |
-| `panneau(b, variant=0, picto="etoile")` | M11 + M12 : 2 poteaux, gélule, contour Neon en retrait, pictogramme en relief (`etoile`, `coeur`, `piece`, `eclair`, `nuage`, `croix`, `boutons`, `cornet`, `planete`, `chevron`) | 14, 3 Neon | 8 |
-| `champignon_lumineux(b, variant=0)` | M09 (pois Neon ≤ 5) | 11, 5 Neon | 10 |
-| `rambarde(b, variant=0, longueur=16)` | M05 : poteau tous les 8 (bouts compris), pommeaux `cyan` (SmoothPlastic), bagues `indigo`, 2 lisses `dalle_labo` | 1 + 5 par travée | 8 |
+| `nuage_volute(b, variant=0, largeur=150.0, **params)` | largeur × ≈ 0,5 largeur, face vers -Z local | 40 / 6 / 0 | `NUAGES` (8) |
+| `bande_brume(b, variant=0, longueur=120.0, hauteur=6.0, courbe=0.0, crochet=1, **params)` | longueur × 1, hauteur | 16 / 16 / 0 | `BRUMES` (15) |
+| `lanternes_volantes(b, variant=0, n=6, rayon=40.0, hauteur=30.0, graine=0, **params)` | Ø 2 rayon × hauteur | 3 n / n / 0 | `LANTERNES_VOLANTES` (6 groupes, 32) |
+| `couronne_lointaine(b, variant=0, massifs=None, **params)` | monde | 300 / 30 / 0 | `COURONNE_LOINTAINE` (36 massifs) |
+| `guirlande(b, variant=0, depart=(0, 0, 0), arrivee=(10, 0, 0), fleche=0.1, **params)` | monde | 32 / 14 / 0 | `GUIRLANDES` (7) |
 
-Variantes de couleur : alterner les couleurs de la palette (bancs, bacs) ; les palmiers suivent STYLE (verts plus
-jaunes que le sol). **Livrer** : planche d'aperçu de toutes les fonctions côte à côte (une image) + gros plans du
-palmier et de la jardinière ; rapport des pièces par fonction et variante.
+- **nuage_volute** (B2, réf. 5) : 2-3 anneaux concentriques `b.anneau(..., section="plat", n=10-12)` sur un arc de
+  270-300°, à 0,2 d'écart en profondeur, `nuage_ombre` → `nuage` ; un disque intérieur ; un corps de 4-8 ellipsoïdes
+  plates ; une queue de 3-5 ellipsoïdes décroissantes sur 2-3 diamètres de volute. L'anneau extérieur et le bord haut
+  du corps en Neon `brume_claire` (R5). Variantes 0-2 : volute à gauche, à droite, double. Origine au centre du corps.
+- **bande_brume** (B3, réf. 2) : segments `bloc_entre` de 30-60 de long, 1 d'épaisseur, hauteur variant de 0,6 à 1,2 ×
+  `hauteur` le long de la bande, `brume` ; un bout en crochet (6-7 segments sur un arc serré de rayon 2-4 hauteurs,
+  `brume_claire`). La bande passe par l'origine, tangente à X local ; `courbe` > 0 : arc horizontal de ce rayon centré
+  en (0, 0, +courbe) (elle s'enroule vers l'arrière autour d'une pièce de la couronne) ; `crochet` : +1 au bout +X, -1
+  au bout -X, 0 sans. Variantes : 0-2 rythmes de hauteur différents. Tout Neon.
+- **lanternes_volantes** (B4) : n lanternes (`ellipsoid` ou `ball` r 1,2-2,5, Neon `n_coeur` ou `n_lanterne` ; un
+  petit fond sombre `noir_lanterne` en option) tirées avec `random.Random(graine)` dans un cylindre (rayon, hauteur)
+  centré sur l'origine ; écart mini 6 entre lanternes.
+- **couronne_lointaine** (B5, remplace la skyline C07) : posée à l'origine, coordonnées monde ; `massifs` = liste de
+  plan.COURONNE_LOINTAINE (x, z, h, largeur, profondeur, forme 0 mesa / 1 pic à gradins / 2 cône enneigé, teinte 0
+  `lointain_1` / 1 `lointain_2`, neige, cascades). SmoothPlastic, sans studs ; mesas en 2-3 blocs étagés, pics en
+  `cone_etage` ou gradins ; calottes `lointain_neige` si neige ; 1-2 filets de cascade Neon `n_cascade_lune` (≥ 3 de
+  large) par mesa à cascades. Le cône (forme 2) : `cone_etage` à 6-8 étages, sommet enneigé. ≈ 7 pièces par massif.
+  `collide=False` ; aucune studs.
+- **guirlande** (B6, remplace les tubes) : posée à l'origine, `depart` et `arrivee` en monde (calculés par la carte dans
+  l'âme des pièces) ; chaînette de 6-10 segments de cordon (`cyl_entre` r 0,25, `cordon`) sur une parabole de flèche
+  `fleche` × portée ; une boule Neon (r 0,8-1,0) tous les 6-8 studs, `n_coeur` et `n_lanterne` alternées. ≤ 8 boules.
+- Vérifiez vos poses avec plan.NUAGES / BRUMES / LANTERNES_VOLANTES (ébauche : `SP/conception/*-ebauche.png`).
 
----
+## 4. Constructeur 2 — `assets/falaises.py` : roches, eau et deux repères (STYLE § 4.C, § 4.E)
 
-## carte.py
+Module « falaises » : 2 800 pièces, 110 Neon, 20 transparentes, 28 lumières. Palette : `SCHEMAS["roche"]` (v0 ardoise et
+mousse, v1 enneigée, v2 sombre du coin hanté). Roches en tranches de 2 blocs tournés à studs (`_rocher`), deux tons
+`roche` / `roche_ombre`, liserés `roche_claire` en haut des ressauts (R4), mousse ou neige sur les gradins.
 
-**Rôle : l'ingénieur du plan.** Remplacer l'ébauche de l'atelier par la carte complète **en gardant l'interface**
-attendue par rendu.py : `build_carte(seed=7) -> Builder`, `meta()` (`{"nom": "CarteEgghead", "version": …}`),
-`verifications(b)` (avec `"problemes"`), `VUES` (= `plan.VUES`). `python carte.py --stats` et `--export` restent.
-**Budget propre (sol, routes, trottoirs, bordures, marquages, mur de fond, repères, traces, tubes) ≤ 2 600
-pièces, ≤ 40 Neon, ≤ 60 transparentes** ; la carte entière ≤ 24 000 / 1 500 / 400.
+| Fonction (signature exacte) | Emprise, hauteur | Budget / appel (lumières) | Poses |
+|---|---|---|---|
+| `piton(b, variant=0, hauteur=100.0, diametre=50.0, plateau=30.0, lumiere=True, neige=False, cascades=0, **params)` | disque Ø diametre ; plateau à **exactement** y = hauteur | 70 / 4 / 2 (1) ; coin × 1,3 | 17 socles (`CEINTURE[...]["socle"]`) |
+| `amas_rochers(b, variant=0, hauteur=150.0, diametre=50.0, cascades=2, neige=True, **params)` | disque Ø diametre, 120-180 | 190 / 8 / 4 (1) | 5 (O-T-376, O-T-160, O-T160, N-T-240, N-T182) |
+| `repere_katana(b, variant=0, hauteur=210.0, diametre=48.0, **params)` | disque Ø diametre, 210 | 260 / 14 / 2 (2) | E-T0 (d 26) |
+| `repere_parasol(b, variant=0, hauteur=205.0, diametre=50.0, **params)` | disque Ø diametre (l'ombrelle déborde en hauteur), 205 | 260 / 18 / 2 (2) | O-T0 (d 27) |
+| `etang_pont(b, variant=0, largeur=88.0, profondeur=60.0, **params)` | largeur × profondeur, ≤ 13 | 170 / 12 / 6 (1) | Etang_Esplanade (-84, -446) |
 
-### Ordre de construction
-1. Sol, trottoirs, routes et marquages, sol de la couronne, mur de fond, traces des parcelles, repères.
-2. `tapis.tapis` puis les deux `tapis.portail`, puis les pièces du centre.
-3. La couronne : chaque emplacement de `plan.CEINTURE` avec
-   `with b.at((e["x"], plan.NIVEAU_COURONNE, e["z"]), yaw=e["yaw"], group=f"Tours/{e['id']}"):`
-   `res = getattr(module, e["fonction"])(b, variant=e["variante"], **e["params"])`.
-4. Les tubes (`plan.TUBES`), le ciel (`plan.CIEL`), le mobilier (`plan.MOBILIER`, y donné par chaque pose).
-5. `b.decouper(("Sol",), 64)`.
+- **piton** (C1, esquisse `piton`, `piton-nuit2-a.png`) : 5-6 tranches s'affinant d'environ 30 % jusqu'au plateau ;
+  **plateau** carré (ou octogonal) de côté `plateau` en `pierre_sombre` à studs, dessus à y = `hauteur` exactement
+  (l'édifice y est posé par la carte), bord `roche_claire` 0,3 plus bas ; l'édifice posé dessus a un diamètre de
+  `plateau + 8` (ses avant-toits débordent). Âme pleine (rayon ≥ 0,3 diamètre) : les guirlandes s'y accrochent. Si
+  `lumiere` : une lanterne de porte côté pelouse (-Z local) au pied (y 3-8 : petit tōrō ou lampion sous une niche) qui
+  porte la lumière (`LUMIERES["lanterne"]`, portée 24, luminosité 1,8). `cascades` 0-3 : rideaux opaques `cascade`
+  (SmoothPlastic, 2-3 de large) d'une encoche au sol, écume `ecume` en ellipsoïdes au pied (côtés ou face). Tout reste
+  dans le disque Ø diametre sous y 40. Retour : `{"emprise", "hauteur", "sommet": hauteur, "plateau": plateau, "ame": r}`.
+- **amas_rochers** (C3) : 3-5 colonnes à 0,5-1,0 H, 2-3 rideaux de cascade jusqu'au sol avec écume, 2-4 pins enneigés
+  sur les ressauts (vos propres petits pins de ≤ 8 pièces), un petit sanctuaire (hokora) ou un torii sur le ressaut le
+  plus haut avec la lumière de la pièce (portée 30, luminosité 2) ; au moins 4 niches chaudes de 3 × 5 côté pelouse
+  (Neon `n_shoji` derrière barreaux, ou lanternes de pierre dans des grottes). Sommet en pointe (jamais plat).
+- **repere_katana** (C7 est) : piton de 0,35-0,45 H (Ø diametre) ; un katana générique planté, incliné de 8-15° vers
+  l'arrière : lame ≥ 12 de large et 140 de long (`acier`, fil pâle 2 de large, SmoothPlastic), garde dorée à 4 lobes
+  (`or`), poignée enroulée (`poignee` avec losanges sombres), pommeau ; une lanterne au pied côté pelouse (lumière 1) et
+  un petit autel au pied de la lame (lumière 2). Aucun sabre nommé, aucun motif.
+- **repere_parasol** (C7 ouest, réf. 3) : piton de 0,45 H ; mât sombre ; ombrelle rouge (wagasa) de rayon 30 en 16
+  coins `laque_rouge` à studs (dessous `laque_rouge_ombre`, baleines sombres), couronne de 12 chōchin pendus au bord
+  (Neon, bas ≥ 40 au-dessus du sol), fleuron ; lumière sous l'ombrelle et au pied. L'ombrelle peut déborder du disque
+  au-dessus de y 40 (au-dessus de la rue : jamais sous 40).
+- **etang_pont** (E4) : sur le sol de l'esplanade (pas de trou) : bord irrégulier de pierres (`pierre`, `roche_claire`,
+  0,6-1 de haut, studs), eau `eau` (Glass 0,3, dessus à 0,15) sur un fond `eau_profonde`, nénuphars (`nenuphar`, disques
+  minces), reflets `n_reflet` sous les lanternes ; **pont rouge en dos d'âne** le long de Z local au milieu de l'étang
+  (portée 24, flèche 10-12 : 12 segments de tablier `planche` à studs sur un arc, collision ; garde-corps `laque_rouge`,
+  poteaux à chapeau en oignon) ; **fontaine à tête de komainu** sur le bord -Z local (posé en yaw 0 : côté nord, vers le
+  sanctuaire) crachant un filet Neon `n_jade` (lumière `jade`, portée
+  20, luminosité 1,5). Chaque pièce du tablier < 64 studs² (règle caméra).
 
-**Modules manquants** : importer chaque module dans un `try` ; si un module ou une fonction manque ou lève une
-exception, poser un **bloc provisoire** (cylindre ou bloc de l'emprise × hauteur de l'emplacement, `lavande`, groupe
-`Provisoire/<id>`) et le lister dans `verifications(b)["provisoires"]` : la carte se construit toujours. Mesurer les
-pièces ajoutées par chaque appel (`len(b.parts)` avant / après, Neon, transparentes) et les comparer à
-`plan.budget_appel(fonction, params)` → `"hors_budget"` (par appel, par module avec `plan.BUDGETS`, total).
+## 5. Constructeur 3 — `assets/edifices.py` : pagodes, donjons, tours de guet, temples, sanctuaire (STYLE § 4.C, § 4.E)
 
-### Le sol (toutes les dalles de y = -2 au niveau indiqué, `studs="top"`, coins et tailles entiers)
-- **Pelouse** (`Sol`) : `sol_vert`, dessus à 0, |x| ≤ 205, |z| ≤ 301. Dalles de 64 alignées sur les multiples de 64 :
-  coupes en x = -205, -192, -128, -64, 0, 64, 128, 192, 205 et en z = -301, -256, -192, …, 256, 301 (80 dalles ;
-  bandes de bord de 13 et 45).
-- **Grille** (`Sol`) : `sol_ligne`, studs. Lignes le long de Z : pour chaque x = 8k de -200 à 200, bloc
-  (8k, 0, -301) → (8k + 1, **0,15**, 301) (51 lignes). Lignes le long de X : pour chaque z = 8k de -296 à 296, bloc
-  (-205, 0, 8k) → (205, **0,20**, 8k + 1) (75 lignes). Une pièce par ligne ; elles passent sous le tapis, les pièces
-  du centre et les parcelles (futures bases).
-- **Trottoir intérieur** (`Trottoirs`) : `dalle_labo`, dessus à **0,4**, cadre entre |x| 205 → 216, |z| 301 → 312
-  (le dernier stud côté route est la bordure). Bandes est / ouest : x 205 → 216 sur z -312 → 312 ; bandes nord / sud :
-  z 301 → 312 sur x -205 → 205 ; coupées aux multiples de 64.
-- **Bordure rayée** côté route des deux trottoirs (`Trottoirs`) : base continue `blanc_labo` d'1 de large, de y -2 à
-  **0,6** (trottoir intérieur : x 216 → 217 et z 312 → 313 ; trottoir extérieur : x 253 → 254 et z 349 → 350), un
-  tronçon par côté ; **blocs rouges** de 4 de long tous les 8 (`rouge`, 4 rouges / 4 blancs), en saillie de 0,1 sur
-  le dessus (0,7) et sur la face côté route, studs dessus ; aux angles, un carré blanc (jamais un segment coupé). Le
-  côté trottoir des blocs rouges ne se confond pas avec la base (bloc de 1,05 de large ou décalé de 0,05).
-- **Route** (`Routes`) : `voie`, dessus à **0**, entre les trottoirs (|x| 217 → 253 sur |z| ≤ 349, |z| 313 → 349 sur
-  |x| ≤ 217), dalles coupées aux multiples de 64 ; carrés d'angle de 36 × 36 compris dans les bandes est / ouest.
-- **Marquages** (`Routes/Marquages`), `blanc_labo`, épaisseur 0,1 (dessus à 0,1), studs :
-  - **tirets de l'axe** 1 × 6 tous les 16, sur [235, 236] (est), [-236, -235] (ouest), [331, 332] (sud),
-    [-332, -331] (nord), arrêtés à 4 des carrés d'angle (≈ 128 tirets) ;
-  - **lignes de rive** continues d'1 de large sur [219, 220] et [250, 251] (et symétriques), une par côté et par
-    bord, raccordées aux angles ;
-  - **flèches** dans chaque voie tous les 96 (décalées de 48 entre les deux voies), au milieu de la voie : hampe
-    1,4 × 6 + tête en chevron (2 blocs à ±45°) ; voie intérieure (côté pelouse) **antihoraire vue du dessus** (sud :
-    vers +X ; est : vers -Z ; nord : vers -X ; ouest : vers +Z), voie extérieure en sens inverse ; pas de flèche à
-    moins de 12 d'un passage piéton ;
-  - **passages piétons** (`plan.PASSAGES_PIETONS`, z = ±134 sur les routes est et ouest) : 9 bandes 2 × 10, de
-    x = 218 à 252 au pas de 4 (bandes sur [218 + 4k, 220 + 4k]), z ∈ [s - 5, s + 5] ; la ligne de rive s'interrompt
-    au passage.
-- **Trottoir extérieur** (`Trottoirs`) : `dalle_labo`, dessus à 0,4, entre la bordure (254 / 350) et la ligne des
-  façades (271 / 367) ; dalles coupées aux multiples de 64.
-- **Sol de la couronne** (`Sol`) : `sol_vert_clair`, dessus à **0,4**, de la ligne des façades au bord extérieur
-  (|x| 271 → 351 sur |z| ≤ 367, |z| 367 → 447 sur |x| ≤ 271, 4 carrés d'angle 80 × 80) ; coupes aux multiples de 64.
-- **Mur de fond** (`Tours/MurDeFond`) : 4 murs continus de 2 d'épaisseur au bord extérieur (|x| 349 → 351 sur
-  |z| ≤ 447 ; |z| 445 → 447 sur |x| ≤ 349), de y 0,4 à **36**, `mix(skyline, blanc_labo, 0,5)`, bandeau `lavande` de
-  1,5 en haut (saillie 0,1), studs sur le dessus. Il ferme toute vue à hauteur d'œil entre deux bâtiments.
-- **Traces des parcelles** (`TracesParcelles`, facultatif, supprimable) : pour chaque parcelle, 4 **équerres
-  dorées** (`or`, deux barres 8 × 1 et 1 × 7 par coin, de 0 à 0,3, studs) et le bord de la zone d'escalier (3 barres
-  d'1 de large `blanc_labo`, de 0 à 0,3). Rien d'autre dans les parcelles.
-- **Repères** (`Reperes`) : `plan.REPERES` avec `b.repere(nom, centre, taille, yaw)`.
+Module « edifices » : 5 400 pièces, 270 Neon, 20 transparentes, 20 lumières. Chaque pièce haute : sommet couronné
+(jamais plat), ≥ 4 fenêtres chaudes de 3 × 5 côté pelouse (-Z local), liseré clair en haut, lumière au pied côté pelouse
+(sauf posée sur un piton : c'est le piton qui la porte). Palette : `SCHEMAS["pagode"]`, `["donjon"]`, `["yagura"]`,
+`["toit"]`.
 
-### Les tubes (`Tours/Tubes`, `plan.TUBES`)
-Pour chaque tube : A et B = centres des deux tours (`plan.CEINTURE_PAR_ID`), à la hauteur `y` ; tube de A à B
-(extrémités dans l'axe des tours : cachées dans leur âme), rayon `plan.TUBE_RAYON[type]`, `Glass` transparence 0,5 ;
-anneaux seulement sur la partie visible (de `ame_A + 3` à `L - ame_B - 3`, `ame` renvoyé par la tour, sinon
-0,35 × diamètre) : type « fin » : anneaux d'or **hexagonaux** `anneau(R 3,2, ép 1,2, n 6, section carrée, or)`
-perpendiculaires au tube tous les 24, fil Neon `cyan` au cœur facultatif ; type « geant » : anneaux épais
-`anneau(R 7,6, ép 2,4, n 12, section carrée)` alternés `jaune_or` / `orange` tous les 36, chacun tourné de 15° autour
-du tube par rapport au précédent ; si `onde` > 0, tube en tronçons de 24 sur une sinusoïde d'amplitude `onde`
-(anneau à chaque jonction). `collide=False`.
+| Fonction (signature exacte) | Emprise, hauteur | Budget / appel (lumières) | Poses |
+|---|---|---|---|
+| `pagode(b, variant=0, hauteur=120.0, diametre=40.0, neige=False, penche=0.0, coin=False, largeur=None, profondeur=None, **params)` | disque Ø diametre (portée du toit le plus bas) ; v2 : largeur × profondeur | v0 140 / 8 / 0, v1 170 / 10 / 0, v2 100 / 6 / 0, v3 150 / 8 / 1 ; coin × 1,3 (0 ; coin 1) | 14 sur pitons (12 rang 2, coins SO et NO) + 6 tours de baie (v2) |
+| `donjon(b, variant=0, hauteur=160.0, diametre=48.0, etages=4, neige=False, coin=False, **params)` | disque Ø diametre, 150-245 | 210 / 18 / 0 ; coin × 1,3 (1 ; coin 2) | 5 rang 2 + coins NE (v3, 5 étages) et SE (v1, 5 étages) |
+| `yagura(b, variant=0, hauteur=125.0, diametre=40.0, schema=0, neige=False, largeur=None, profondeur=None, **params)` | v0 disque Ø diametre, 115-150 ; v1 largeur × profondeur, 70-95 | v0 130 / 8 / 0 (1), v1 90 / 5 / 0 (0) | 5 rang 2 (v0) + 3 tours de baie (v1) |
+| `temple_pilotis(b, variant=0, hauteur=70.0, diametre=48.0, neige=False, **params)` | disque Ø diametre (= plateau + 8), 60-75 | 170 / 10 / 0 (0) | 3 sur pitons (O-T-320, O-T-80, O-T240) |
+| `sanctuaire(b, variant=0, largeur=100.0, profondeur=60.0, hauteur=70.0, **params)` | largeur × profondeur, ≤ 75 (100 au plus) | 260 / 24 / 4 (1) | F-R1-04 (fond de l'esplanade) |
 
-### Le ciel (`Ciel`)
-`ciel.oeuf_labo` à `plan.OEUF` (`b.at((x, y, z), yaw)`), `ciel.cable(depart=CABLE["de"], arrivee=CABLE["a"])` à
-l'origine, `ciel.nacelle` pour chaque `plan.NACELLES` (`b.at((x, y, z), yaw)`, `rayon`, variante), `ciel.piece_or`
-pour chaque `plan.PIECES_OR` (`yaw` fourni), `ciel.dirigeable`, `ciel.cumulus`. Régler le modèle `Ciel` en
-`ModelStreamingMode = Persistent` si l'export le permet (sinon le signaler).
+- **pagode** (C1, `_pagode`, `piton-nuit2-a.png`) : origine sur le plateau (ou au sol pour v2). Socle 0,15-0,2 H ; corps
+  `laque_rouge` (v1, v3 : bois sombre) réduits de 0,86 par étage, poteaux d'angle sombres, un panneau Neon `n_shoji`
+  côté pelouse par étage ; consoles ; toits R1 (le plus bas R1-rue, les autres R1-loin) de portée 2,15 × le corps,
+  × 0,88 par étage, bouts relevés de 0,32 h ; flèche = `cone_etage` à 9 étages `or` / sombre + boule, ≈ 27 % de la
+  hauteur. Toits : v0 5, v1 7, v2 3, v3 4-5. `diametre` = portée du toit le plus bas (le corps fait diametre / 2,15).
+  `penche` (degrés, + vers +X local) : la flèche et les deux toits du haut penchent (tours de la fenêtre : ±4° vers
+  l'axe). **v2, tour de baie** (D4) : 75-95 de haut sur un socle de pierre ; avec `largeur`, `profondeur` (intervalle du
+  rang 1) un mur bas de pierre (4-8 de haut, à chaperon) ferme toute la largeur côté rue, avant à d 2,5-3 (local z
+  -profondeur/2 + 2,5), rien devant z = -profondeur/2 ; 0 lumière. **v3, ruine du coin hanté NO** : 4-5 toits dont
+  deux brisés (jupes manquantes, pans inclinés de 10-20°), bois sombre, toits `ardoise` assombris, fenêtres Neon
+  `n_onibi` (bleu froid) ; avec `coin=True` une lumière `onibi` (portée 30, luminosité 1,5). **Coin SO** (v0, coin=True) :
+  la plus haute pagode, 140 au-dessus d'un piton de 110, une lumière (lanterne du premier étage, portée 30). Retour :
+  `{"emprise", "hauteur", "ame": demi-largeur du corps}`.
+- **donjon** (C2) : base de pierre fruitée (ishigaki) 0,2-0,25 H : 2-3 blocs étagés `pierre` / `pierre_sombre` avec une
+  rangée de coins en talus, studs dessus ; 4-5 étages `enduit` réduits de 0,8, chacun avec une rangée de 3-5 fenêtres
+  allumées ; jupes R1 ardoise ou violettes avec un pignon chidori à l'avant (2 coins + rive) ; toit irimoya en haut avec
+  épis dorés en coins (génériques, pas de poisson) ; cornes ivoire sur le toit le plus bas seulement. Lumière au pied
+  côté pelouse (porte ou fenêtre basse, `fenetre` portée 30, luminosité 2) ; coin : + une fenêtre du 2e étage.
+  Variantes = schémas `SCHEMAS["donjon"]` 0-3 (v3 : coin NE). Neige : toits enneigés.
+- **yagura** (C4) : socle de pierre ; 4 poteaux sombres contreventés en X (`bloc_entre`) tous les 12-16 ; cabine de guet
+  en haut avec toit R1-rue, fenêtres allumées sur 3 côtés et un grand chōchin (r 2) qui porte la lumière (portée 30,
+  luminosité 2). `schema` 0/1 = `SCHEMAS["yagura"]`. **v1 tour de baie** (70-95) : même recette en petit, mur bas sur toute
+  la `largeur` côté rue comme la pagode v2, sans lumière.
+- **temple_pilotis** (C5) : posé sur le plateau d'un piton (plateau 40-44) : grande salle (toit irimoya R1, cornes) sur une
+  grille de pilotis (poteaux tous les 6, 2 niveaux de longrines) dont l'avant (véranda) déborde du plateau vers la
+  pelouse de 4 au plus ; véranda éclairée côté pelouse (≥ 4 panneaux `n_shoji` derrière treillis). Sans lumière (le
+  piton la porte). Toit enneigé si neige.
+- **sanctuaire** (E1, repère de l'esplanade) : salle de culte (haiden) ≈ 70 × 34 sur une plateforme de pierre (3-5 de
+  haut, studs) : poteaux `laque_rouge`, murs `enduit` avec un bandeau Neon `n_shoji`, toit irimoya R1 **complet**
+  (avant-toits 84 × 46, h 22, bouts relevés 0,32 h, cornes ivoire, épis dorés), pignon karahafu au-dessus de l'entrée
+  (3 arcs `bloc_entre` + rive), symétrique autour de l'axe (x local 0 : il « pointe vers le crâne ») ; 5 marches
+  `pierre_sombre` à nez `pierre_inlay` jusqu'au bord avant (local z = -profondeur/2 = la ligne z -490) ; 2 petites
+  lanternes de pierre aux marches, un tronc à offrandes. Lumière : façade de la salle (`fenetre`, portée 30, luminosité
+  2). **Hauteur ≤ 100** (VISEE_ILE fenêtre ; viser 60-75). Rien au-dessus de 40 dans les 10 premiers studs (garde de
+  la guirlande de l'esplanade qui arrive à (0, 60, -505)).
 
-### Le mobilier (`Mobilier/<id>`)
-Chaque pose de `plan.MOBILIER` : `with b.at((x, y, z), yaw=yaw, group=f"Mobilier/{id}")`, fonction de
-`assets/mobilier.py` avec `variant` et `params`.
+## 6. Constructeur 4 — `assets/maisons.py` : le front de rue et la grande porte (STYLE § 4.D, § 4.C7)
 
-### Vérifications (`verifications(b)["problemes"]` doit rester vide)
-- `kit.controles` (tailles, studs interdits, repères, **faces confondues**) ; Neon ≤ 1 500, transparentes ≤ 400,
-  pièces ≤ 24 000 ; `hors_budget` (par appel, par module, total) ; `provisoires` (information).
-- `parcelles_occupees` : aucune pièce (hors `Sol`, `Reperes`, `TracesParcelles`) dont la boîte coupe une emprise de
-  parcelle entre y 0,3 et 80 ; `escaliers_occupes` : idem pour les zones d'escalier.
-- `allees_encombrees` : aucune pièce **solide** dans `plan.COULOIRS_MARCHE` entre y 0,3 et 12.
-- `hauteur_libre` : aucune pièce dont le dessous est entre 5 et 40 au-dessus d'une zone praticable
-  (`plan.zone_praticable`) et dont l'aire horizontale dépasse 64, hors liste blanche (`Centre/Vente`,
-  `Tapis/Portail_*`, `Mobilier/*` lampadaires, palmiers et panneaux).
-- `fenetre_oeuf` : rien au-dessus de `plan.FENETRE_OEUF["hauteur_max"]` (125 depuis la finition) dans |x| < 70,
-  z -572 → -402 ; `visee_oeuf` : depuis l'œil d'apparition, les bâtiments de la fenêtre restent sous le dessous du
-  nuage ; `reperes_parcelles` : boîtes et avant des repères `Parcelle_*` / `Entree_*` conformes au plan.
-- `spawn` : un seul repère `Spawn` ; `reperes` : tous ceux de `plan.REPERES` présents.
-- `sol_sans_studs` : toute dalle de `Sol`, `Trottoirs`, `Routes` porte des studs sur le dessus.
+Module « maisons » : 4 600 pièces, 330 Neon, 10 transparentes, 48 lumières (≈ 45 bâtiments de 14 de large et plus +
+la grande porte). Chaque élément **remplit exactement** `largeur` × `profondeur` (côtés retirés de 0,05 : pas de face
+confondue avec le voisin), avant à local z = -profondeur/2 (ligne des façades). **Mur de façade à d 2,5-3** (local z
+-profondeur/2 + 2,5 à + 3) ; auvents, lanternes, noren entre d 0,2 et le mur ; bas des lanternes ≥ 6 au-dessus du sol ;
+rez-de-chaussée chaud partout (sauf kura). Schémas de façade `palette.SCHEMAS["facade"]` S1-S4 = paramètre `schema`
+0-3 ; toits violets ou ardoise selon le schéma, `neige=True` → `SCHEMAS["toit"][2]`.
 
-### Vues (`VUES = plan.VUES`) et rendus de contrôle
-```bash
-$PY carte.py --stats
-$PY rendu.py --rapide --sans-export --vues capture1 --res 1000x539 --echantillons 12 --suffixe=-c1
-$PY rendu.py --rapide --sans-export --vues capture2 --res 1000x525 --echantillons 12 --suffixe=-c2
-$PY rendu.py --rapide --sans-export --vues aerienne,ciel,joueur,rue,coin,centre --res 1200x675 --echantillons 12
-```
-Comparer `capture1` / `capture2` côte à côte avec `refEH1.png` / `refEH2.png` (planche d'assemblage avec PIL dans le
-dossier de travail) : tapis, stand, machine, bords de pelouse, trottoirs, route, parcelles et ligne des façades
-doivent coïncider (le centre optique de refEH1 est 12,5 px sous le centre de l'image : décalage négligeable).
-Rendus finaux de l'utilisateur en 1600 × 900 (16 échantillons) plus les deux captures en 2000 × 1077 et 2000 × 1050.
+| Fonction (signature exacte) | Emprise, hauteur | Budget / appel (lumières) | Poses |
+|---|---|---|---|
+| `machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0, neige=False, lumiere=True, **params)` | largeur 14-30 × 14, 16 / 24 | 30 + L / 9 / 0 (1) | 34 |
+| `kura(b, variant=0, largeur=14.0, profondeur=14.0, hauteur=18.0, neige=False, **params)` | 14-24 × 14-20, 18-20 | 40 / 0 / 0 (0) | 12 |
+| `auberge(b, variant=0, largeur=28.0, profondeur=28.0, hauteur=30.0, schema=0, neige=False, lumiere=True, **params)` | 27-34 × 28, 28-32 | 85 / 10 / 0 (1) | 11 (baies) |
+| `connecteur(b, variant=0, largeur=8.0, profondeur=12.0, hauteur=16.0, neige=False, **params)` | 8-16 × 12, 14-18 | 10 + 0,5 L / 1 / 0 (0) | 66 |
+| `passage_sanctuaire(b, variant=0, largeur=16.0, profondeur=16.0, lumiere=False, **params)` | 27-34 × 16-22 | 20 + 0,5 L / 3 / 0 (≤ 1) | 5 |
+| `romon(b, variant=0, largeur=44.0, profondeur=40.0, hauteur=150.0, **params)` | 44 × 40, 150 | 280 / 16 / 0 (2) | S-T0 (repère sud, d 2 → 42) |
 
-**Livrer** : `carte.py` complet ; `python carte.py --stats` sans problème ; les deux captures comparées aux références
-(planche) ; rapport des pièces par groupe racine et par module, liste des provisoires restants.
+- **machiya** (D1, `_machiya`, `rue-nuit-proche-a.png`) : socle de pierre ; rez-de-chaussée de 8 à poteaux ; une
+  ouverture de boutique (Neon `n_shoji` + 2 noren unis en boîtes) à côté d'un treillis koshi (4-7 barreaux sombres devant
+  un panneau Neon) ; auvent hisashi (R2, `_toit_auvent`) à 8,6 avec 3-5 chōchin (celui du milieu porte la lumière :
+  `lanterne`, portée 16, luminosité 1,3 ; dessous de l'auvent `laque_rouge_ombre`) ; étage bas de 6 en `etage` du schéma
+  avec 2 fenêtres mushiko (4-6 barreaux sur Neon) ; toit R1-rue h 5-6, faîtage parallèle à la rue. Hauteur 24 : étage
+  plus haut ou 3e niveau. Variantes : 0 boutique (noren + treillis), 1 maison à treillis, 2 double boutique. L'esquisse
+  fait 113 pièces : fusionnez les barreaux, réduisez les lanternes.
+- **kura** (D2, `_kura`) : murs épais `enduit` (v0) ou `enduit_noir` (v1) de 14, soubassement `namako` de 4 à 4-8 joints
+  en diagonale, porte et volet lourds sombres, toit R1-rue d'ardoise sans cornes. Accent volontairement sombre, sans Neon.
+- **auberge** (D3) : 2 (v0, maison de thé) ou 3 (v1, auberge) niveaux, balcon de laque rouge (garde-corps + 4-6 poteaux)
+  au 1er étage avec une rangée de lanternes, pignon karahafu au-dessus de la porte, toits R1 empilés à 0,8 par niveau.
+- **connecteur** (D6) : v0 mur dobei `enduit` sur socle de pierre avec petit chaperon (2 coins + 1 rive), v1 le même en
+  `enduit_ocre`, v2 palissade de bambou et petit pin (neige si neige), v3 entrée de ruelle à noren (fond fermé). Un
+  chōchin ou une petite fenêtre allumée (1 Neon). Mur à d 2,5-3, fond fermé (on ne voit jamais les coulisses).
+- **passage_sanctuaire** (D5) : torii (écart 6-8, `_torii`) à d 1-3, deux petites lanternes de pierre, allée de dalles,
+  clôture basse ; fond fermé par un mur de pierre ≥ 12 ou (v1) un petit sanctuaire fermé (hokora). Lumière seulement si
+  `lumiere=True`.
+- **romon** (C7 sud, grande porte de la ville-château, à l'échelle exagérée de Wano) : base de pierre fruitée 0,2 H avec un
+  grand passage voûté fermé au fond par une porte sombre (aucune vue vers les coulisses) ; niveau bas à poteaux
+  `laque_rouge` où pend un **énorme chōchin** (r 5-6, Neon `n_lanterne`, lumière 1 : portée 40, luminosité 2,5) ;
+  balcon ; niveau haut à fenêtres allumées (≥ 4 de 3 × 5, lumière 2 `fenetre`) ; deux toits R1 superposés avec cornes et
+  épis dorés. Remplit 44 × 40, avant sur la ligne des façades. Sur la vue « nord », au centre.
+
+**Rythme** (STYLE § 4.D) : les séquences de plan.RANG1 alternent déjà schémas, hauteurs 16 / 24 / 32 et toits enneigés ;
+respectez `schema`, `hauteur` et `neige` reçus. Une guirlande (§ 3) passe au-dessus du rang 1 est à 58-75 : rien du rang 1
+au-dessus de 40.
+
+## 7. Constructeur 5 — `assets/centre.py` et `assets/tapis.py` : le centre et le tapis (STYLE § 4.F)
+
+Module « tapis+centre » : 1 400 pièces, 110 Neon, 12 transparentes, 9 lumières. Positions et emprises : plan.CENTRE (clés
+= noms des repères du jeu : ne pas les changer), ZONE_VENTE, VITRINE_RAYON_LIBRE, SPAWN. Tout est petit et proche du
+joueur : soignez l'échelle d'un personnage de 5 (portes 7-8).
+
+| Fonction (signature exacte) | Emprise, hauteur | Budget / appel (lumières) |
+|---|---|---|
+| `tapis.tapis(b, variant=0, **params)` | géométrie de plan (bandes, virage, têtes), ≤ 1,2 | 520 / 40 / 0 (0) |
+| `centre.stand_vente(b, variant=0, **params)` | 28 × 24 (+ demi-disque ZONE_VENTE), ≤ 16 | 100 / 8 / 0 (2) |
+| `centre.machine(b, variant=0, **params)` | 12 × 10, ≤ 15 | 50 / 2 / 0 (1) |
+| `centre.monument(b, variant=0, hauteur=19.0, **params)` | ≥ 20 × 20 dans 34 × 36, **≤ 20** | 110 / 6 / 0 (1) |
+| `centre.panneau_quetes(b, variant=0, **params)` | 12 × 4, ≤ 12 | 25 / 0 / 0 (0) |
+| `centre.podium(b, variant=0, diametre=38.0, **params)` | octogone Ø 38, 1,5-2,5 (+ poteaux) | 70 / 8 / 0 (0) |
+| `centre.apparition(b, variant=0, rayon=4.0, **params)` | Ø 2 rayon + 2, ≤ 3 | 40 / 4 / 0 (1) |
+| `centre.portail(b, variant=0, hauteur=26.0, ecart=14.0, lumiere=True, **params)` | (ecart + 6) × 4, hauteur | v0 24 / 2 / 0 (2), v1 40 / 2 / 0 (0) |
+| `centre.kiosque(b, variant=0, largeur=20.0, hauteur=24.0, **params)` | hexagone dans largeur², hauteur | 60 / 4 / 0 (1) |
+
+- **tapis** (validé dans `rue-nuit2-a.png`) : réécrivez l'actuel `assets/tapis.py` en gardant sa géométrie (plan.tapis_bandes(),
+  plan.chevrons(), TAPIS_*) : bande `laque_noire` à studs ; chevrons `or` (`bloc_entre` 1,2 de large, studs) ; bordures
+  `laque_rouge` de 3 ; un liseré Neon `n_coeur` de 0,3 le long de l'arête intérieure de chaque bordure ; têtes nord : une
+  bande `pierre_inlay` en travers, **rien de haut** (pas de portail : plan.PORTAILS est vide). Pas de faces confondues avec
+  les dalles de la pelouse (bas décalés).
+- **stand_vente** : yatai (charrette de bois `bois` / `bois_clair`, 2 roues, comptoir), petit toit violet R1-rue, noren
+  unis, 3 chōchin (2 lumières `lanterne` portée 16) ; demi-disque de vente (ZONE_VENTE en monde : convertir dans le
+  repère du stand posé en (-16,5 ; 244,5), yaw 0) en dalles `dalle_claire` à bordure `laque_rouge` (≤ 0,3 de haut,
+  studs) avec 4 poteaux à lampion ; l'avant regarde le nord.
+- **machine** : tronc à offrandes (saisen-bako : coffre à lattes `bois`) sous une cloche (`or` assombri `shade(…, 0,75)`)
+  et sa corde (`laque_rouge` et `papier`) dans un petit portique couvert (2 poteaux rouges, auvent R2) ; une lanterne sur
+  poteau à côté porte la lumière.
+- **monument** (0, 126 ; l'avant regarde le sud, vers l'apparition) : masque d'oni de pierre (visage `crane`, pommettes
+  `crane_eclaire`, cornes `corne` / `ivoire`, dents `dent`, petits yeux Neon `n_oeil_bord`, **jamais** `n_oeil_coeur`)
+  sur un socle à 2-3 gradins `pierre` / `pierre_sombre` à studs ; **≤ 20 de haut** (contrôle VISEE_ILE) ; une lumière basse
+  devant (portée 20, luminosité 1,5). Il fait écho au crâne de l'île à l'échelle humaine.
+- **panneau_quetes** : cadre de bois à petit toit (R2), 10-16 plaquettes `bois_clair` **vierges** pendues en rangées.
+- **podium** : octogone de pierre Ø 38 (studs), poteaux de garde-corps `laque_rouge` sur le bord, 8 petites lanternes Neon
+  `n_papier` ; **rien au-dessus du dessus du podium dans r 10** (la statue du jeu).
+- **apparition** : disque de pierre r 4, anneau `laque_rouge`, 4 lanternes basses (≤ 3) ; une lumière (portée 16, 1,2).
+- **portail** (torii myōjin, `_torii`, STYLE § 4.0) : piliers ronds `laque_rouge` sur pieds `noir_kasagi`, nuki à 0,70 H qui
+  traverse les piliers, montant central court et **vierge**, shimaki rouge sous un kasagi noir de 3 pièces aux bouts
+  relevés (studs dessus). v0 : H 26, écart 14, deux lampions sur poteaux au pied (2 lumières si `lumiere`) ; **v1 grand
+  torii de l'esplanade** (posé par MOBILIER « Grand_Torii », H 46, écart 26, `lumiere=False`) avec une shimenawa unie
+  (corde épaisse en segments) et des zigzags de papier vierges (`papier`, ≥ 0,1 d'épaisseur).
+- **kiosque** (deux, au nord du U, tournés vers l'axe) : pavillon hexagonal (6 poteaux rouges sur un socle de pierre),
+  toit hexagonal retroussé (6 coins à studs, 6 rives, 6 cornes `ivoire`, fleuron) : v0 toit `laque_rouge`, v1 `tuile` ;
+  une lanterne pendue au centre (1 lumière).
+
+## 8. Constructeur 6 — `assets/nature.py` et `assets/mobilier.py` : arbres et mobilier (STYLE § 4.G)
+
+Modules « nature » (1 300 / 10 / 10, 0 lumière) et « mobilier » (1 700 / 120 / 20, 22 lumières). Feuilles, fleurs,
+pétales, flammes : `collide=False` ; troncs, socles, bancs : collision. Les poses (plan.MOBILIER, 191 objets) gardent les
+places d'Egghead : pas d'objet dans les allées (plan.COULOIRS_MARCHE) ni sur les parcelles.
+
+| Fonction (signature exacte) | Hauteur, emprise | Budget / appel (lumières) | Poses |
+|---|---|---|---|
+| `nature.sakura(b, variant=0, hauteur=14.0, rayon=7.0, **params)` | 12-18, Ø 2 rayon | 20 / 0 / 0 | 10 |
+| `nature.pin(b, variant=0, hauteur=16.0, rayon=6.0, neige=True, **params)` | 13-20, Ø 2 rayon | 25 / 0 / 0 | 10 |
+| `nature.prunier(b, variant=0, hauteur=10.0, rayon=5.0, **params)` | 10-11 | 30 / 0 / 0 | 5 |
+| `nature.erable(b, variant=0, hauteur=12.0, rayon=5.0, **params)` | 11-12 | 14 / 0 / 0 | 3 (1 arbre sur 6 au plus) |
+| `nature.bambou(b, variant=0, largeur=8.0, profondeur=4.0, hauteur=14.0, **params)` | largeur × profondeur, 14-16 | 20 / 0 / 0 | 15 |
+| `nature.arbre_mort(b, variant=0, hauteur=14.0, **params)` | 13-16 | 14 / 0 / 0 | 2 (coin NO) |
+| `nature.rocher(b, variant=0, largeur=6.0, hauteur=4.0, **params)` | largeur × ≈ 0,7 largeur | 10 / 0 / 0 | 1 |
+| `mobilier.toro(b, variant=0, echelle=1.0, lumiere=False, **params)` | ≈ 5,5 × echelle (v2 ≤ 2,5) | 12 / 1 / 0 (1) | 44 |
+| `mobilier.lanterne_poteau(b, variant=0, hauteur=9.0, **params)` | 9 | 6 / 1 / 0 (0) | 38 |
+| `mobilier.poteau_chochin(b, variant=0, hauteur=8.0, **params)` | 8 | 8 / 2 / 0 (0) | 10 |
+| `mobilier.banc_parasol(b, variant=0, parasol=True, **params)` | 5 × 2 (ombrelle Ø 7) | 22 / 0 / 0 | 25 |
+| `mobilier.tonneaux(b, variant=0, n=4, **params)` | ≤ 4 × 4, ≤ 4 | 2 + 3 n / 0 / 0 | 9 |
+| `mobilier.cloture(b, variant=0, longueur=16.0, **params)` | longueur × 0,6, ≤ 3 | 2 + 0,75 L / 0 / 0 | 8 |
+| `mobilier.komainu(b, variant=0, echelle=1.0, **params)` | ≈ 3 × 4, ≈ 5 × echelle | 18 / 0 / 0 | 4 |
+| `mobilier.renard(b, variant=0, echelle=1.0, **params)` | ≈ 3 × 3, ≈ 5 × echelle | 18 / 1 / 0 | 4 |
+| `mobilier.cimetiere(b, variant=0, largeur=14.0, profondeur=10.0, **params)` | largeur × profondeur, ≤ 5 | 70 / 6 / 0 (1) | 1 (coin NO) |
+
+- **sakura** (`_sakura`, `rue-nuit2-a.png`) : tronc sombre `tronc` à 3 branches, 7-14 boules en 3 roses (`sakura_ombre`
+  dessous et dedans, `sakura`, `sakura_claire` dessus) ; mauve la nuit, c'est voulu. Variantes 0-2 : silhouettes.
+- **pin** : tronc en S de 3-5 `cyl_entre` ; 3-5 plateaux plats (`pin_ombre` dessous, `pin` / `pin_clair` dessus, studs) ;
+  calottes de neige bosselées `neige` qui débordent de chaque plateau si `neige`.
+- **prunier** : branches nues et tordues, disques de fleurs séparés (`prunier`, cœur `prunier_clair`), chacun avec une petite
+  calotte de neige. **erable** : boules `momiji`. **bambou** : 5-9 cannes en deux verts à nœuds, feuilles en coins, bac bas.
+  **arbre_mort** : tronc et branches nus `tronc` assombri. **rocher** : blocs empilés tournés, dessus moussu.
+- **toro** (`_toro`) : v0 Kasuga (base à studs, fût, plateforme, 4 poteaux, foyer Neon `n_papier`, chapeau large + 2 coins,
+  fleuron ; 12 pièces) ; v1 yukimi (bas, 3 pieds courbes, très large chapeau enneigé) ; v2 oki-dōrō (petite lanterne de
+  sol ≤ 2,5). Lumière si `lumiere` (`lanterne`, portée 16 × echelle, luminosité 1,3).
+- **lanterne_poteau** : poteau sombre de 9, `ellipsoid` Neon `n_doree` r 0,9 h 2,6, chapeau, base. **poteau_chochin** :
+  poteau sombre à potence, v0 un chōchin, v1 deux.
+- **banc_parasol** : banc de bois à drap rouge (`laque_rouge`, 5 × 2, h 1,5) ; v0 avec ombrelle rouge nodate-gasa (8 coins
+  + mât, Ø 7, `collide=False`), v1 sans ombrelle. **tonneaux** : n tonneaux de saké `bois_clair` à cercles sombres et
+  dessus `papier`, **sans inscription**. **cloture** : v0 palissade de bambou (yotsume-gaki, 1 + 3 par 4 studs), v1
+  garde-corps laqué rouge (poteaux tous les 4, 2 lisses, chapeaux giboshi), ≤ 3 de haut.
+- **komainu** : chien-lion de pierre `pierre` sur piédestal, assis, crinière en blocs ; v0 gueule ouverte, v1 fermée (une
+  paire = v0 + v1). **renard** : renard blanc (`pierre` / `ivoire`) sur un piédestal à 3 gradins, queue en flamme, bavoir
+  `laque_rouge`, un petit joyau Neon. Gardiens génériques, aucun personnage.
+- **cimetiere** (coin hanté NO) : 3-5 tablettes sotoba à sommet cranté (planches `bois_clair` minces, vierges), petites
+  tombes de pierre empilées, 2-3 feux follets Neon `n_onibi` (boule + flamme en coin) dont un porte la lumière `onibi`
+  (portée 20, luminosité 1,2), lys rouges (coins minces `laque_rouge`, `collide=False`).
+
+## 9. Intégrateur — `carte.py` et les poses de `plan.py`
+
+L'ébauche de la conception (`carte.py` minimal, état au 4/12) construit déjà toute la carte avec des blocs provisoires
+(`carte.poser`) : `$PY carte.py --stats` tourne. À vous de la finir, pendant et après les constructeurs :
+
+1. **Sol** (STYLE § 4.F, `rue-nuit2-a.png`) : pelouse en damier de cases de 32 (`pelouse` / `pelouse_claire`, studs ; plus de
+   lignes de grille) sans faces confondues (cases claires 0,02 plus hautes ou dalles découpées) ; trottoir intérieur en
+   dalles de pierre deux tons (`dalle` / `dalle_claire`, 6-8 de long en travers) ; bordures d'1 en `bordure_rouge` /
+   `pierre_sombre` 4 + 4 ; route `pave` à tirets `pierre_inlay` (1 × 6 tous les 16) et passages en bandes `pierre_inlay` ;
+   trottoir extérieur en 3 bandes de planches (`planche` / `planche_claire`) ; sol de la couronne sombre ; esplanade :
+   allée de dalles sur l'axe et cour de gravier (plan.ESPLANADE) ; mur de fond en pierre sombre à chaperon d'ardoise et
+   rive (plus de bande vitrée) ; barrière invisible inchangée ; fonds de baie (`enduit`) derrière le katana et l'ombrelle
+   seulement ; traces des parcelles discrètes (ou supprimées) ; repères inchangés.
+2. **Couronne** : `couronne()` pose déjà le piton puis l'édifice (`CEINTURE[...]["socle"]`, `y0`) ; gardez cette mécanique.
+3. **Ciel** (`ciel()`) : île, nuages, brumes, lanternes, guirlandes (bouts calculés dans l'âme des pièces : rayon « ame »
+   du résultat, sinon 0,35 × diamètre), couronne lointaine ; `shadow=False` sur tout le ciel. Pas de lune en pièces
+   (`meta()` sans « lune_ciel »).
+4. **Mobilier** : plan.MOBILIER (clé « prov » = bloc provisoire). Liste blanche de la règle caméra déjà élargie aux arbres,
+   bambous, bancs, lanternes, poteaux, grand torii, étang, kiosques, torii du centre ; ajustez-la, ne l'étendez pas aux
+   bâtiments.
+5. **Contrôles** (`verifications()`) : `fenetre_ile` et `visee_ile` (remplacent l'œuf) sont en place ; ajoutez le plafond
+   de lumières par appel (`plan.lumieres_appel`) et par module (`plan.BUDGET_LUMIERES_MODULE`) dans « hors_budget » ;
+   `faces_par_module` : rangez « Ciel/Onigashima » sous « onigashima ». `problemes` doit finir vide.
+6. **Budgets** : à la fin, ≈ 21 000 pièces, ≤ 1 500 Neon, ≤ 400 transparentes, ≤ 160 lumières (plan.BUDGETS et
+   BUDGET_FONCTION ; si un module dépasse, rééquilibrez avec lui, jamais en relevant le plafond de la carte).
+7. **Rendus** : vues plan.VUES (capture1 et capture2 ne bougent jamais ; « ciel » et « onigashima » visent l'île) ;
+   exports `.rbxm` / `-demo.rbxl` (place de démo de nuit, lune du moteur). Docs : README.md et OUTILS.md (chemins, nom
+   CarteOnigashima), la partie technique seulement.

@@ -1,4 +1,4 @@
-"""Assets de la carte « île du futur » : chaque module expose des fonctions `f(b, variant=0, **params)`.
+"""Assets de la carte Onigashima : chaque module expose des fonctions `f(b, variant=0, **params)`.
 
 Conventions communes (voir OUTILS.md) :
 - origine = centre de l'emprise au sol, y = 0 au niveau du sol ; 1 unité = 1 stud, Y vers le haut ;

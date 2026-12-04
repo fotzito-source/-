@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""Plan de la carte « île du futur » (CarteEgghead) : toutes les cotes, en un seul endroit.
+"""Plan de la carte Onigashima (CarteOnigashima) : toutes les cotes, en un seul endroit.
+
+Même géométrie que la carte « île du futur » (CarteEgghead) qu'elle remplace : elle copie le jeu de l'utilisateur
+(pelouse, trottoirs, route, tapis en U, pièces du centre, 8 parcelles VIDES, couronne de bâtiments), rhabillée en
+ville japonaise de nuit sous l'île d'Onigashima (bible de style : SP/style/STYLE.md ; intention : CONCEPTION.md ;
+fiches des constructeurs : SPECS.md). Le thème change l'aspect, jamais la géométrie du jeu.
 
 Ce module ne dépend que de la bibliothèque standard (pas de bpy, pas de numpy) : carte.py, les assets et les
 scripts de contrôle l'importent. Une correction du plan se fait ici et nulle part ailleurs.
 
 Repère (celui de Roblox et du kit) : origine = centre de la carte au niveau du sol (dessus de la pelouse, y = 0) ;
-+X = droite de la capture refEH1 (est), +Z = vers la caméra de refEH1 (sud), le nord est -Z ; 1 unité = 1 stud ;
-yaw en degrés autour de Y. L'avant d'un asset regarde -Z local ; posé avec `b.at(pos, yaw)`, son avant regarde
-(-sin yaw, 0, -cos yaw) et son axe X local devient (cos yaw, 0, -sin yaw).
++X = est, +Z = sud, le nord est -Z ; 1 unité = 1 stud ; yaw en degrés autour de Y. L'avant d'un asset regarde -Z
+local ; posé avec `b.at(pos, yaw)`, son avant regarde (-sin yaw, 0, -cos yaw) et son axe X local devient
+(cos yaw, 0, -sin yaw).
 
-Source des formes et des tailles : le plan final du juge (/tmp/claude-0/-home-user--/599f147d-b38d-564f-a2c6-ca8116a1da4e/scratchpad/eh/plan/LAYOUT.md
-et layout.json, 13/11), qui fusionne les reconstructions des analystes A, B et C (deux caméras calibrées ; moitié
-sud ±0,5 à 3 studs, rangées nord et têtes du tapis ±3 à 8, bord nord de la pelouse et esplanade ±8 à 25), arrondies
-au stud entier pour les dalles (studs alignés). Origine = centre de jeu : milieu du tapis et du bloc des 8
-parcelles (repère de A) ; la pelouse et la couronne ne sont PAS centrées dessus : elles vont 35 studs plus loin au
-nord qu'au sud, comme dans la référence. Le thème change l'aspect, jamais la géométrie.
+Source des formes et des tailles du sol, du tapis, du centre et des parcelles : le plan final du juge de la carte
+Egghead (LAYOUT.md et layout.json, 13/11), qui fusionne trois reconstructions des captures de l'utilisateur
+(deux caméras calibrées), arrondies au stud entier. Origine = centre de jeu : milieu du tapis et du bloc des 8
+parcelles ; la pelouse et la couronne vont 35 studs plus loin au nord qu'au sud, comme dans la référence.
 
     python plan.py          # imprime un résumé (bandes, tapis, couronne, comptes)
 """
@@ -186,48 +189,47 @@ PORTAILS: list[dict] = []
 # 3. Pièces du centre (dans le U) et apparition
 # =====================================================================================================
 # Chaque pièce : centre (x, z), emprise (x, z), hauteur, yaw (avant = côté où l'on joue), fonction de SPECS.md,
-# paramètres facultatifs (« params ») passés à la fonction. Cotes du juge (LAYOUT.md § 5).
+# paramètres facultatifs (« params ») passés à la fonction. Positions du juge (LAYOUT.md § 5), inchangées. Les clés
+# Vente, Machine, Monument, Vitrine et Quetes sont aussi les noms des repères du jeu (emprises comprises) : ne pas
+# les renommer ni changer leurs emprises.
 CENTRE = {
-    "Vente": {"x": -16.5, "z": 244.5, "emprise": (28, 24), "hauteur": 18, "yaw": 0,
+    "Vente": {"x": -16.5, "z": 244.5, "emprise": (28, 24), "hauteur": 16, "yaw": 0,
               "fonction": "centre.stand_vente", "variante": 0,
-              "note": "stand 28 × 24 (x -30,5 → -2,5 ; z 232,5 → 256,5) ; l'avant regarde le nord ; zone de vente en "
-                      "demi-disque pointillé devant le bord nord (ZONE_VENTE)"},
-    "Machine": {"x": 25.0, "z": 240.0, "emprise": (12, 10), "hauteur": 17, "yaw": 0,
-                "fonction": "centre.machine", "variante": 0},
-    "Monument": {"x": 0.0, "z": 126.0, "emprise": (34, 36), "hauteur": 24, "yaw": 180,
-                 "fonction": "centre.monument", "variante": 0, "params": {"echelle": 0.085},
-                 "note": "à la place du sanctuaire des quêtes (x -17 → 17, z 108 → 144) ; l'avant regarde le sud ; "
-                         "réplique à k 0,085 (livraison) : son sommet (≈ 20,5, 7,7° vu de l'apparition) passe nettement "
-                         "sous le nuage de l'œuf (9,6°) : plus de « totem » de deux œufs"},
+              "note": "yatai (charrette-échoppe à petit toit violet, noren unis, 3 lampions) dans 28 × 24 (x -30,5 → "
+                      "-2,5 ; z 232,5 → 256,5) ; l'avant regarde le nord ; demi-disque de vente (ZONE_VENTE) en dalles "
+                      "bordées de laque rouge, 4 poteaux à lampion"},
+    "Machine": {"x": 25.0, "z": 240.0, "emprise": (12, 10), "hauteur": 15, "yaw": 0,
+                "fonction": "centre.machine", "variante": 0,
+                "note": "tronc à offrandes (saisen-bako) sous une cloche de bronze et sa corde, petit portique couvert"},
+    "Monument": {"x": 0.0, "z": 126.0, "emprise": (34, 36), "hauteur": 19, "yaw": 180,
+                 "fonction": "centre.monument", "variante": 0, "params": {"hauteur": 19},
+                 "note": "masque d'oni de pierre (cornes, rouge crane, petits yeux Neon) sur un socle à gradins, "
+                         "≤ 20 de haut (VISEE_ILE[\"monument_max\"]) : premier plan de la vue d'apparition ; "
+                         "l'emprise 34 × 36 est celle du repère du jeu, l'asset peut être plus petit (≥ 20 × 20)"},
     "Vitrine": {"x": 0.0, "z": 35.5, "emprise": (38, 38), "hauteur": 2.5, "yaw": 180,
-                "fonction": "centre.vitrine", "variante": 0, "params": {"diametre": 38},
-                "note": "podium octogonal Ø 38 (juge) ; disque central de Ø 20 LIBRE (statue du jeu) ; z 35,5 (mesuré "
-                        "35 ± 5) : ses faces nord et sud (16,5 et 54,5) ne tombent pas sur une ligne de la grille"},
-    "Quetes": {"x": 14.0, "z": 151.0, "emprise": (12, 4), "hauteur": 13, "yaw": 180,
-               "fonction": "centre.panneau_quetes", "variante": 0, "params": {"y_cadre": 8.6},
-               "note": "panneau holographique sans texte, de côté (x 14) et abaissé : vu de l'apparition, il ne se "
-                       "lit plus comme un écran sur le ventre de l'œuf"},
-    "Apparition": {"x": 0.0, "z": 205.0, "emprise": (10, 10), "hauteur": 0.5, "yaw": 0,
-                   "fonction": "centre.apparition", "variante": 0, "params": {"rayon": 3.2, "potelets": False},
-                   "note": "point d'apparition neutre (juge : sur l'axe ; le joueur de refEH1 est en (-3 ; 207))"},
-    # deux kiosques à dôme contre le bord intérieur des voies, au nord du U (les « portails » de A), tournés vers l'axe ;
-    # centres au demi-stud (juge : (±29 ; -170) ±12) : les faces de leurs socles ne tombent pas sur la grille
-    "Kiosque_Ouest": {"x": -29.5, "z": -170.5, "emprise": (20, 20), "hauteur": 27, "yaw": 270,
-                      "fonction": "tours_formes.kiosque", "variante": 0,
-                      "params": {"type": "dome", "largeur": 20, "profondeur": 20, "hauteur": 26},
-                      "note": "kiosque à dôme (±12) ; avant vers +X"},
-    "Kiosque_Est": {"x": 29.5, "z": -170.5, "emprise": (20, 20), "hauteur": 27, "yaw": 90,
-                    "fonction": "tours_formes.kiosque", "variante": 3,
-                    "params": {"type": "dome", "largeur": 20, "profondeur": 20, "hauteur": 26},
-                    "note": "même modèle, autre schéma (dôme violet) ; avant vers -X"},
-    # portail violet lumineux (cadre de 10 × 3, 14 de haut, rôle inconnu : téléporteur ?) : anneau vertical ouvert,
-    # voile Neon violet translucide, lisible des deux côtés (finition : plus de boîte fermée)
-    "Portail": {"x": 0.0, "z": -105.0, "emprise": (12, 10), "hauteur": 16, "yaw": 180,
-                "fonction": "centre.portail_anneau", "variante": 0,
-                "note": "portail violet (±20)"},
+                "fonction": "centre.podium", "variante": 0, "params": {"diametre": 38},
+                "note": "podium octogonal de pierre Ø 38, poteaux de garde-corps laqués et 8 petites lanternes ; disque "
+                        "central de Ø 20 LIBRE (statue du jeu) ; z 35,5 : ses faces nord et sud (16,5 et 54,5) ne "
+                        "tombent pas sur un joint de dalles"},
+    "Quetes": {"x": 14.0, "z": 151.0, "emprise": (12, 4), "hauteur": 12, "yaw": 180,
+               "fonction": "centre.panneau_quetes", "variante": 0,
+               "note": "tableau d'ema : cadre de bois à petit toit, plaquettes de bois VIERGES (aucun texte)"},
+    "Apparition": {"x": 0.0, "z": 205.0, "emprise": (10, 10), "hauteur": 1.0, "yaw": 0,
+                   "fonction": "centre.apparition", "variante": 0, "params": {"rayon": 4.0},
+                   "note": "disque de pierre, anneau de laque rouge, 4 lanternes basses (rien au-dessus de 3)"},
+    # deux kiosques contre le bord intérieur des voies, au nord du U, tournés vers l'axe ; centres au demi-stud
+    "Kiosque_Ouest": {"x": -29.5, "z": -170.5, "emprise": (20, 20), "hauteur": 24, "yaw": 270,
+                      "fonction": "centre.kiosque", "variante": 0, "params": {"largeur": 20, "hauteur": 24},
+                      "note": "pavillon hexagonal à toit rouge retroussé (réf. 3) ; avant vers +X"},
+    "Kiosque_Est": {"x": 29.5, "z": -170.5, "emprise": (20, 20), "hauteur": 24, "yaw": 90,
+                    "fonction": "centre.kiosque", "variante": 1, "params": {"largeur": 20, "hauteur": 24},
+                    "note": "même modèle, toit violet ; avant vers -X"},
+    "Portail": {"x": 0.0, "z": -105.0, "emprise": (20, 5), "hauteur": 26, "yaw": 180,
+                "fonction": "centre.portail", "variante": 0, "params": {"hauteur": 26, "ecart": 14, "lumiere": True},
+                "note": "torii rouge (myōjin) H 26, écart des piliers 14, deux lampions au pied (2 lumières) ; l'avant "
+                        "regarde le sud (l'apparition)"},
 }
-# Zone de vente : demi-disque du juge, rayon 20 centré en (-15 ; 245), ouvert vers le nord (z 225 → 245) ; son arc
-# pointillé tombe sur celui de refEH1 ; centre.stand_vente ne trace que les arcs hors du socle (côtés et nord)
+# Zone de vente : demi-disque du juge, rayon 20 centré en (-15 ; 245), ouvert vers le nord (z 225 → 245)
 ZONE_VENTE = {"x": -15.0, "z": 245.0, "rayon": 20.0}
 VITRINE_RAYON_LIBRE = 10.0                              # centre du podium : rien au-dessus du dessus du podium
 SPAWN = {"x": 0.0, "z": 205.0, "yaw": 0}                # point d'apparition neutre ; regard vers le nord (-Z)
@@ -281,7 +283,7 @@ COULOIRS_MARCHE = [
 # Zones où le décor est permis sur la pelouse (hors couloirs, parcelles, bandes d'entrée)
 DECOR_PELOUSE = {
     "marge_exterieure": "bande |x| 191 → 205 (14 de large) le long des parcelles",
-    "ecarts": "écarts de 42 entre rangées, |x| 81 → 191, sans barrer le passage (un palmier en bac vers |x| 170)",
+    "ecarts": "écarts de 42 entre rangées, |x| 81 → 191, sans barrer le passage (un arbre isolé vers |x| 170)",
     "u_interieur": "dans le U (|x| < 40,5) autour des pièces du centre, sans gêner leurs abords",
     "marges_nord_sud": "pelouse au nord des rangées 4 (jusqu'à -336) et au sud des rangées 1, hors tapis",
 }
@@ -292,7 +294,7 @@ APPARITIONS_PARCELLES = [
 HAUTEUR_LIBRE = 40.0     # rien de large (aire > 64 studs²) suspendu entre 5 et 40 au-dessus d'une zone praticable
 
 # =====================================================================================================
-# 5. La couronne de bâtiments (CEINTURE)
+# 5. La couronne : front de rue (rang 1), pièces hautes (rang 2), coins, repères de milieu de côté
 # =====================================================================================================
 # Coordonnées de côté : s le long de la ligne des façades, d la profondeur vers l'extérieur (d = 0 sur la ligne).
 #   est        : s = z de -402 (nord) à +367 (sud) ; (x, z) = (271 + d, s)  ; yaw 90  (l'avant regarde -X)
@@ -340,269 +342,289 @@ def cote_vers_monde(cote: str, s: float, d: float) -> tuple[float, float, float]
     raise ValueError(cote)
 
 
+# Sanctuaire de l'esplanade (edifices.sanctuaire) : rang 1 du fond, 100 × 60 (z -490 → -550), centré sur l'axe
+SANCTUAIRE_PROFONDEUR = 60.0
+
 # --- Rang 1 : front de rue continu, en intervalles jointifs de s (largeur, fonction, variante, params) ---------
-# « baie » = élément rond posé entre deux tours du rang 2 (profondeur jusqu'à 34) ; « devant » = élément peu
-# profond (≤ 17) posé devant une tour ; None = intervalle réservé à un repère de milieu de côté (il occupe la rue).
-RF, RR = "tours_formes", "tours_rondes"
-C = RF + ".connecteur"
+# Bible § 4.D : bas (16-40), continu, chaud ; mur de façade à d 2,5-3 derrière la ligne ; auvents, lanternes et noren
+# entre d 0,2 et le mur ; RIEN ne franchit la ligne des façades (d < 0). « devant » = élément peu profond (≤ 17) posé
+# devant une pièce du rang 2 ; « baie » = élément posé entre deux pièces du rang 2 (profondeur ≤ 30) ; None =
+# intervalle réservé à un repère de milieu de côté. Chaque élément remplit exactement largeur × profondeur (forme
+# « rect », avant sur la ligne des façades) : la fonction reçoit largeur, profondeur, hauteur et ses params.
+# Rythme : schémas de façade S1-S4 (palette.SCHEMAS["facade"], paramètre `schema` 0-3) alternés, hauteurs 16 / 24 /
+# 32, toits enneigés (neige=True) sur un toit sur 4 environ à l'ouest et au nord.
+MA, KU, AU, CO, PS = ("maisons.machiya", "maisons.kura", "maisons.auberge", "maisons.connecteur",
+                      "maisons.passage_sanctuaire")
+PG, YG = "edifices.pagode", "edifices.yagura"
 
 
-def _cx(v, h, coul, acc):
-    """Connecteur bas (largeur posée par la séquence) : variante, hauteur, couleur dominante, accent."""
-    return (C, v, {"hauteur": h, "profondeur": 12, "couleur": coul, "accent": acc})
+def _ma(largeur, v, h, sch, neige=False, prof=14):
+    """machiya (D1) : variante 0 boutique (noren + treillis), 1 maison à treillis (koshi), 2 double boutique."""
+    return (largeur, MA, v, {"hauteur": h, "profondeur": prof, "schema": sch, "neige": neige})
+
+
+def _ku(largeur, v, h=18, neige=False, prof=14):
+    """kura (D2) : variante 0 blanc, 1 noir ; volontairement sombre, sans lumière."""
+    return (largeur, KU, v, {"hauteur": h, "profondeur": prof, "neige": neige})
+
+
+def _au(largeur, v, h, sch=0, neige=False, prof=28):
+    """maison de thé / auberge (D3) : variante 0 maison de thé (2 niveaux), 1 auberge (3 niveaux, balcon)."""
+    return (largeur, AU, v, {"hauteur": h, "profondeur": prof, "schema": sch, "neige": neige})
+
+
+def _co(largeur, v, h=16, neige=False, prof=12):
+    """connecteur (D6) : 0 mur dobei blanc, 1 mur ocre, 2 palissade de bambou et petit pin, 3 entrée de ruelle."""
+    return (largeur, CO, v, {"hauteur": h, "profondeur": prof, "neige": neige})
+
+
+def _ps(largeur, v, prof=16):
+    """passage de sanctuaire (D5) : torii (écart 6-8), 2 petites lanternes de pierre, clôture basse ; v1 : + hokora."""
+    return (largeur, PS, v, {"profondeur": prof})
+
+
+def _tb(largeur, fonction, v, h, prof=28, neige=False):
+    """tour de baie (D4, edifices.py) : pagode variante 2 (3 toits) ou yagura variante 1 (petite), sur un socle de
+    pierre qui ferme toute la largeur de l'intervalle côté rue (le front de rue reste continu)."""
+    return (largeur, fonction, v, {"hauteur": h, "profondeur": prof, "neige": neige})
 
 
 RANG1 = {
-    "est": [   # côté soleil : orange, jaune d'or, rouge, citron ; accents bleu roi, turquoise
-        (8,) + _cx(1, 16, "orange", "bleu_roi"),                                                # bout nord
-        (27, RF + ".kiosque", 3, {"type": "hublots", "hauteur": 16, "profondeur": 14}),         # devant -376
-        (24, RR + ".tour_fusee", 0, {"hauteur": 84, "diametre": 20, "type": "blanche"}),          # baie -355
-        (8,) + _cx(0, 16, "jaune_or", "bleu_roi"),
-        (30, RF + ".boutique_arche", 2, {"hauteur": 28, "profondeur": 16}),                      # devant -320
-        (8,) + _cx(1, 14, "orange", "turquoise"),
-        (34, RR + ".tour_hublots", 0, {"hauteur": 78, "diametre": 30}),                          # baie -280
-        (8,) + _cx(2, 16, "jaune_citron", "rouge"),
-        (30, RF + ".kiosque", 1, {"type": "arcade", "hauteur": 22, "profondeur": 14}),           # devant -240
-        (8,) + _cx(3, 18, "orange", "bleu_roi"),
-        (34, RR + ".tour_hublots", 2, {"hauteur": 90, "diametre": 30}),                          # baie -200
-        (8,) + _cx(0, 16, "rouge", "jaune_citron"),
-        (30, RF + ".boutique_arche", 1, {"hauteur": 26, "profondeur": 16}),                      # devant -160
-        (8,) + _cx(1, 14, "jaune_or", "turquoise"),
-        (34, RR + ".tour_fusee", 2, {"hauteur": 92, "diametre": 22, "type": "capsule"}),        # baie -120
-        (8,) + _cx(2, 16, "orange", "bleu_roi"),
-        (30, RF + ".kiosque", 0, {"type": "hublots", "hauteur": 16, "profondeur": 14}),         # devant -80
-        (8,) + _cx(3, 18, "jaune_or", "rouge"),
-        (27, RR + ".tour_fusee", 3, {"hauteur": 80, "diametre": 20, "type": "blanche"}),         # baie -43,5
-        (8, C, 1, {"hauteur": 16, "profondeur": 14, "couleur": "jaune_or", "accent": "violet"}),  # aile du repère
-        (44, None, 0, {}),                                                                      # repère E (manette)
-        (8, C, 1, {"hauteur": 16, "profondeur": 14, "couleur": "jaune_or", "accent": "violet"}),  # aile du repère
-        (27, RR + ".tour_fusee", 1, {"hauteur": 76, "diametre": 20, "type": "capsule"}),        # baie 43,5
-        (8,) + _cx(0, 16, "orange", "turquoise"),
-        (30, RF + ".boutique_arche", 0, {"hauteur": 28, "profondeur": 16}),                      # devant 80
-        (8,) + _cx(1, 14, "jaune_citron", "bleu_roi"),
-        (34, RR + ".tour_hublots", 1, {"hauteur": 86, "diametre": 30}),                          # baie 120
-        (8,) + _cx(2, 16, "rouge", "jaune_citron"),
-        (30, RF + ".kiosque", 2, {"type": "arcade", "hauteur": 22, "profondeur": 14}),           # devant 160
-        (8,) + _cx(3, 18, "jaune_or", "turquoise"),
-        (34, RR + ".tour_hublots", 3, {"hauteur": 80, "diametre": 30}),                          # baie 200
-        (8,) + _cx(0, 16, "orange", "bleu_roi"),
-        (30, RF + ".boutique_arche", 2, {"hauteur": 26, "profondeur": 16}),                      # devant 240
-        (8,) + _cx(1, 14, "jaune_or", "rouge"),
-        (34, RR + ".tour_hublots", 2, {"hauteur": 74, "diametre": 30}),                          # baie 280
-        (8,) + _cx(2, 16, "orange", "turquoise"),
-        (30, RF + ".kiosque", 1, {"type": "hublots", "hauteur": 16, "profondeur": 14}),         # devant 320
-        (8,) + _cx(3, 18, "jaune_citron", "bleu_roi"),
-        (24, RR + ".tour_fusee", 3, {"hauteur": 70, "diametre": 20, "type": "blanche"}),         # bout sud
+    "est": [   # ville marchande et portuaire : S1 / S3 / S2, auberges, lanternes, guirlandes au-dessus
+        _co(8, 0),                                          # bout nord
+        _ma(27, 0, 24, 0),                                  # devant -376 (tour de guet)
+        _ku(24, 1, 20, prof=20),                            # baie -355
+        _co(8, 1, 14),
+        _ma(30, 1, 16, 2),                                  # devant -320 (pagode sur piton)
+        _co(8, 2, 14),
+        _au(34, 0, 30, 0),                                  # baie -280
+        _co(8, 0),
+        _ma(30, 2, 24, 1),                                  # devant -240 (donjon)
+        _co(8, 3),
+        _tb(34, PG, 2, 85),                                 # baie -200
+        _co(8, 1, 14),
+        _ma(16, 0, 16, 2), _ku(14, 0, 18),                  # devant -160 (tour de guet)
+        _co(8, 0),
+        _au(34, 1, 32, 2),                                  # baie -120
+        _co(8, 2, 14),
+        _ma(30, 1, 24, 0),                                  # devant -80 (pagode à 7 toits)
+        _co(8, 0),
+        _tb(27, YG, 1, 75),                                 # baie -43,5
+        _co(8, 1),                                          # aile du repère
+        (44, None, 0, {}),                                  # repère E : le katana planté (rang 2)
+        _co(8, 1),                                          # aile du repère
+        _ps(27, 0, prof=20),                                # baie 43,5
+        _co(8, 0),
+        _ma(30, 0, 16, 1),                                  # devant 80 (donjon)
+        _co(8, 3),
+        _tb(34, PG, 2, 90),                                 # baie 120
+        _co(8, 1, 14),
+        _ku(14, 1, 18), _ma(16, 2, 24, 2),                  # devant 160 (tour de guet)
+        _co(8, 0),
+        _au(34, 0, 28, 1),                                  # baie 200
+        _co(8, 2, 14),
+        _ma(30, 1, 24, 0),                                  # devant 240 (pagode)
+        _co(8, 0),
+        _au(34, 1, 32, 2),                                  # baie 280
+        _co(8, 1, 14),
+        _ma(30, 0, 16, 3),                                  # devant 320 (donjon)
+        _co(8, 3),
+        _ku(24, 0, 20, prof=20),                            # bout sud
     ],
-    "ouest": [   # côté lagon : turquoise, bleu roi, blanc labo, vert lime ; accents orange, jaune
-        (8,) + _cx(1, 16, "turquoise", "jaune_or"),                                             # bout nord
-        (27, RF + ".kiosque", 1, {"type": "arcade", "hauteur": 22, "profondeur": 14}),          # devant -376
-        (24, RR + ".tour_fusee", 1, {"hauteur": 80, "diametre": 20, "type": "capsule"}),        # baie -355
-        (8,) + _cx(0, 16, "turquoise", "orange"),
-        (30, RF + ".kiosque", 3, {"type": "arcade", "hauteur": 22, "profondeur": 14}),           # devant -320
-        (8,) + _cx(1, 14, "bleu_roi", "jaune_citron"),
-        (34, RR + ".tour_hublots", 3, {"hauteur": 86, "diametre": 30}),                          # baie -280
-        (8,) + _cx(2, 16, "blanc_labo", "turquoise"),
-        (30, RF + ".boutique_arche", 1, {"hauteur": 28, "profondeur": 16}),                      # devant -240
-        (8,) + _cx(3, 18, "turquoise", "orange"),
-        (34, RR + ".tour_fusee", 3, {"hauteur": 94, "diametre": 22, "type": "capsule"}),        # baie -200
-        (8,) + _cx(0, 16, "bleu_roi", "jaune_or"),
-        (30, RF + ".kiosque", 2, {"type": "hublots", "hauteur": 16, "profondeur": 14}),         # devant -160
-        (8,) + _cx(1, 14, "vert_lime", "bleu_roi"),
-        (34, RR + ".tour_hublots", 0, {"hauteur": 78, "diametre": 30}),                          # baie -120
-        (8,) + _cx(2, 16, "turquoise", "orange"),
-        (30, RF + ".boutique_arche", 3, {"hauteur": 26, "profondeur": 16}),                      # devant -80
-        (8,) + _cx(3, 18, "bleu_roi", "jaune_citron"),
-        (27, RR + ".tour_fusee", 2, {"hauteur": 82, "diametre": 20, "type": "blanche"}),         # baie -43,5
-        (8, C, 1, {"hauteur": 16, "profondeur": 14, "couleur": "bleu_roi", "accent": "orange"}),  # aile du repère
-        (44, None, 0, {}),                                                                      # repère O (tête-boule)
-        (8, C, 1, {"hauteur": 16, "profondeur": 14, "couleur": "bleu_roi", "accent": "orange"}),  # aile du repère
-        (27, RR + ".tour_fusee", 1, {"hauteur": 76, "diametre": 20, "type": "capsule"}),        # baie 43,5
-        (8,) + _cx(0, 16, "turquoise", "jaune_or"),
-        (30, RF + ".kiosque", 0, {"type": "arcade", "hauteur": 22, "profondeur": 14}),           # devant 80
-        (8,) + _cx(1, 14, "blanc_labo", "bleu_roi"),
-        (34, RR + ".tour_hublots", 3, {"hauteur": 90, "diametre": 30}),                          # baie 120
-        (8,) + _cx(2, 16, "bleu_roi", "orange"),
-        (30, RF + ".boutique_arche", 1, {"hauteur": 28, "profondeur": 16}),                      # devant 160
-        (8,) + _cx(3, 18, "turquoise", "jaune_citron"),
-        (34, RR + ".tour_fusee", 0, {"hauteur": 88, "diametre": 22, "type": "blanche"}),         # baie 200
-        (8,) + _cx(0, 16, "vert_lime", "bleu_roi"),
-        (30, RF + ".kiosque", 3, {"type": "hublots", "hauteur": 16, "profondeur": 14}),         # devant 240
-        (8,) + _cx(1, 14, "turquoise", "orange"),
-        (34, RR + ".tour_hublots", 1, {"hauteur": 80, "diametre": 30}),                          # baie 280
-        (8,) + _cx(2, 16, "bleu_roi", "jaune_or"),
-        (30, RF + ".boutique_arche", 2, {"hauteur": 26, "profondeur": 16}),                      # devant 320
-        (8,) + _cx(3, 18, "blanc_labo", "turquoise"),
-        (24, RR + ".tour_fusee", 0, {"hauteur": 72, "diametre": 20, "type": "blanche"}),         # bout sud
+    "ouest": [   # montagne et temples : S2 / S1, toits enneigés, passages de sanctuaire, tours de baie
+        _co(8, 2, 14, neige=True),                          # bout nord
+        _ma(27, 1, 16, 1, neige=True),                      # devant -376 (amas rocheux)
+        _tb(24, PG, 2, 80, prof=22, neige=True),            # baie -355
+        _co(8, 0),
+        _ma(30, 0, 24, 0),                                  # devant -320 (temple sur pilotis)
+        _co(8, 1, 14),
+        _au(34, 1, 30, 1, neige=True),                      # baie -280
+        _co(8, 3),
+        _ku(14, 1, 18), _ma(16, 2, 16, 2),                  # devant -240 (pagode)
+        _co(8, 0),
+        _ps(34, 1, prof=22),                                # baie -200
+        _co(8, 2, 14),
+        _ma(30, 1, 24, 3, neige=True),                      # devant -160 (amas rocheux)
+        _co(8, 0),
+        _tb(34, PG, 2, 92, neige=True),                     # baie -120
+        _co(8, 1, 14),
+        _ma(30, 0, 16, 1),                                  # devant -80 (temple sur pilotis)
+        _co(8, 3),
+        _au(27, 0, 28, 0),                                  # baie -43,5
+        _co(8, 1),                                          # aile du repère
+        (44, None, 0, {}),                                  # repère O : l'ombrelle rouge (rang 2)
+        _co(8, 1),                                          # aile du repère
+        _tb(27, YG, 1, 78),                                 # baie 43,5
+        _co(8, 0),
+        _ma(30, 2, 24, 2),                                  # devant 80 (pagode)
+        _co(8, 2, 14),
+        _au(34, 1, 32, 1, neige=True),                      # baie 120
+        _co(8, 0),
+        _ma(30, 0, 16, 0),                                  # devant 160 (amas rocheux)
+        _co(8, 3),
+        _tb(34, PG, 2, 88),                                 # baie 200
+        _co(8, 1, 14),
+        _ma(16, 1, 24, 3), _ku(14, 0, 18),                  # devant 240 (temple sur pilotis)
+        _co(8, 0),
+        _ps(34, 0, prof=22),                                # baie 280
+        _co(8, 2, 14),
+        _ma(30, 0, 24, 1, neige=True),                      # devant 320 (pagode)
+        _co(8, 0),
+        _ku(24, 1, 20, neige=True, prof=20),                # bout sud
     ],
-    "nord": [   # côté du labo (sous l'œuf) : violet, lavande, rose, magenta ; accents turquoise, citron
-        (16,) + _cx(0, 16, "lavande", "turquoise"),                                             # bout ouest
-        (30, RF + ".kiosque", 3, {"type": "arcade", "hauteur": 22, "profondeur": 14}),           # devant -240
-        (20, RR + ".tour_hublots", 3, {"hauteur": 70, "diametre": 18}),                          # baie -215
-        (8,) + _cx(1, 14, "violet", "jaune_citron"),
-        (30, RF + ".boutique_arche", 0, {"hauteur": 28, "profondeur": 16}),                      # devant -182
-        (10,) + _cx(2, 16, "rose_bonbon", "turquoise"),                                         # angle du renfoncement
-        (314, None, 0, {}),                                                                     # renfoncement (esplanade)
-        (10,) + _cx(2, 16, "rose_bonbon", "turquoise"),                                         # angle du renfoncement
-        (30, RF + ".boutique_arche", 3, {"hauteur": 26, "profondeur": 16}),                      # devant 182
-        (8,) + _cx(1, 14, "violet", "turquoise"),
-        (20, RR + ".tour_fusee", 2, {"hauteur": 76, "diametre": 18, "type": "blanche"}),         # baie 215
-        (30, RF + ".kiosque", 2, {"type": "arcade", "hauteur": 22, "profondeur": 14}),           # devant 240
-        (16,) + _cx(0, 16, "lavande", "turquoise"),                                             # bout est
+    "nord": [   # rempart de pitons : S2 / S4, neige
+        _co(16, 2, 14, neige=True),                         # bout ouest
+        _ma(30, 1, 16, 1, neige=True),                      # devant -240 (amas rocheux)
+        _ku(20, 1, 18, neige=True, prof=16),                # baie -215
+        _co(8, 0),
+        _ma(30, 0, 24, 3),                                  # devant -182 (pagode)
+        _co(10, 1, 14),                                     # angle du renfoncement
+        (314, None, 0, {}),                                 # renfoncement (esplanade)
+        _co(10, 1, 14),                                     # angle du renfoncement
+        _ma(30, 2, 24, 1, neige=True),                      # devant 182 (amas rocheux)
+        _co(8, 3),
+        _ku(20, 0, 18, prof=16),                            # baie 215
+        _ma(30, 1, 16, 0),                                  # devant 240 (pagode)
+        _co(16, 2, 14, neige=True),                         # bout est
     ],
-    # fond de l'esplanade (z = -490, avant vers le sud) : au centre, le front du laboratoire (≈ 118 de haut, grand
-    # écran abstrait tourné vers le sud : la version île du bâtiment à écran géant de la référence) ; rien au-dessus
-    # de FENETRE_OEUF["hauteur_max"] dans |x| < 70 (la visée de l'apparition vers le dessous du nuage passe au-dessus)
+    # fond de l'esplanade (z = -490, avant vers le sud) : au centre le sanctuaire (repère de l'esplanade, edifices.py,
+    # ≤ 100 de haut : VISEE_ILE) ; de part et d'autre un passage de sanctuaire et un front bas devant les deux tours
+    # de la fenêtre ; rien au-dessus de VISEE_ILE["fenetre"]["hauteur_max"] dans |x| < 70
     "fond": [
-        (25,) + _cx(1, 14, "violet", "jaune_citron"),
-        (30, RF + ".kiosque", 0, {"type": "hublots", "hauteur": 16, "profondeur": 14}),         # devant -100
-        (8,) + _cx(3, 18, "lavande", "turquoise"),
-        (30, RF + ".kiosque", 3, {"type": "dome", "hauteur": 22, "profondeur": 28}),             # fenêtre -62
-        (8,) + _cx(2, 14, "lavande", "jaune_citron"),
-        (78, "esplanade.front_labo", 0, {"hauteur": 118, "profondeur": 44}),                      # front du labo
-        (8,) + _cx(2, 14, "lavande", "jaune_citron"),
-        (30, RF + ".kiosque", 1, {"type": "boutons", "hauteur": 18, "profondeur": 28}),          # fenêtre 62
-        (8,) + _cx(3, 18, "lavande", "turquoise"),
-        (30, RF + ".boutique_arche", 3, {"hauteur": 26, "profondeur": 16}),                      # devant 100
-        (25,) + _cx(1, 14, "magenta", "jaune_citron"),
+        _ku(24, 0, 18, neige=True),
+        _ma(30, 1, 16, 2),                                  # devant -102 (tour de la fenêtre ouest)
+        _co(8, 0, 14),
+        _ps(28, 1),
+        (100, "edifices.sanctuaire", 0, {"hauteur": 70, "profondeur": SANCTUAIRE_PROFONDEUR}),   # haiden
+        _ps(28, 1),
+        _co(8, 0, 14),
+        _ma(30, 0, 16, 0),                                  # devant 102 (tour de la fenêtre est)
+        _ku(24, 1, 18, neige=True),
     ],
     # flancs de l'esplanade (88 de long, de z -490 à -402 ; profondeur ≤ 17 : x de ±140 à ±157)
     "flanc_ouest": [
-        (8,) + _cx(0, 16, "magenta", "jaune_citron"),
-        (30, RF + ".boutique_arche", 1, {"hauteur": 26, "profondeur": 16}),
-        (8,) + _cx(2, 16, "lavande", "turquoise"),
-        (26, RF + ".kiosque", 0, {"type": "arcade", "hauteur": 22, "profondeur": 14}),
-        (16,) + _cx(1, 16, "violet", "turquoise"),                                              # angle sur la rue
+        _co(8, 1),
+        _ma(30, 0, 16, 1, neige=True),
+        _co(8, 2, 14),
+        _ma(26, 2, 24, 2),
+        _co(16, 0),                                         # angle sur la rue
     ],
     "flanc_est": [
-        (8,) + _cx(0, 16, "magenta", "turquoise"),
-        (30, RF + ".kiosque", 2, {"type": "hublots", "hauteur": 16, "profondeur": 14}),
-        (8,) + _cx(2, 16, "lavande", "jaune_citron"),
-        (26, RF + ".boutique_arche", 2, {"hauteur": 28, "profondeur": 16}),
-        (16,) + _cx(1, 16, "violet", "jaune_citron"),                                           # angle sur la rue
+        _co(8, 1),
+        _ma(30, 1, 24, 2),
+        _co(8, 3),
+        _ma(26, 0, 16, 0),
+        _co(16, 0),                                         # angle sur la rue
     ],
-    "sud": [   # côté bonbon : rose, magenta, rouge et blanc, crème ; accents turquoise, vert lime
-        (16,) + _cx(0, 16, "rose_bonbon", "turquoise"),                                         # bout ouest
-        (30, RF + ".boutique_arche", 3, {"hauteur": 26, "profondeur": 16}),                      # devant -240
-        (8,) + _cx(1, 14, "creme", "rouge"),
-        (34, RR + ".tour_hublots", 1, {"hauteur": 84, "diametre": 30}),                          # baie -200
-        (8,) + _cx(2, 16, "magenta", "vert_lime"),
-        (30, RF + ".kiosque", 0, {"type": "arcade", "hauteur": 22, "profondeur": 14}),           # devant -160
-        (8,) + _cx(3, 18, "rose_bonbon", "turquoise"),
-        (34, RR + ".tour_fusee", 2, {"hauteur": 90, "diametre": 22, "type": "capsule"}),        # baie -120
-        (8,) + _cx(0, 16, "creme", "magenta"),
-        (30, RF + ".boutique_arche", 0, {"hauteur": 28, "profondeur": 16}),                      # devant -80
-        (8,) + _cx(1, 14, "rose_bonbon", "vert_lime"),
-        (27, RR + ".tour_hublots", 3, {"hauteur": 76, "diametre": 24}),                          # baie -43,5
-        (8, C, 1, {"hauteur": 16, "profondeur": 14, "couleur": "rose_bonbon", "accent": "turquoise"}),  # aile
-        (44, None, 0, {}),                                                                      # repère S (damier)
-        (8, C, 1, {"hauteur": 16, "profondeur": 14, "couleur": "rose_bonbon", "accent": "turquoise"}),  # aile
-        (27, RR + ".tour_fusee", 0, {"hauteur": 80, "diametre": 20, "type": "blanche"}),         # baie 43,5
-        (8,) + _cx(2, 16, "magenta", "turquoise"),
-        (30, RF + ".kiosque", 2, {"type": "hublots", "hauteur": 16, "profondeur": 14}),         # devant 80
-        (8,) + _cx(3, 18, "creme", "rouge"),
-        (34, RR + ".tour_hublots", 2, {"hauteur": 66, "diametre": 30}),                          # baie 120 (tube SE)
-        (8,) + _cx(0, 16, "rose_bonbon", "vert_lime"),
-        (30, RF + ".boutique_arche", 3, {"hauteur": 26, "profondeur": 16}),                      # devant 160
-        (8,) + _cx(1, 14, "magenta", "turquoise"),
-        (34, RR + ".tour_fusee", 1, {"hauteur": 62, "diametre": 22, "type": "capsule"}),        # baie 200 (tube SE au-dessus, y ≥ 71)
-        (8,) + _cx(2, 16, "creme", "rouge"),
-        (30, RF + ".kiosque", 0, {"type": "arcade", "hauteur": 22, "profondeur": 14}),           # devant 240
-        (16,) + _cx(3, 16, "rose_bonbon", "turquoise"),                                         # bout est
+    "sud": [   # ville-château, la plus chaude : S1 / S3, auberges, lanternes
+        _co(16, 0),                                         # bout ouest
+        _ma(30, 0, 24, 0),                                  # devant -240 (donjon)
+        _co(8, 3),
+        _au(34, 1, 32, 0),                                  # baie -200
+        _co(8, 1, 14),
+        _ma(30, 2, 16, 2),                                  # devant -160 (tour de guet)
+        _co(8, 0),
+        _tb(34, PG, 2, 90),                                 # baie -120
+        _co(8, 2, 14),
+        _ma(16, 1, 24, 1), _ku(14, 0, 18),                  # devant -80 (pagode)
+        _co(8, 3),
+        _au(27, 0, 28, 2),                                  # baie -43,5
+        _co(8, 1),                                          # aile du repère
+        (44, None, 0, {}),                                  # repère S : la grande porte (rōmon, rang 2)
+        _co(8, 1),                                          # aile du repère
+        _au(27, 0, 28, 0),                                  # baie 43,5
+        _co(8, 0),
+        _ma(30, 0, 16, 3),                                  # devant 80 (donjon)
+        _co(8, 2, 14),
+        _tb(34, YG, 1, 80),                                 # baie 120
+        _co(8, 3),
+        _ma(30, 1, 24, 0),                                  # devant 160 (tour de guet)
+        _co(8, 1, 14),
+        _au(34, 1, 30, 2),                                  # baie 200
+        _co(8, 0),
+        _ma(30, 2, 24, 1),                                  # devant 240 (pagode)
+        _co(16, 3),                                         # bout est
     ],
 }
 
-# --- Rang 2 : tours (s, d, fonction, variante, hauteur, diametre, extra) ; d = 50 sauf repères de milieu de côté
+# --- Rang 2 : pièces hautes (115-250) à d = 50, repères de milieu de côté à d 22-27 ---------------------------------
+# Chaque pièce : fonction, variante, hauteur TOTALE, diamètre au sol. « socle » = (variante, hauteur[, plateau]) d'un
+# piton (falaises.piton) posé d'abord, dont le plateau plat est exactement à sa hauteur ; l'édifice est posé dessus
+# (y = NIVEAU_COURONNE + hauteur du socle), avec hauteur = totale - socle et diametre = plateau + 8 (les avant-toits
+# débordent du plateau). Plateau par défaut : round(0,6 × diamètre). Bible § 4.C : sommet couronné, au moins 4
+# fenêtres chaudes côté pelouse, liseré clair en haut, voisins à 10 % d'écart de hauteur au moins, lumière au pied
+# côté pelouse (portée par le piton quand il y en a un).
+AM, DJ, TP = "falaises.amas_rochers", "edifices.donjon", "edifices.temple_pilotis"
+ROMON_PROFONDEUR = 40.0       # grande porte du sud : rectangle 44 × 40 (d 2 → 42), avant sur la ligne des façades
+
+
+def _r2(s, fonction, variante, h, diam, d=D_RANG2, socle=None, **params):
+    return {"s": s, "d": d, "fonction": fonction, "variante": variante, "hauteur": h, "diametre": diam,
+            "socle": socle, "params": params}
+
+
 RANG2 = {
-    "est": [
-        (-376, 50, RR + ".tour_bulbe", 2, 120, 46, {}),             # ajoutée : le côté s'allonge de 35 au nord
-        (-320, 50, RR + ".tour_galettes", 0, 200, 54, {}),
-        (-240, 50, RF + ".tour_bourrelets", 3, 150, 44, {}),
-        (-160, 50, RF + ".cone_etoile", 0, 130, 40, {}),
-        (-80, 50, RF + ".tour_bureaux", 3, 150, 34, {}),
-        (0, 26, RF + ".tour_manette", 1, 195, 48, {"largeur_manette": 72, "repere": "milieu_est"}),
-        (80, 50, RR + ".tour_soucoupe", 1, 160, 56, {}),
-        (160, 50, RR + ".tour_tete_boule", 2, 150, 42, {}),
-        (240, 50, RF + ".tour_damier", 0, 170, 44, {}),
-        (320, 50, RR + ".tour_galettes", 3, 190, 54, {}),
+    "est": [   # pagodes sur pitons, donjons, tours de guet ; repère : le katana planté
+        _r2(-376, YG, 0, 125, 40),
+        _r2(-320, PG, 0, 200, 54, socle=(0, 95)),
+        _r2(-240, DJ, 0, 160, 48),
+        _r2(-160, YG, 0, 120, 40, schema=1),
+        _r2(-80, PG, 1, 185, 50, socle=(0, 85)),
+        _r2(0, "falaises.repere_katana", 0, 210, 48, d=26, repere="milieu_est"),
+        _r2(80, DJ, 1, 165, 54),
+        _r2(160, YG, 0, 130, 40),
+        _r2(240, PG, 0, 195, 50, socle=(0, 90)),
+        _r2(320, DJ, 2, 150, 52),
     ],
-    "ouest": [
-        (-376, 50, RF + ".tour_anneau", 2, 120, 40, {}),            # ajoutée : le côté s'allonge de 35 au nord
-        (-320, 50, RR + ".tour_soucoupe", 0, 170, 56, {}),
-        (-240, 50, RR + ".tour_bulbe", 3, 115, 46, {}),
-        (-160, 50, RR + ".tour_galettes", 1, 210, 54, {}),
-        (-80, 50, RF + ".tour_anneau", 1, 125, 40, {}),
-        (0, 27, RR + ".tour_tete_boule", 0, 215, 50, {"repere": "milieu_ouest"}),
-        (80, 50, RF + ".tour_bureaux", 0, 185, 34, {}),
-        (160, 50, RR + ".tour_champignon", 2, 170, 56, {}),
-        (240, 50, RF + ".tour_bourrelets", 1, 150, 42, {}),
-        (320, 50, RF + ".cone_etoile", 3, 135, 40, {}),
+    "ouest": [   # amas rocheux à cascades, temples sur pilotis, pagodes ; repère : l'ombrelle rouge
+        _r2(-376, AM, 1, 130, 46),
+        _r2(-320, TP, 0, 175, 56, socle=(1, 105, 44)),
+        _r2(-240, PG, 0, 205, 50, socle=(1, 100), neige=True),
+        _r2(-160, AM, 0, 140, 54),
+        _r2(-80, TP, 1, 160, 50, socle=(0, 95, 40)),
+        _r2(0, "falaises.repere_parasol", 0, 205, 50, d=27, repere="milieu_ouest"),
+        _r2(80, PG, 1, 180, 46, socle=(1, 85), neige=True),
+        _r2(160, AM, 1, 145, 54),
+        _r2(240, TP, 0, 170, 52, socle=(0, 100, 42)),
+        _r2(320, PG, 0, 210, 50, socle=(0, 100)),
     ],
-    "nord": [
-        (-240, 50, RR + ".tour_bulbe", 0, 130, 46, {}),
-        (-184, 50, RR + ".tour_champignon", 3, 165, 54, {}),        # son chapeau (R 27) reste hors du flanc ouest
-        # damier ramené à 130 : le tube du coin NE (y 150) passe au-dessus de sa tête
-        (182, 50, RF + ".tour_damier", 2, 130, 44, {}),
-        (240, 50, RR + ".tour_soucoupe", 3, 150, 48, {}),
+    "nord": [   # rempart de pitons
+        _r2(-240, AM, 1, 165, 46),
+        _r2(-184, PG, 1, 205, 54, socle=(1, 95), neige=True),   # rayon 27 : reste hors du flanc ouest
+        _r2(182, AM, 0, 175, 44),
+        _r2(240, PG, 0, 200, 48, socle=(1, 95), neige=True),
     ],
-    # derrière le fond de l'esplanade : les deux tours qui cadrent l'œuf (le front du laboratoire, au rang 1, occupe
-    # le centre ; le plateau de 75 a été retiré à la finition)
+    # derrière le fond de l'esplanade : les deux tours de la fenêtre (x ±106 : hors du cône du visage vu de
+    # l'apparition, |az| > 6°) cadrent l'île ; ce sont les plus hautes avec les coins ;
+    # leur flèche penche de 4° vers l'axe (`penche` > 0 : vers +X local ; yaw 180 : +X local = -X monde)
     "fond": [
-        # à ±102 : leurs galettes et coiffes (plus larges que le fût au-dessus de 40) restent hors de |x| < 70
-        (-102, 50, RR + ".tour_galettes", 2, 245, 58, {"repere": "fenetre_ouest"}),
-        (102, 50, RF + ".tour_bourrelets", 0, 240, 52, {"repere": "fenetre_est"}),
+        _r2(-106, PG, 1, 245, 58, socle=(0, 115), penche=-4.0, repere="fenetre_ouest"),
+        _r2(106, PG, 1, 240, 52, socle=(0, 112), penche=4.0, repere="fenetre_est"),
     ],
-    "sud": [
-        (-240, 50, RR + ".tour_tete_boule", 1, 150, 42, {}),
-        (-160, 50, RR + ".tour_bulbe", 1, 115, 46, {}),
-        (-80, 50, RF + ".tour_bureaux", 2, 150, 34, {}),
-        (0, 28, RF + ".tour_damier", 1, 215, 52, {"repere": "milieu_sud"}),
-        (80, 50, RR + ".tour_champignon", 1, 170, 56, {}),
-        (160, 50, RF + ".tour_anneau", 3, 125, 40, {}),
-        (240, 50, RF + ".cone_etoile", 2, 140, 40, {}),
+    "sud": [   # ville-château : donjons, tours de guet, pagodes ; repère : la grande porte
+        _r2(-240, DJ, 1, 170, 48),
+        _r2(-160, YG, 0, 125, 42),
+        _r2(-80, PG, 0, 165, 46, socle=(0, 75)),
+        _r2(0, "maisons.romon", 0, 150, 44, d=2 + ROMON_PROFONDEUR / 2, repere="milieu_sud"),
+        _r2(80, DJ, 0, 175, 54),
+        _r2(160, YG, 0, 130, 40, schema=1),
+        _r2(240, PG, 0, 185, 46, socle=(0, 85)),
     ],
 }
 
 # --- Coins : un grand repère par coin, centré dans le carré d'angle de 80 × 80, avant vers le centre ----------
+# NE donjon à 5 niveaux ; SE donjon ; SO la plus haute pagode (5 toits) sur piton ; NO le coin hanté : pagode en
+# ruine (variante 3) sur un piton sombre (variante 2), arbres morts, tombes et feux follets à son pied (MOBILIER).
 COINS = [
-    {"id": "Coin_NE", "coin": "ne", "fonction": RR + ".tour_ruban", "variante": 0, "hauteur": 250, "diametre": 72},
-    {"id": "Coin_NO", "coin": "no", "fonction": RR + ".tour_pneus", "variante": 0, "hauteur": 240, "diametre": 72},
-    {"id": "Coin_SE", "coin": "se", "fonction": RR + ".tour_pneus", "variante": 1, "hauteur": 230, "diametre": 70},
-    {"id": "Coin_SO", "coin": "so", "fonction": RR + ".tour_soucoupe", "variante": 2, "hauteur": 230, "diametre": 70},
+    {"id": "Coin_NE", "coin": "ne", "fonction": DJ, "variante": 3, "hauteur": 245, "diametre": 72,
+     "params": {"coin": True, "etages": 5}},
+    {"id": "Coin_NO", "coin": "no", "fonction": PG, "variante": 3, "hauteur": 240, "diametre": 72,
+     "socle": (2, 120), "params": {"coin": True}},
+    {"id": "Coin_SE", "coin": "se", "fonction": DJ, "variante": 1, "hauteur": 232, "diametre": 70,
+     "params": {"coin": True, "etages": 5}},
+    {"id": "Coin_SO", "coin": "so", "fonction": PG, "variante": 0, "hauteur": 250, "diametre": 70,
+     "socle": (0, 110), "params": {"coin": True}},
 ]
-
-# Fenêtre de l'œuf : au fond de l'esplanade nord, |x| < 70, aucun bâtiment au-dessus de 125 (front du laboratoire
-# 118) : depuis l'œil d'apparition (0 ; 8 ; 217,5), le haut du front (z -490) est à 9,0° au-dessus de l'horizon et le
-# dessous du nuage à 10° et plus (contrôle : verifications()["visee_oeuf"]) ; les tours de 245 et 240 (x = ±102,
-# z -540) cadrent l'œuf.
-FENETRE_OEUF = {"x0": -70.0, "x1": 70.0, "z0": -FOND_Z, "z1": -ALIGNEMENT_Z_NORD, "hauteur_max": 125.0}
-OEIL_APPARITION = (0.0, 8.0, 217.5)      # œil du joueur à l'apparition (caméra Roblox par défaut)
-
-# --- Tubes de verre entre tours (≥ 60 de haut) : extrémités dans l'âme des tours (cachées), colliers visibles --
-# type « fin » : C04, rayon 2,5, anneaux d'or hexagonaux tous les 24 (sinusoïde si « onde » > 0) ;
-# type « geant » : C05, rayon 6, anneaux épais jaune d'or tous les 36, tournés de 15° l'un après l'autre ;
-# un tube géant n'entre que dans une âme de rayon ≥ 12 (galettes, bourrelets, anneau), jamais dans un pilier fin.
-TUBES = [
-    {"id": "Tube_Est_Nord", "de": "E-T-320", "vers": "E-T-240", "y": 100.0, "type": "geant", "onde": 0},
-    {"id": "Tube_Ouest_Nord", "de": "O-T-160", "vers": "O-T-80", "y": 75.0, "type": "geant", "onde": 0},
-    {"id": "Tube_Ouest_Sud", "de": "O-T80", "vers": "O-T160", "y": 75.0, "type": "fin", "onde": 0},
-    {"id": "Tube_Nord_Ouest", "de": "N-T-184", "vers": "F-T-102", "y": 70.0, "type": "fin", "onde": 0},
-    {"id": "Tube_Coin_NE", "de": "F-T102", "vers": "E-T-320", "y": 150.0, "type": "fin", "onde": 0},
-    {"id": "Tube_Coin_SE", "de": "S-T80", "vers": "E-T320", "y": 80.0, "type": "fin", "onde": 6},
-]
-TUBE_RAYON = {"fin": 2.5, "geant": 6.0}
-TUBE_RAYON_ANNEAU = {"fin": 2.8, "geant": 7.0}      # ligne médiane des colliers : ils serrent le verre (finition)
-
-# --- Fermeture de la couronne au niveau de la rue (finition, critique technique) ------------------------------------
-# Barrière de collision invisible et continue sur la ligne des façades (transparence 1, collision, sans ombre ni
-# studs, groupe Tours/Limites), de y 0,4 à 40, qui suit le renfoncement de l'esplanade : on ne passe plus dans les
-# coulisses de la couronne. La caméra Roblox (Popper) ignore les pièces transparentes.
-LIMITE_FACADES = {"retrait": 0.2, "epaisseur": 1.0, "bas": NIVEAU_COURONNE, "haut": 40.0}
-# Fonds de baie visibles : un mur plein derrière chaque élément rond du rang 1 (tours en baie, kiosques ronds) et
-# derrière les repères de milieu de côté, de toute la largeur de leur intervalle, à la profondeur de leur axe : les
-# interstices de part et d'autre d'un cylindre montrent un mur de façade et non les coulisses.
-FONDS_DE_BAIE = {"hauteur": 24.0, "epaisseur": 1.8, "retrait_bouts": 0.05}
-TUBE_PAS_ANNEAUX = {"fin": 24.0, "geant": 36.0}
 
 _PREFIXES = {"est": "E", "ouest": "O", "nord": "N", "sud": "S", "fond": "F", "flanc_ouest": "FO", "flanc_est": "FE"}
 
@@ -611,13 +633,42 @@ def _fmt(v: float) -> str:
     return str(int(v)) if float(v).is_integer() else f"{v:.1f}".replace(".", "_")
 
 
+def _socle(diam: float, socle) -> dict | None:
+    """Piton posé sous un édifice : (variante, hauteur[, plateau]) → appel de falaises.piton (repère de l'emplacement,
+    au sol de la couronne). Il porte la lumière du pied de la pièce (lumiere=True)."""
+    if not socle:
+        return None
+    v, hs = socle[0], float(socle[1])
+    plateau = float(socle[2]) if len(socle) > 2 else float(round(0.6 * diam))
+    return {"module": "falaises", "fonction": "piton", "variante": v, "hauteur": hs,
+            "params": {"hauteur": hs, "diametre": float(diam), "plateau": plateau, "lumiere": True}}
+
+
+def _piece_haute(ident, cote, rang, s, d, x, z, yaw, fonction, variante, h, diam, socle, extra) -> dict:
+    module, nom = fonction.split(".")
+    extra = dict(extra)
+    repere = extra.pop("repere", None)
+    so = _socle(diam, socle)
+    y0 = so["hauteur"] if so else 0.0
+    if nom == "romon":
+        forme, larg, prof = "rect", float(diam), ROMON_PROFONDEUR
+        params = {"hauteur": h, "largeur": larg, "profondeur": prof}
+    else:
+        forme, larg, prof = "rond", float(diam), float(diam)
+        params = {"hauteur": h - y0, "diametre": (so["params"]["plateau"] + 8.0) if so else float(diam)}
+    params.update(extra)
+    return {"id": ident, "cote": cote, "rang": rang, "s": s, "d": d, "x": round(x, 3), "z": round(z, 3),
+            "yaw": float(yaw), "largeur": larg, "profondeur": prof, "hauteur": h, "diametre_sol": float(diam),
+            "module": module, "fonction": nom, "variante": variante, "forme": forme, "params": params,
+            "repere": repere, "socle": so, "y0": y0}
+
+
 def _ceinture() -> list[dict]:
-    """Construit la liste explicite des emplacements de la couronne (rang 1, rang 2, coins)."""
+    """Liste explicite des emplacements de la couronne (rang 1, rang 2, coins). Clés : id, cote, rang, s, d, x, z, yaw,
+    largeur, profondeur, hauteur (totale), diametre_sol, module, fonction, variante, forme (« rect » / « rond »),
+    params (appel de la fonction), et pour le rang 2 et les coins : repere, socle (None ou appel du piton), y0 (hauteur
+    de pose de l'édifice au-dessus du sol de la couronne)."""
     out = []
-    quais = {}
-    for t in TUBES:
-        for cle in ("de", "vers"):
-            quais.setdefault(t[cle], []).append(t["y"])
     for cote, seq in RANG1.items():
         p = _PREFIXES[cote]
         s = COTES[cote]["s0"]
@@ -628,203 +679,234 @@ def _ceinture() -> list[dict]:
             if fonction is None:
                 continue
             module, nom = fonction.split(".")
-            if nom in ("tour_hublots", "tour_fusee"):
-                # tour ronde : Ø donné, avant à d = 1 ; la fonction ne reçoit que hauteur, diametre (et type)
-                forme, prof, diam = "rond", params["diametre"] + 2, params["diametre"]
-            elif nom == "kiosque" and params.get("type") in ("dome", "boutons"):
-                # kiosque rond dans une baie : Ø = profondeur - 2, socle carré arrondi dans largeur × profondeur
-                forme, prof = "rond", params["profondeur"]
-                diam = prof - 2
-                params["largeur"] = largeur
-            else:
-                # bâtiment rectangulaire qui remplit exactement largeur × profondeur, avant sur la façade (d = 0)
-                forme, prof, diam = "rect", params["profondeur"], None
-                params["largeur"] = largeur
+            prof = params["profondeur"]
+            params["largeur"] = largeur
             sc, dc = (s0 + s1) / 2, prof / 2
             x, z, yaw = cote_vers_monde(cote, sc, dc)
             out.append({
                 "id": f"{p}-R1-{k:02d}", "cote": cote, "rang": 1, "s0": s0, "s1": s1, "s": sc, "d": dc,
                 "x": round(x, 3), "z": round(z, 3), "yaw": yaw, "largeur": largeur, "profondeur": prof,
-                "hauteur": params.get("hauteur"), "diametre_sol": diam, "module": module, "fonction": nom,
-                "variante": variante, "forme": forme, "params": params,
+                "hauteur": params.get("hauteur"), "diametre_sol": None, "module": module, "fonction": nom,
+                "variante": variante, "forme": "rect", "params": params, "socle": None, "y0": 0.0,
             })
         if abs(s - COTES[cote]["s1"]) > 1e-6:
             raise ValueError(f"rang 1 {cote} : la séquence couvre {s - COTES[cote]['s0']} au lieu de "
                              f"{COTES[cote]['s1'] - COTES[cote]['s0']}")
     for cote, seq in RANG2.items():
         p = _PREFIXES[cote]
-        for (s, d, fonction, variante, h, diam, extra) in seq:
-            module, nom = fonction.split(".")
-            x, z, yaw = cote_vers_monde(cote, s, d)
-            ident = f"{p}-T{_fmt(s)}"
-            params = {"hauteur": h, "diametre": diam}
-            extra = dict(extra)
-            repere = extra.pop("repere", None)
-            params.update(extra)
-            if nom == "tour_bureaux":
-                params["largeur"] = params.pop("diametre")
-            if ident in quais:
-                params["quai"] = sorted(quais[ident])
-            emprise = diam
-            if nom == "tour_manette":
-                emprise = max(diam, params.get("largeur_manette", diam))
-            # la tour de bureaux est une boîte arrondie : emprise carrée (vérifiée comme rectangle)
-            forme = "rect" if nom == "tour_bureaux" else "rond"
-            out.append({
-                "id": ident, "cote": cote, "rang": 2, "s": s, "d": d, "x": round(x, 3), "z": round(z, 3),
-                "yaw": yaw, "largeur": emprise, "profondeur": diam, "hauteur": h, "diametre_sol": diam,
-                "module": module, "fonction": nom, "variante": variante, "forme": forme, "params": params,
-                "repere": repere,
-            })
+        for t in seq:
+            x, z, yaw = cote_vers_monde(cote, t["s"], t["d"])
+            out.append(_piece_haute(f"{p}-T{_fmt(t['s'])}", cote, 2, t["s"], t["d"], x, z, yaw, t["fonction"],
+                                    t["variante"], t["hauteur"], t["diametre"], t["socle"], t["params"]))
     for c in COINS:
         x, z, yaw = COINS_CENTRES[c["coin"]]
-        params = {"hauteur": c["hauteur"], "diametre": c["diametre"]}
-        module, nom = c["fonction"].split(".")
-        out.append({
-            "id": c["id"], "cote": "coin_" + c["coin"], "rang": 0, "s": 0.0, "d": 40.0, "x": x, "z": z,
-            "yaw": float(yaw), "largeur": c["diametre"], "profondeur": c["diametre"], "hauteur": c["hauteur"],
-            "diametre_sol": c["diametre"], "module": module, "fonction": nom, "variante": c["variante"],
-            "forme": "rond", "params": params, "repere": "coin",
-        })
+        e = _piece_haute(c["id"], "coin_" + c["coin"], 0, 0.0, 40.0, x, z, yaw, c["fonction"], c["variante"],
+                         c["hauteur"], c["diametre"], c.get("socle"), dict(c.get("params", {}), repere="coin"))
+        out.append(e)
     return out
 
 
 CEINTURE = _ceinture()
 CEINTURE_PAR_ID = {e["id"]: e for e in CEINTURE}
 
+# --- Fermeture de la couronne au niveau de la rue (inchangé) -------------------------------------------------------
+# Barrière de collision invisible et continue sur la ligne des façades (transparence 1, collision, sans ombre ni
+# studs, groupe Tours/Limites), de y 0,4 à 40, qui suit le renfoncement de l'esplanade : on ne passe pas dans les
+# coulisses de la couronne. La caméra Roblox (Popper) ignore les pièces transparentes.
+LIMITE_FACADES = {"retrait": 0.2, "epaisseur": 1.0, "bas": NIVEAU_COURONNE, "haut": 40.0}
+# Fonds de baie : un mur plein derrière les intervalles des repères de milieu de côté (katana, ombrelle), à la
+# profondeur des ailes (14) : les interstices de part et d'autre du piton montrent un mur, pas les coulisses. La
+# grande porte (rect 44 × 40) remplit son intervalle : pas de fond de baie derrière elle.
+FONDS_DE_BAIE = {"hauteur": 24.0, "epaisseur": 1.8, "retrait_bouts": 0.05}
+
 # =====================================================================================================
-# 6. Ciel : l'œuf-laboratoire sur son nuage, son câble, les nacelles, les pièces d'or, le dirigeable
+# 6. Ciel : l'île d'Onigashima, les nuages en volutes, les bandes de brume, les lanternes volantes, la couronne de
+#    falaises lointaines et les guirlandes de lampions. La lune est celle du moteur (STYLE § 3.1) : aucune pièce,
+#    meta « lune_ciel » absente ; Roblox ClockTime 21,5, latitude -36,5 ; vue de l'apparition, son disque passe derrière
+#    la corne ouest de l'île. Tout le ciel est sans ombre portée (shadow=False, posé par carte.ciel()).
 # =====================================================================================================
-# L'œuf est au bout de l'axe du tapis, au-delà de la couronne nord, dans la « fenêtre » |x| < 70.
-# Vu de l'apparition (œil à 8) : nuage de 10° à 17,6° au-dessus de l'horizon, œuf de 17,6° à 29° : il passe
-# au-dessus du monument du centre (16° de là) ; les tours qui encadrent la fenêtre (245 et 240 à ±100) montent à
-# 21° : l'œuf les dépasse. Vu du centre : nuage 12-21°, œuf 21-34°.
-OEUF = {
-    "x": 0.0, "z": -900.0, "y": 290.0,      # pied de la coquille (repère local y = 0 de la recette C01)
-    "echelle": 1.6,                          # k : coquille 240 × 320, nuage ≈ 610 × 150 × 480
-    "yaw": 180,                              # cassure et intérieur visibles depuis la carte (avant vers +Z)
-    "fonction": "ciel.oeuf_labo", "variante": 0,
+# L'île : asset du constructeur de l'île (assets/onigashima.py, STYLE § 4.A), interface fixe :
+#   ile_onigashima(b, variant=0, F=170.0, **params) -> {"emprise", "hauteur", "bas", "haut", "plan_visage_z", "yeux", …}
+#   origine = niveau de la bouche (ym) sur l'axe du visage ; avant = -Z local ; variantes 0 (A1-A7), 1 (+ katana et
+#   éclairs), 2 (ombrelle à la place de l'édifice de l'épaule ouest) ; plafonds 900 pièces / 180 Neon / 6
+#   transparentes / 5 lumières.
+ONIGASHIMA = {
+    "x": 0.0, "y": 365.0, "z": -1000.0, "yaw": 180,       # bouche (ym) à y 365 ; yaw 180 : le visage regarde la carte
+    "F": 170.0,                                          # échelle du visage (STYLE § 4.A)
+    "fonction": "onigashima.ile_onigashima", "variante": 1, "params": {"F": 170.0},
+    "note": "variante 1 : le katana de l'épaule est et les deux éclairs ajoutent la menace vue de l'esplanade ; le "
+            "repère de milieu de côté ouest (l'ombrelle) répond à la réf. 3 sans doubler l'ombrelle de la variante 2",
 }
-# Bas du nuage ≈ y 202, dessus ≈ y 354, coquille visible de 354 à 610, extension z ≈ -1140 → -660, |x| ≤ 305
-CABLE = {"de": (-80.0, 216.0, -760.0), "a": (-80.0, 0.0, -600.0), "fonction": "ciel.cable", "variante": 0,
-         "note": "du dessous du nuage à une station d'ancrage posée sur son propre socle derrière la couronne nord"}
+_F, _YM, _ZI = ONIGASHIMA["F"], ONIGASHIMA["y"], ONIGASHIMA["z"]
+# Enveloppe de l'île en coordonnées MONDE (yaw 180 : le local -Z regarde +Z) ; sert à l'ébauche et aux contrôles
+ILE_ENVELOPPE = {
+    "x": (-1.55 * _F, 1.55 * _F),                 # corps ±264
+    "x_rubans": (-2.0 * _F, 2.0 * _F),            # rubans de flammes ±340
+    "bas": _YM - 0.95 * _F,                       # pointes des stalactites ≈ 203,5
+    "haut": _YM + 1.62 * _F,                      # pointes des cornes ≈ 640
+    "plan_visage_z": _ZI + 0.30 * _F,             # plan du visage ≈ -949
+    "dos_z": _ZI - 0.70 * _F,                     # dos du corps ≈ -1119
+    "visage": {"x": (-0.50 * _F, 0.50 * _F), "y": (_YM, _YM + 0.78 * _F)},
+    "yeux": [(-0.22 * _F, _YM + 0.48 * _F), (0.22 * _F, _YM + 0.48 * _F)],
+}
+LUNE = {"moteur": True, "azimut": 350.0, "elevation": 28.0, "taille_angulaire": 18.0,
+        "note": "lune du moteur (Roblox et Blender), jamais en pièces ; derrière la corne ouest vue de l'apparition"}
 
-NACELLES = [
-    # file au-dessus de la route est, vers le nord (inclinées de 6°), 55-61 de haut
-    {"id": "Nacelle_E1", "x": 235.0, "y": 55.0, "z": 180.0, "yaw": 0, "variante": 0, "rayon": 7},
-    {"id": "Nacelle_E2", "x": 235.0, "y": 58.0, "z": 130.0, "yaw": 0, "variante": 1, "rayon": 6.5},
-    {"id": "Nacelle_E3", "x": 235.0, "y": 61.0, "z": 80.0, "yaw": 0, "variante": 2, "rayon": 7},
-    {"id": "Nacelle_E4", "x": 235.0, "y": 58.0, "z": 30.0, "yaw": 0, "variante": 0, "rayon": 6},
-    # file au-dessus de la route ouest, vers le sud, 62-68
-    {"id": "Nacelle_O1", "x": -235.0, "y": 64.0, "z": -150.0, "yaw": 180, "variante": 1, "rayon": 7},
-    {"id": "Nacelle_O2", "x": -235.0, "y": 66.0, "z": -100.0, "yaw": 180, "variante": 2, "rayon": 6.5},
-    {"id": "Nacelle_O3", "x": -235.0, "y": 68.0, "z": -50.0, "yaw": 180, "variante": 0, "rayon": 7},
-    {"id": "Nacelle_O4", "x": -235.0, "y": 66.0, "z": 0.0, "yaw": 180, "variante": 1, "rayon": 6},
-    {"id": "Nacelle_O5", "x": -235.0, "y": 64.0, "z": 50.0, "yaw": 180, "variante": 2, "rayon": 7},
-    # paire de part et d'autre de la fenêtre de l'œuf, au-dessus de la marge nord de la pelouse, 92 (≈ 8,7° vue de
-    # l'apparition : sous le nuage, hors de l'axe ; finition : la nacelle de l'axe a été retirée)
-    {"id": "Nacelle_N1", "x": -115.0, "y": 92.0, "z": -330.0, "yaw": 90, "variante": 0, "rayon": 8},
-    {"id": "Nacelle_N3", "x": 115.0, "y": 92.0, "z": -330.0, "yaw": 90, "variante": 2, "rayon": 8},
-    # couche haute, éparse, 160-210 : au-dessus des écarts entre rangées et des routes, jamais des parcelles
-    {"id": "Nacelle_H1", "x": -150.0, "y": 170.0, "z": -144.0, "yaw": 30, "variante": 0, "rayon": 9},
-    {"id": "Nacelle_H2", "x": 150.0, "y": 180.0, "z": 0.0, "yaw": 200, "variante": 1, "rayon": 9},
-    {"id": "Nacelle_H3", "x": -120.0, "y": 190.0, "z": 144.0, "yaw": 120, "variante": 2, "rayon": 9},
-    {"id": "Nacelle_H4", "x": 235.0, "y": 200.0, "z": -250.0, "yaw": 300, "variante": 0, "rayon": 9},
-    {"id": "Nacelle_H5", "x": -205.0, "y": 195.0, "z": -470.0, "yaw": 90, "variante": 1, "rayon": 10},
-    {"id": "Nacelle_H6", "x": 210.0, "y": 165.0, "z": -470.0, "yaw": 250, "variante": 2, "rayon": 9},
-]
-NACELLE_INCLINAISON = 6.0    # degrés, vers l'avant
-
-PIECE_RAYON = 6.0
-
-
-def _ligne_pieces(ident, p0, p1, n, y0, amplitude, periodes, plan="vertical_long"):
-    """n pièces de p0 à p1 (x, z), hauteur y0 + amplitude·sin ; faces parallèles à la ligne (on voit des disques
-    depuis la place). Renvoie des dicts {id, x, y, z, yaw} : yaw = orientation de l'axe X local de la pièce, qui
-    porte la ligne ; la normale des faces est l'axe Z local."""
-    out = []
-    dx, dz = p1[0] - p0[0], p1[1] - p0[1]
-    yaw = math.degrees(math.atan2(-dz, dx))     # axe X local (cos yaw, 0, -sin yaw) le long de la ligne
-    for i in range(n):
-        t = i / (n - 1)
-        y = y0 + amplitude * math.sin(2 * math.pi * periodes * t)
-        out.append({"id": f"{ident}_{i + 1:02d}", "x": round(p0[0] + t * dx, 2), "y": round(y, 2),
-                    "z": round(p0[1] + t * dz, 2), "yaw": round(yaw, 2)})
-    return out
-
-
-PIECES_OR = (
-    _ligne_pieces("Pieces_Ouest", (-262.0, -280.0), (-262.0, 80.0), 14, 74.0, 8.0, 1.5)
-    # ligne nord basse (58-68 : devant les tours du fond, sous le nuage), sans les 5 pièces |x| ≤ 50 qui passaient
-    # devant l'écran du laboratoire (finition)
-    + [dict(p, y=round(58 + 10 * math.sin(math.pi * i / 12), 2))
-       for i, p in enumerate(_ligne_pieces("Pieces_Nord", (-150.0, -322.0), (150.0, -322.0), 13, 58.0, 0.0, 1))
-       if abs(p["x"]) > 50]
-    + _ligne_pieces("Pieces_Est", (235.0, 200.0), (235.0, 330.0), 6, 86.0, 4.0, 1)
-)
-PIECE_FONCTION = "ciel.piece_or"
-
-DIRIGEABLE = {"x": -160.0, "y": 235.0, "z": 560.0, "yaw": 270, "longueur": 90, "fonction": "ciel.dirigeable",
-              "variante": 0, "note": "au-delà de la couronne sud, cap à l'est ; visible en se retournant"}
-CUMULUS = [
-    {"id": "Cumulus_Ouest", "x": -720.0, "y": 230.0, "z": -260.0, "largeur": 220, "variante": 0},
-    {"id": "Cumulus_Est", "x": 700.0, "y": 260.0, "z": 180.0, "largeur": 260, "variante": 1},
-    {"id": "Cumulus_Sud", "x": 220.0, "y": 210.0, "z": 880.0, "largeur": 200, "variante": 2},
-]
-CUMULUS_FONCTION = "ciel.cumulus"
-
-
-def _skyline() -> list[dict]:
-    """Skyline lointaine C07 (bible § 6.7) : tours simplifiées pâles au-delà du mur de fond (est / ouest : |x| 385 →
-    475 ; sud : z 480 → 560 ; nord : derrière les côtés nord, jamais dans |x| < 160), plus serrées derrière les
-    coins. Sans collision ni ombre, dans le modèle Ciel (Persistent). (x, z, hauteur, diamètre, teinte 0-3, forme
-    0-3)."""
-    import random
-    rng = random.Random(77)
-    out = []
-
-    def tour(x, z):
-        out.append({"x": round(x, 1), "z": round(z, 1), "h": round(rng.uniform(60, 170)),
-                    "d": round(rng.uniform(18, 38)), "teinte": rng.randrange(4), "forme": rng.randrange(4)})
-    for sx in (-1, 1):
-        for z in range(-430, 420, 95):                       # côtés est et ouest
-            tour(sx * rng.uniform(385, 475), z + rng.uniform(-25, 25))
-        for z in (-560.0, -620.0):                           # derrière les coins nord
-            tour(sx * rng.uniform(380, 440), z + rng.uniform(-15, 15))
-        for x in (230.0, 320.0):                             # derrière le côté nord, hors de la fenêtre de l'œuf
-            tour(sx * (x + rng.uniform(-15, 15)), -rng.uniform(530, 600))
-        for z in (500.0, 560.0):                             # derrière les coins sud
-            tour(sx * rng.uniform(380, 440), z + rng.uniform(-15, 15))
-    for x in range(-300, 301, 120):                          # derrière le côté sud
-        tour(x + rng.uniform(-30, 30), rng.uniform(480, 560))
-    return out
-
-
-SKYLINE = _skyline()
-SKYLINE_FONCTION = "ciel.skyline_lointaine"
-
-# Index du ciel (tout ce que pose assets/ciel.py, plus les tubes posés par carte.py)
-CIEL = {"oeuf": OEUF, "cable": CABLE, "nacelles": NACELLES, "pieces_or": PIECES_OR, "dirigeable": DIRIGEABLE,
-        "cumulus": CUMULUS, "skyline": SKYLINE}
-
-# Port de nacelles de l'esplanade nord (finition, critique artistique) : 4 aires rondes à studs (R 9, liseré d'or,
-# 8 points Neon cyan) avec une nacelle garée, à la place de la rangée de tirets du milieu ; tout reste sous 15.
-AIRES_NACELLES = [
-    {"id": "Aire_Nacelle_1", "x": -96.0, "z": -446.0, "variante": 0},
-    {"id": "Aire_Nacelle_2", "x": -36.0, "z": -446.0, "variante": 1},
-    {"id": "Aire_Nacelle_3", "x": 36.0, "z": -446.0, "variante": 2},
-    {"id": "Aire_Nacelle_4", "x": 96.0, "z": -446.0, "variante": 3},
-]
-AIRE_NACELLE_RAYON = 9.0
-
-# =====================================================================================================
-# 7. Mobilier (listes de poses : id, fonction de assets/mobilier.py, variante, x, y, z, yaw, params)
-# =====================================================================================================
+# Visée depuis l'œil d'apparition (STYLE § 5.5) ; remplace la fenêtre de l'œuf d'Egghead. Contrôles de
+# carte.verifications() : (1) les bâtiments de la fenêtre restent sous le dessous de l'île ; (2) rien (nuage,
+# guirlande, lanterne, haut de tour) dans le cône du visage vu de l'œil ; (3) le monument ≤ 20.
+OEIL_APPARITION = (0.0, 8.0, 217.5)      # œil du joueur à l'apparition (caméra Roblox par défaut)
+VISEE_ILE = {
+    "oeil": OEIL_APPARITION,
+    "dessous_min_deg": 9.0,             # dessous de l'île (stalactites) : 9,2° prévus, jamais sous 9,0°
+    "fenetre": {"x0": -70.0, "x1": 70.0, "z0": -FOND_Z, "z1": -ALIGNEMENT_Z_NORD, "hauteur_max": 100.0},
+    "visage_az_deg": 6.0,               # cône du visage : |azimut| ≤ 6°, élévation 15-25°
+    "visage_el_deg": (15.0, 25.0),
+    "monument_max": 20.0,
+    "cible": {"rebord_deg": 17.0, "yeux_deg": 20.6, "cornes_deg": 28.0, "cadre_haut_deg": 23.7},
+}
 
 
 def _yaw_vers(x, z, cx, cz) -> float:
     """yaw qui tourne l'avant (-Z local) de (x, z) vers (cx, cz)."""
     return round(math.degrees(math.atan2(-(cx - x), -(cz - z))) % 360, 2)
+
+
+# Nuages en volutes (STYLE § 4.B2) : face à l'apparition, autour de l'île et au-dessus des falaises lointaines, jamais
+# devant le crâne ni devant le disque de la lune (az -19 → -1°, él. 19-37° vu de l'apparition)
+NUAGES = [dict(n, yaw=_yaw_vers(n["x"], n["z"], 0.0, OEIL_APPARITION[2])) for n in (
+    {"id": "Nuage_NO", "x": -480.0, "y": 330.0, "z": -1150.0, "largeur": 200, "variante": 0},
+    {"id": "Nuage_NE", "x": 520.0, "y": 420.0, "z": -1100.0, "largeur": 180, "variante": 1},
+    {"id": "Nuage_NE_Bas", "x": 450.0, "y": 230.0, "z": -820.0, "largeur": 120, "variante": 2},
+    {"id": "Nuage_Haut_O", "x": -700.0, "y": 560.0, "z": -1250.0, "largeur": 220, "variante": 1},
+    {"id": "Nuage_E", "x": 820.0, "y": 300.0, "z": -150.0, "largeur": 200, "variante": 0},
+    {"id": "Nuage_O", "x": -780.0, "y": 280.0, "z": -400.0, "largeur": 180, "variante": 2},
+    {"id": "Nuage_SO", "x": -560.0, "y": 260.0, "z": 760.0, "largeur": 200, "variante": 1},
+    {"id": "Nuage_S", "x": 320.0, "y": 240.0, "z": 900.0, "largeur": 160, "variante": 0},
+)]
+
+
+def _brume_piece(ident: str, y: float, variante: int = 0, crochet: int = 1) -> dict:
+    """Bande de brume à la taille d'une pièce de la couronne : arc devant sa face côté pelouse, centré sur l'axe de la
+    pièce (courbe = rayon + 3), à y au-dessus du sol de la couronne."""
+    e = CEINTURE_PAR_ID[ident]
+    r = (e["diametre_sol"] or e["largeur"]) / 2 + 3.0
+    a = math.radians(e["yaw"])
+    fx, fz = -math.sin(a), -math.cos(a)
+    return {"id": f"Brume_{ident}", "piece": ident, "x": round(e["x"] + fx * r, 2), "y": NIVEAU_COURONNE + y,
+            "z": round(e["z"] + fz * r, 2), "yaw": e["yaw"], "longueur": round(2.8 * (r - 3.0)), "hauteur": 6.0,
+            "courbe": round(r, 1), "crochet": crochet, "variante": variante}
+
+
+# Bandes de brume (STYLE § 4.B3) : Neon atténué, crochet à un bout ; trois couches. `courbe` = rayon de l'arc
+# horizontal (centre en (0, 0, +courbe) local : la bande passe par l'origine, tangente à X local, et se replie vers
+# l'arrière) ; 0 = droite. `crochet` : +1 bout +X, -1 bout -X, 0 aucun. Jamais entre 5 et 40 au-dessus du praticable.
+BRUMES = [
+    # sous l'île, devant la racine (y 150-200)
+    {"id": "Brume_Ile_O", "x": -150.0, "y": 175.0, "z": -780.0, "yaw": 180, "longueur": 240, "hauteur": 8.0,
+     "courbe": 0.0, "crochet": 1, "variante": 0},
+    {"id": "Brume_Ile_E", "x": 150.0, "y": 200.0, "z": -800.0, "yaw": 180, "longueur": 220, "hauteur": 8.0,
+     "courbe": 0.0, "crochet": -1, "variante": 1},
+    {"id": "Brume_Ile_C", "x": 20.0, "y": 150.0, "z": -860.0, "yaw": 180, "longueur": 160, "hauteur": 6.0,
+     "courbe": 0.0, "crochet": 1, "variante": 2},
+    # derrière la couronne nord (y 60-120) : au-dessus du faîtage du sanctuaire, sous l'île
+    {"id": "Brume_Nord_O", "x": -170.0, "y": 80.0, "z": -640.0, "yaw": 180, "longueur": 260, "hauteur": 7.0,
+     "courbe": 0.0, "crochet": 1, "variante": 0},
+    {"id": "Brume_Nord_E", "x": 170.0, "y": 100.0, "z": -620.0, "yaw": 180, "longueur": 240, "hauteur": 7.0,
+     "courbe": 0.0, "crochet": -1, "variante": 1},
+    {"id": "Brume_Nord_C", "x": 0.0, "y": 95.0, "z": -600.0, "yaw": 180, "longueur": 180, "hauteur": 5.0,
+     "courbe": 0.0, "crochet": 1, "variante": 2},
+] + [_brume_piece(i, y, v, c) for (i, y, v, c) in (
+    # à la taille d'une pièce haute sur trois (y 40-80)
+    ("E-T-320", 60.0, 0, 1), ("E-T80", 70.0, 1, -1), ("E-T240", 55.0, 2, 1),
+    ("O-T-240", 65.0, 0, -1), ("O-T-160", 50.0, 1, 1), ("O-T80", 60.0, 2, -1),
+    ("N-T-184", 70.0, 0, 1), ("N-T182", 60.0, 1, -1), ("Coin_NE", 80.0, 2, 1),
+)]
+
+# Lanternes volantes (STYLE § 4.B4) : groupes lâches (n lanternes dans un cylindre de rayon et de hauteur donnés,
+# centré sur le point), y 60-220, toujours 45 au moins au-dessus du praticable, jamais devant le crâne
+LANTERNES_VOLANTES = [
+    {"id": "Lanternes_NE", "x": 140.0, "y": 190.0, "z": -600.0, "rayon": 45.0, "hauteur": 30.0, "n": 6, "graine": 1},
+    {"id": "Lanternes_NO", "x": -150.0, "y": 170.0, "z": -650.0, "rayon": 40.0, "hauteur": 30.0, "n": 6, "graine": 2},
+    {"id": "Lanternes_E", "x": 180.0, "y": 120.0, "z": -300.0, "rayon": 40.0, "hauteur": 25.0, "n": 6, "graine": 3},
+    {"id": "Lanternes_O", "x": -200.0, "y": 150.0, "z": -420.0, "rayon": 40.0, "hauteur": 25.0, "n": 5, "graine": 4},
+    {"id": "Lanternes_Centre_O", "x": -120.0, "y": 110.0, "z": -120.0, "rayon": 35.0, "hauteur": 20.0, "n": 5,
+     "graine": 5},
+    {"id": "Lanternes_Centre_E", "x": 130.0, "y": 140.0, "z": 60.0, "rayon": 35.0, "hauteur": 20.0, "n": 4,
+     "graine": 6},
+]
+
+# Guirlandes de lampions (STYLE § 4.B6, remplacent les tubes de verre) : chaînettes entre deux pièces du rang 2, à y
+# au-dessus du sol de la couronne (bouts cachés dans le corps des pièces, voir carte.py : rayon d'âme « ame » du
+# résultat de l'asset, sinon 0,35 × diamètre), flèche = 8-12 % de la portée ; ou entre deux points monde.
+GUIRLANDES = [
+    {"id": "Guirlande_E1", "de": "E-T-320", "vers": "E-T-240", "y": 70.0, "fleche": 0.10},
+    {"id": "Guirlande_E2", "de": "E-T-240", "vers": "E-T-160", "y": 58.0, "fleche": 0.10},
+    {"id": "Guirlande_E3", "de": "E-T80", "vers": "E-T160", "y": 66.0, "fleche": 0.09},
+    {"id": "Guirlande_E4", "de": "E-T160", "vers": "E-T240", "y": 75.0, "fleche": 0.11},
+    {"id": "Guirlande_S1", "de": "S-T80", "vers": "S-T160", "y": 60.0, "fleche": 0.10},
+    {"id": "Guirlande_O1", "de": "O-T80", "vers": "O-T160", "y": 62.0, "fleche": 0.10},
+    # esplanade : du linteau du grand torii au faîtage avant du sanctuaire (points monde ; 44 au plus bas)
+    {"id": "Guirlande_Esplanade", "de": (0.0, 47.0, -414.0), "vers": (0.0, 60.0, -505.0), "fleche": 0.08},
+]
+
+
+def _couronne_lointaine() -> list[dict]:
+    """Couronne de falaises lointaines (STYLE § 4.B5, remplace la skyline C07) au-delà du mur de fond : mesas
+    (forme 0) et pics à gradins (forme 1), 60-170 de haut, deux rangs (teinte 0 = lointain_1 devant, 1 = lointain_2
+    derrière), neige sur le tiers le plus haut, 1-2 filets de cascade (Neon n_cascade_lune) par mesa du premier rang ;
+    plus un cône enneigé (forme 2) loin au sud-ouest. Au nord, jamais derrière l'île vue de l'apparition (|x| ≥ 360).
+    Coordonnées monde (pose à l'origine) : x, z (centre), h, largeur, profondeur, forme, teinte, neige, cascades."""
+    import random
+    rng = random.Random(1863)
+    out = []
+
+    def massif(x, z, h, larg, prof, rang):
+        forme = rng.randrange(2)
+        out.append({"x": round(x, 1), "z": round(z, 1), "h": round(h), "largeur": round(larg),
+                    "profondeur": round(prof), "forme": forme, "teinte": rang, "neige": False,
+                    "cascades": (1 + rng.randrange(2)) if (forme == 0 and rang == 0) else 0})
+    for sx in (-1, 1):
+        for z in range(-520, 460, 160):                      # est / ouest, premier rang
+            massif(sx * rng.uniform(420, 500), z + rng.uniform(-30, 30), rng.uniform(60, 120),
+                   rng.uniform(80, 140), rng.uniform(50, 80), 0)
+        for z in range(-460, 520, 220):                      # est / ouest, second rang
+            massif(sx * rng.uniform(600, 700), z + rng.uniform(-40, 40), rng.uniform(110, 170),
+                   rng.uniform(120, 200), rng.uniform(70, 110), 1)
+        massif(sx * rng.uniform(380, 430), -rng.uniform(640, 700), rng.uniform(90, 130), 120, 70, 0)   # nord
+        massif(sx * rng.uniform(540, 600), -rng.uniform(780, 840), rng.uniform(130, 170), 180, 90, 1)
+    for x in (-300.0, 0.0, 300.0):                           # sud, premier rang
+        massif(x + rng.uniform(-40, 40), rng.uniform(560, 620), rng.uniform(60, 110), rng.uniform(120, 180), 70, 0)
+    for x in (-450.0, -150.0, 150.0, 450.0):                 # sud, second rang
+        massif(x + rng.uniform(-40, 40), rng.uniform(760, 860), rng.uniform(110, 160), rng.uniform(160, 220), 90, 1)
+    for m in sorted(out, key=lambda m: -m["h"])[: len(out) // 3]:
+        m["neige"] = True
+    out.append({"x": -1300.0, "z": 1500.0, "h": 380, "largeur": 900, "profondeur": 900, "forme": 2, "teinte": 1,
+                "neige": True, "cascades": 0})
+    return out
+
+
+COURONNE_LOINTAINE = _couronne_lointaine()
+
+# Index du ciel (tout ce que posent carte.ciel() et les assets de assets/ciel.py et assets/onigashima.py)
+CIEL = {"onigashima": ONIGASHIMA, "nuages": NUAGES, "brumes": BRUMES, "lanternes_volantes": LANTERNES_VOLANTES,
+        "guirlandes": GUIRLANDES, "couronne_lointaine": COURONNE_LOINTAINE, "lune": LUNE}
+
+# Esplanade nord (STYLE § 4.E) : le sanctuaire est au rang 1 du fond (RANG1["fond"]) ; ici, ce qui se pose sur
+# l'esplanade elle-même (z -402 → -490, |x| < 140) : allée de dalles sur l'axe et cour de gravier (sol : carte.py),
+# grand torii, 4 lanternes de pierre, komainu, étang au pont rouge et à la fontaine (ouest), arbres (est) — voir
+# MOBILIER (identifiants *_Esplanade, Grand_Torii, Etang_Esplanade).
+ESPLANADE = {
+    "allee": {"x0": -6.0, "x1": 6.0, "z0": -ESPLANADE_Z, "z1": -ALIGNEMENT_Z_NORD, "couleur": "dalle"},
+    "cour": {"x0": -40.0, "x1": 40.0, "z0": -ESPLANADE_Z, "z1": -(ALIGNEMENT_Z_NORD + 30.0), "couleur": "gravier"},
+    "etang": {"x": -84.0, "z": -446.0, "largeur": 88.0, "profondeur": 60.0, "yaw": 0},
+    "torii": {"x": 0.0, "z": -(ALIGNEMENT_Z_NORD + 12.0), "hauteur": 46.0, "ecart": 26.0},
+}
+
+# =====================================================================================================
+# 7. Mobilier (listes de poses : id, fonction « module.fonction », variante, x, y, z, yaw, params ; « prov » =
+#    bloc provisoire de carte.poser si la fonction manque). Positions d'Egghead gardées, objets japonais.
+# =====================================================================================================
 
 
 def _proche_passage(cote, s, marge=10.0) -> bool:
@@ -834,167 +916,201 @@ def _proche_passage(cote, s, marge=10.0) -> bool:
 def _mobilier() -> list[dict]:
     m = []
 
-    def pose(ident, fonction, x, z, yaw, variante=0, y=0.0, **params):
-        m.append({"id": ident, "fonction": fonction, "variante": variante, "x": round(x, 2), "y": y,
-                  "z": round(z, 2), "yaw": round(yaw % 360, 2), "params": params})
+    def pose(ident, fonction, x, z, yaw, variante=0, y=0.0, prov=None, **params):
+        d = {"id": ident, "fonction": fonction, "variante": variante, "x": round(x, 2), "y": y,
+             "z": round(z, 2), "yaw": round(yaw % 360, 2), "params": params}
+        if prov is not None:
+            d["prov"] = prov
+        m.append(d)
 
-    yt = NIVEAU_TROTTOIR
-    # Lampadaires à écran : trottoir intérieur (écran vers la pelouse), tous les 64, côté route
+    yt, yc = NIVEAU_TROTTOIR, NIVEAU_COURONNE
+    # 1. Trottoir intérieur : lanternes de pierre (tōrō) tous les 64, côté route, tournées vers la pelouse ; une sur
+    #    deux porte une PointLight (lumiere=True) ; lanternes de neige (yukimi, variante 1) le long du nord
     k = 0
     for cote, signe in (("est", 1), ("ouest", -1)):
         for s in range(-320, 300, 64):
             if _proche_passage(cote, s):
                 continue
             k += 1
-            pose(f"Lampe_Int_{k:02d}", "mobilier.lampadaire", signe * (TROTTOIR_INT_X - 4), s,
-                 90 if signe > 0 else 270, variante=0, y=yt)
+            pose(f"Toro_Int_{k:02d}", "mobilier.toro", signe * (TROTTOIR_INT_X - 4), s, 90 if signe > 0 else 270,
+                 variante=0, y=yt, lumiere=k % 2 == 1)
     for zt, yaw in ((TROTTOIR_INT_Z_SUD - 4, 0), (-(TROTTOIR_INT_Z_NORD - 4), 180)):
         for i in range(7):
             k += 1
-            pose(f"Lampe_Int_{k:02d}", "mobilier.lampadaire", -192 + 64 * i, zt, yaw, variante=0, y=yt)
-    # Trottoir extérieur : lampadaires-soucoupes côté route, tous les 64
+            pose(f"Toro_Int_{k:02d}", "mobilier.toro", -192 + 64 * i, zt, yaw, variante=1 if zt < 0 else 0, y=yt,
+                 lumiere=k % 2 == 1)
+    # 2. Trottoir extérieur : lanternes sur poteau (n_doree), côté route, tous les 64, sans PointLight
     k = 0
     for cote, signe in (("est", 1), ("ouest", -1)):
         for s in range(-384, 360, 64):
             if _proche_passage(cote, s):
                 continue
             k += 1
-            pose(f"Lampe_Ext_{k:02d}", "mobilier.lampadaire", signe * (ROUTE_X + 2.5), s,
-                 270 if signe > 0 else 90, variante=1, y=yt)
+            pose(f"Lanterne_Ext_{k:02d}", "mobilier.lanterne_poteau", signe * (ROUTE_X + 2.5), s,
+                 270 if signe > 0 else 90, variante=0, y=yt)
     for zt, yaw in ((ROUTE_Z_SUD + 2.5, 180), (-(ROUTE_Z_NORD + 2.5), 0)):
         for i in range(8):
             k += 1
-            pose(f"Lampe_Ext_{k:02d}", "mobilier.lampadaire", -224 + 64 * i, zt, yaw, variante=1, y=yt)
-    # Palmiers de la pelouse aux places des arbres de la référence (juge) : coins de pelouse et marge arrière, en
-    # jardinières rondes à deux palmiers ; un palmier en bac dans chaque écart entre rangées (|x| ≈ 170). Les arbres
-    # de la marge arrière (juge : (±198 ; ±88)) passent au droit des écarts : leurs palmes (rayon ≈ 13) ne doivent
-    # pas couvrir les parcelles (|x| ≤ 191).
+            pose(f"Lanterne_Ext_{k:02d}", "mobilier.lanterne_poteau", -224 + 64 * i, zt, yaw, variante=0, y=yt)
+    # 3. Marges de la pelouse (places des arbres de la référence) : bouts de rangées, cerisiers à l'est, pins enneigés
+    #    à l'ouest ; au droit des écarts, un petit arbre (prunier à l'est, érable à l'ouest), couronne ≤ 4 (|x| ≥ 194)
     k = 0
     for signe in (1, -1):
         for z in tuple(ECARTS_RANGEES_Z) + (PELOUSE_Z_SUD - 5.0, -(PELOUSE_Z_NORD - 6.0)):
             k += 1
-            # au droit des écarts : un seul palmier en bac de Ø 6 (le passage derrière les parcelles reste libre)
             petit = z in ECARTS_RANGEES_Z
-            pose(f"Palmiers_Marge_{k:02d}", "mobilier.groupe_palmiers", signe * (198 if petit else 199), z,
-                 _yaw_vers(signe * 199, z, 0, 0), variante=k % 4, n=1 if petit else 2, diametre=6 if petit else 8)
+            x = signe * (198.0 if petit else 199.0)
+            if petit and signe > 0:
+                pose(f"Arbre_Marge_{k:02d}", "nature.prunier", x, z, _yaw_vers(x, z, 0, 0), variante=k % 2,
+                     hauteur=10, rayon=4)
+            elif petit:
+                pose(f"Arbre_Marge_{k:02d}", "nature.erable", x, z, _yaw_vers(x, z, 0, 0), variante=k % 2,
+                     hauteur=11, rayon=4)
+            elif signe > 0:
+                pose(f"Arbre_Marge_{k:02d}", "nature.sakura", x, z, _yaw_vers(x, z, 0, 0), variante=k % 3,
+                     hauteur=15, rayon=6)
+            else:
+                pose(f"Arbre_Marge_{k:02d}", "nature.pin", x, z, _yaw_vers(x, z, 0, 0), variante=k % 3,
+                     hauteur=16, rayon=6, neige=True)
+    # 4. Écarts entre rangées : un arbre (|x| ≈ 170) et un poteau à lampion au bout extérieur (|x| = 186)
     k = 0
     for signe in (1, -1):
         for z, x in zip(ECARTS_RANGEES_Z, (168.0, 172.0, 168.0)):
             k += 1
-            pose(f"Palmier_Ecart_{k:02d}", "mobilier.groupe_palmiers", signe * x, z,
-                 _yaw_vers(signe * x, z, 0, z), variante=k % 4, n=1, diametre=6)
-    # Écarts entre rangées : un lampadaire de chaque côté au bout extérieur (|x| = 186), rien au milieu
+            if signe > 0:
+                pose(f"Arbre_Ecart_{k:02d}", "nature.sakura", signe * x, z, _yaw_vers(signe * x, z, 0, z),
+                     variante=k % 3, hauteur=12, rayon=5)
+            else:
+                pose(f"Arbre_Ecart_{k:02d}", "nature.pin", signe * x, z, _yaw_vers(signe * x, z, 0, z),
+                     variante=k % 3, hauteur=13, rayon=5, neige=True)
     k = 0
     for signe in (1, -1):
         for z in ECARTS_RANGEES_Z:
             k += 1
-            pose(f"Lampe_Ecart_{k:02d}", "mobilier.lampadaire", signe * 186, z + 15,
+            pose(f"Chochin_Ecart_{k:02d}", "mobilier.poteau_chochin", signe * 186, z + 15,
                  _yaw_vers(signe * 186, z + 15, signe * 186, z), variante=0)
-    # Angles du trottoir intérieur : grandes jardinières rondes à trois palmiers
+    # 5. Angles du trottoir intérieur : un grand arbre par angle (cerisier au sud, pin enneigé au nord)
     for i, (sx, sz) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1))):
         x, z = sx * (PELOUSE_X + 6), (PELOUSE_Z_SUD + 6 if sz > 0 else -(PELOUSE_Z_NORD + 6))
-        pose(f"Palmiers_Angle_{i + 1}", "mobilier.groupe_palmiers", x, z, _yaw_vers(x, z, 0, 0),
-             variante=i, y=yt, n=3, diametre=10)
-    # Dans le U : deux coupoles au nord du podium (hors de la bande podium-tapis), bancs ; plus de palmiers autour
-    # du monument (absents de la référence, ils masquaient les voies du tapis dans capture1)
+        if sz > 0:
+            pose(f"Arbre_Angle_{i + 1}", "nature.sakura", x, z, _yaw_vers(x, z, 0, 0), variante=i % 3, y=yt,
+                 hauteur=18, rayon=8)
+        else:
+            pose(f"Arbre_Angle_{i + 1}", "nature.pin", x, z, _yaw_vers(x, z, 0, 0), variante=i % 3, y=yt,
+                 hauteur=20, rayon=7, neige=True)
+    # 6. Dans le U : deux lanternes de neige au nord du podium ; bancs à ombrelle rouge
     for i, x in enumerate((-30, 30)):
-        pose(f"Coupole_U_{i + 1}", "mobilier.coupole_miniature", x, -20, 180, variante=i)
+        pose(f"Yukimi_U_{i + 1}", "mobilier.toro", x, -20, 180, variante=1, echelle=1.4)
     for i, (x, z, yaw) in enumerate(((-30, 180, 90), (30, 180, 270), (-30, 80, 90), (30, 80, 270))):
-        pose(f"Banc_U_{i + 1}", "mobilier.banc", x, z, yaw, variante=i % 4)
-    # Bancs du trottoir intérieur, face à la pelouse, au droit du centre de chaque rangée
+        pose(f"Banc_U_{i + 1}", "mobilier.banc_parasol", x, z, yaw, variante=0)
+    # 7. Bancs du trottoir intérieur (sans ombrelle), face à la pelouse, au droit du centre de chaque rangée
     k = 0
     for signe in (1, -1):
         for z in RANGEES_Z.values():
             k += 1
-            pose(f"Banc_Int_{k:02d}", "mobilier.banc", signe * (PELOUSE_X + 3), z,
-                 90 if signe > 0 else 270, variante=k % 4, y=yt)
-    # Trottoir extérieur et esplanade : jardinières à haie et palmier devant certains connecteurs (contre la façade)
+            pose(f"Banc_Int_{k:02d}", "mobilier.banc_parasol", signe * (PELOUSE_X + 3), z, 90 if signe > 0 else 270,
+                 variante=1, y=yt)
+    # 8. Trottoir extérieur : bambous en bac contre un connecteur sur quatre ; banc à ombrelle (et tonneaux un sur
+    #    deux) devant les machiya-boutiques larges (assise tournée vers la rue)
     k = 0
     for e in CEINTURE:
         if e["fonction"] != "connecteur" or e["largeur"] != 8:
             continue
-        idx = int(e["id"].split("-")[-1])
-        if idx % 4 != 1:
+        if int(e["id"].split("-")[-1]) % 4 != 1:
             continue
-        x, z, yaw = cote_vers_monde(e["cote"], e["s"], -4.0)   # contre la façade : d de -7 à -1
+        x, z, yaw = cote_vers_monde(e["cote"], e["s"], -4.0)
         k += 1
-        pose(f"Jardiniere_Ext_{k:02d}", "mobilier.jardiniere", x, z, yaw, variante=k % 4, y=yt,
-             largeur=12, profondeur=6, palmier=True)
-    # Bancs et poubelles du trottoir extérieur, devant les boutiques (assise tournée vers la rue)
+        pose(f"Bambou_Ext_{k:02d}", "nature.bambou", x, z, yaw, variante=k % 3, y=yt, largeur=10, profondeur=5,
+             hauteur=14)
     k = 0
     for e in CEINTURE:
-        if e["fonction"] != "boutique_arche":
+        if e["fonction"] != "machiya" or e["variante"] != 0 or e["largeur"] < 26:
             continue
         k += 1
-        x, z, yaw = cote_vers_monde(e["cote"], e["s"] - 9, -4.0)
-        pose(f"Banc_Ext_{k:02d}", "mobilier.banc", x, z, yaw, variante=k % 4, y=yt)
+        x, z, yaw = cote_vers_monde(e["cote"], e["s"] - 8, -4.5)
+        pose(f"Banc_Ext_{k:02d}", "mobilier.banc_parasol", x, z, yaw, variante=0, y=yt)
         if k % 2:
-            x, z, yaw = cote_vers_monde(e["cote"], e["s"] + 11, -2.0)
-            pose(f"Poubelle_Ext_{k:02d}", "mobilier.poubelle", x, z, yaw, variante=k % 3, y=yt)
-    # Feux tricolores et potelets aux passages piétons (un feu de chaque côté, deux potelets de chaque côté)
+            x, z, yaw = cote_vers_monde(e["cote"], e["s"] + 10, -2.5)
+            pose(f"Tonneaux_Ext_{k:02d}", "mobilier.tonneaux", x, z, yaw, variante=k % 3, y=yt, n=3)
+    # 9. Passages piétons : un poteau à lampion de chaque côté (à la place des feux et des potelets)
     k = 0
     for p in PASSAGES_PIETONS:
         signe = 1 if p["cote"] == "est" else -1
-        for (xa, ds) in ((TROTTOIR_INT_X - 2.5, -(PASSAGE_LARGEUR / 2 + 3.5)), (ROUTE_X + 2.5, PASSAGE_LARGEUR / 2 + 3.5)):
+        for (xa, ds) in ((TROTTOIR_INT_X - 2.5, -(PASSAGE_LARGEUR / 2 + 3.5)),
+                         (ROUTE_X + 2.5, PASSAGE_LARGEUR / 2 + 3.5)):
             k += 1
-            x, z = signe * xa, p["s"] + ds
-            # le feu regarde la route : yaw 270 = avant vers +X, yaw 90 = avant vers -X
-            pose(f"Feu_{k:02d}", "mobilier.feu_tricolore", x, z, 270 if (signe > 0) == (xa < ROUTE_X) else 90,
-                 variante=k % 4, y=yt)
-            for j, dz in enumerate((-1, 1)):
-                pose(f"Potelet_{k:02d}_{j + 1}", "mobilier.potelet", x, p["s"] + dz * (PASSAGE_LARGEUR / 2 + 0.6),
-                     0, variante=0, y=yt)
-    # Parvis des coins de la couronne : palmiers devant chaque repère d'angle, coupole et panneau au trottoir
+            pose(f"Chochin_Passage_{k:02d}", "mobilier.poteau_chochin", signe * xa, p["s"] + ds,
+                 270 if (signe > 0) == (xa < ROUTE_X) else 90, variante=1, y=yt)
+    # 10. Parvis des coins de la couronne : un arbre près du carrefour (NE pin, SE cerisier, SO pin) ; coin NO hanté :
+    #     tombes, sotoba, feux follets, lys rouges (mobilier.cimetiere) et deux arbres morts, hors du disque du piton
     for i, (cle, (cx, cz, yaw)) in enumerate(COINS_CENTRES.items()):
         sx, sz = (1 if cx > 0 else -1), (1 if cz > 0 else -1)
         az = ALIGNEMENT_Z_SUD if sz > 0 else ALIGNEMENT_Z_NORD
         x, z = sx * (ALIGNEMENT_X + 10), sz * (az + 10)
-        pose(f"Palmiers_Coin_{cle.upper()}", "mobilier.groupe_palmiers", x, z, yaw, variante=i, y=NIVEAU_COURONNE,
-             n=2, diametre=8)
-        # (finition : plus de coupole au coin du trottoir extérieur, elle bouchait le passage)
-    # Esplanade nord : deux palmiers au pied du laboratoire (comme les deux arbres au pied de l'écran de la référence)
-    # et quatre jardinières rondes à palmier aux bords du port de nacelles
+        if cle == "no":
+            pose("Cimetiere_NO", "mobilier.cimetiere", x, z, yaw, variante=0, y=yc, largeur=14, profondeur=10)
+            pose("Arbre_Mort_NO_1", "nature.arbre_mort", -298.0, -407.0, yaw, variante=0, y=yc, hauteur=16)
+            pose("Arbre_Mort_NO_2", "nature.arbre_mort", -276.0, -428.0, yaw, variante=1, y=yc, hauteur=13)
+        elif cle == "se":
+            pose(f"Arbre_Coin_{cle.upper()}", "nature.sakura", x, z, yaw, variante=i % 3, y=yc, hauteur=18, rayon=7)
+        else:
+            pose(f"Arbre_Coin_{cle.upper()}", "nature.pin", x, z, yaw, variante=i % 3, y=yc, hauteur=20, rayon=7,
+                 neige=True)
+    # 11. Gardiens : renards sur piédestal aux quatre angles de la pelouse (trottoir intérieur), komainu de part et
+    #     d'autre du torii du centre
+    for i, (x, z) in enumerate(((211, 270), (-211, 270), (211, -300), (-211, -300))):
+        pose(f"Renard_{i + 1}", "mobilier.renard", x, z, 90 if x > 0 else 270, variante=i % 2, y=yt)
     for i, sx in enumerate((-1, 1)):
-        x, z = sx * 48.0, -(ESPLANADE_Z - 9.0)
-        pose(f"Palmiers_Esplanade_{i + 1}", "mobilier.groupe_palmiers", x, z, 180, variante=i + 1,
-             y=NIVEAU_COURONNE, n=2, diametre=8)
-    for i, (x, z) in enumerate(((-124.0, -416.0), (124.0, -416.0), (-124.0, -476.0), (124.0, -476.0))):
-        pose(f"Palmier_Port_{i + 1}", "mobilier.groupe_palmiers", x, z, _yaw_vers(x, z, 0, -446), variante=i,
-             y=NIVEAU_COURONNE, n=1, diametre=6)
-    # Panneaux-pictogrammes : angles de la pelouse (sur le trottoir intérieur) et abords du centre
-    for i, (x, z, picto) in enumerate(((211, 270, "etoile"), (-211, 270, "piece"), (211, -300, "eclair"),
-                                       (-211, -300, "planete"))):
-        pose(f"Panneau_{i + 1}", "mobilier.panneau", x, z, 90 if x > 0 else 270, variante=i % 4, y=yt,
-             picto=picto)
-    for i, (x, z, yaw, picto) in enumerate(((-30, 266, 0, "piece"), (33, 222, 0, "eclair"))):
-        pose(f"Panneau_Centre_{i + 1}", "mobilier.panneau", x, z, yaw, variante=(i + 1) % 4, picto=picto)
-    # Champignons lumineux en bordure intérieure du U (petits, sans collision) ; rien au nord des kiosques (référence)
+        pose(f"Komainu_Portail_{i + 1}", "mobilier.komainu", sx * 14.0, -100.0, 180, variante=i)
+    # 12. Tonneaux de saké près du stand (à la place des panneaux du centre)
+    for i, (x, z, yaw) in enumerate(((-30, 266, 0), (33, 222, 0))):
+        pose(f"Tonneaux_Centre_{i + 1}", "mobilier.tonneaux", x, z, yaw, variante=i, n=4)
+    # 13. Petites lanternes de sol (oki-dōrō, variante 2) en bordure intérieure du U, sans PointLight
     k = 0
     for z in (-130, -70, 200):
         for signe in (1, -1):
             k += 1
-            pose(f"Champignon_{k:02d}", "mobilier.champignon_lumineux", signe * 37, z, 0, variante=k % 2)
-    # Rambardes blanches à boules : aux quatre angles du trottoir intérieur, le long de la bordure (garde-corps
-    # de carrefour, parallèles à la rue : elles ne barrent pas le trottoir), deux tronçons de 16 par angle
+            pose(f"Lanterne_Sol_{k:02d}", "mobilier.toro", signe * 37, z, 90 if signe > 0 else 270, variante=2)
+    # 14. Garde-corps laqués rouge aux quatre angles du trottoir intérieur, le long de la bordure
     k = 0
     for sx, sz in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
         k += 1
         pz = PELOUSE_Z_SUD if sz > 0 else PELOUSE_Z_NORD
         tz = TROTTOIR_INT_Z_SUD if sz > 0 else TROTTOIR_INT_Z_NORD
-        pose(f"Rambarde_{k}a", "mobilier.rambarde", sx * (TROTTOIR_INT_X - 1.8), sz * (pz - 9), 90,
-             variante=0, y=yt, longueur=16)
-        pose(f"Rambarde_{k}b", "mobilier.rambarde", sx * (PELOUSE_X - 9), sz * (tz - 1.8), 0,
-             variante=0, y=yt, longueur=16)
-    # Bande arrière des parcelles (juge : arbres observés en (-197 ; 89) et (-196 ; -87), par symétrie (±198 ; ±88)) :
-    # un petit palmier de 16 en bac de Ø 5, couronne réduite (portée 0,65, rayon ≈ 5) qui ne passe pas au-dessus des
-    # parcelles (|x| ≤ 191). Posés en dernier : le tirage aléatoire des autres objets ne change pas.
+        pose(f"Cloture_{k}a", "mobilier.cloture", sx * (TROTTOIR_INT_X - 1.8), sz * (pz - 9), 90, variante=1, y=yt,
+             longueur=16)
+        pose(f"Cloture_{k}b", "mobilier.cloture", sx * (PELOUSE_X - 9), sz * (tz - 1.8), 0, variante=1, y=yt,
+             longueur=16)
+    # 15. Bande arrière des parcelles (±198 ; ±88) : bambous étroits (ils ne débordent pas sur les parcelles)
     k = 0
     for sz in (1, -1):
         for signe in (1, -1):
             k += 1
             x, z = signe * 198.0, sz * 88.0
-            pose(f"Palmier_Arriere_{k}", "mobilier.groupe_palmiers", x, z, _yaw_vers(x, z, 0, z), variante=k % 4,
-                 n=1, diametre=5, hauteur=16, portee=0.65)
+            pose(f"Bambou_Arriere_{k}", "nature.bambou", x, z, _yaw_vers(x, z, 0, z), variante=k % 3, largeur=6,
+                 profondeur=4, hauteur=16)
+    # 16. Esplanade nord (STYLE § 4.E) : grand torii (centre.portail variante 1 : shimenawa et zigzags de papier
+    #     vierges), 4 lanternes de pierre (les 2 près du sanctuaire allumées), komainu au pied des marches, étang au
+    #     pont rouge et à la fontaine (ouest), cerisiers, pruniers et un pin (est)
+    T, E = ESPLANADE["torii"], ESPLANADE["etang"]
+    pose("Grand_Torii", "centre.portail", T["x"], T["z"], 180, variante=1, y=yc, prov=("rect", 34, 4, 46, 0),
+         hauteur=T["hauteur"], ecart=T["ecart"], lumiere=False)
+    for i, (x, z, lum) in enumerate(((-16, -438, False), (16, -438, False), (-16, -470, True), (16, -470, True))):
+        pose(f"Toro_Esplanade_{i + 1}", "mobilier.toro", x, z, 270 if x < 0 else 90, variante=0, y=yc,
+             echelle=1.3, lumiere=lum)
+    for i, sx in enumerate((-1, 1)):
+        pose(f"Komainu_Esplanade_{i + 1}", "mobilier.komainu", sx * 18.0, -484.0, 180, variante=i, y=yc,
+             echelle=1.4)
+    pose("Etang_Esplanade", "falaises.etang_pont", E["x"], E["z"], E["yaw"], variante=0, y=yc,
+         prov=("rect", E["largeur"], E["profondeur"], 0.3, 0), largeur=E["largeur"], profondeur=E["profondeur"])
+    for i, (f, x, z, v, p) in enumerate((("nature.sakura", 52.0, -428.0, 0, {"hauteur": 16, "rayon": 7}),
+                                          ("nature.prunier", 84.0, -462.0, 1, {"hauteur": 11, "rayon": 5}),
+                                          ("nature.sakura", 116.0, -432.0, 2, {"hauteur": 15, "rayon": 6}),
+                                          ("nature.prunier", 40.0, -474.0, 0, {"hauteur": 10, "rayon": 4}),
+                                          ("nature.pin", 124.0, -476.0, 1, {"hauteur": 18, "rayon": 6, "neige": True}),
+                                          ("nature.rocher", 66.0, -478.0, 0, {"largeur": 6, "hauteur": 4}))):
+        pose(f"Arbre_Esplanade_{i + 1}" if f != "nature.rocher" else "Rocher_Esplanade", f, x, z, 180, variante=v,
+             y=yc, **p)
     return m
 
 
@@ -1052,124 +1168,165 @@ REPERES = _reperes()
 # 9. Vues de rendu (caméra, cible, champ vertical en degrés) ; résolutions conseillées dans SPECS.md
 # =====================================================================================================
 VUES = {
-    # les deux captures de l'utilisateur, à reproduire exactement (2000 × 1077 et 2000 × 1050, ou moitié)
+    # les deux captures de l'utilisateur, à reproduire exactement (2000 × 1077 et 2000 × 1050, ou moitié) : ne
+    # jamais les déplacer
     "capture1": ((2.03, 66.1, 319.0), (-2.06, 18.23, 231.29), 70.6),
     "capture2": ((156.2, 52.7, 361.3), (112.97, 16.7, 278.62), 69.3),
-    # le joueur à l'apparition, caméra Roblox par défaut (12,5 derrière, regard vers le nord)
+    # le joueur à l'apparition, caméra Roblox par défaut (12,5 derrière, regard vers le nord) : les yeux de l'île
+    # juste sous le haut du cadre (20,6° pour un haut à 23,7°)
     "joueur": ((0.0, 8.0, 217.5), (0.0, 5.5, 205.0), 70.0),
-    # l'œuf au-dessus de la fenêtre nord, vu de la pelouse
-    "ciel": ((0.0, 8.0, 217.5), (0.0, 300.0, -900.0), 62.0),
-    "oeuf": ((0.0, 30.0, -250.0), (0.0, 440.0, -900.0), 46.0),
+    # l'île entière vue de l'apparition : lune en haut à gauche derrière la corne ouest, tours de la fenêtre en bas
+    "ciel": ((0.0, 8.0, 217.5), (0.0, 420.0, -1000.0), 58.0),
+    # l'île de près depuis l'esplanade : yeux, dents, lueur de la bouche, rubans, lanternes de la racine
+    "onigashima": ((0.0, 30.0, -250.0), (0.0, 440.0, -1000.0), 50.0),
     # rues et couronne
-    # (livraison) depuis la voie intérieure de la route est, dans le sens de la circulation : front de rue à droite,
-    # trottoir intérieur et pelouse à gauche ; la file de nacelles de la route ne passe plus devant l'œuf
+    # depuis la voie intérieure de la route est, dans le sens de la circulation : rangées de lanternes, poteaux sur
+    # les planches, guirlandes au-dessus de 45, le donjon du coin NE au bout de la rue
     "rue": ((228.0, 8.0, 205.0), (236.0, 32.0, -40.0), 66.0),
+    # le donjon du coin NE, ses rangées de fenêtres et la brume à sa taille ; l'île au bord gauche
     "coin": ((140.0, 18.0, -225.0), (311.0, 120.0, -442.0), 66.0),
-    # pendant de capture1 vers le sud, symétrique par rapport au milieu de la pelouse (z -17,5)
+    # pendant de capture1 vers le sud : la ville-château (donjons, pagodes, grande porte), le côté le plus chaud
     "nord": ((0.0, 66.1, -354.0), (0.0, 18.23, -266.3), 70.6),
-    # l'esplanade nord, son laboratoire et l'œuf au-dessus, depuis la marge nord de la pelouse (livraison : visée
-    # relevée, la cassure de l'œuf entre dans le cadre)
-    "esplanade": ((-40.0, 9.0, -318.0), (0.0, 80.0, -560.0), 68.0),
+    # l'esplanade : torii, étang, pont, sanctuaire, et le crâne juste au-dessus (la vue proche la plus effrayante)
+    "esplanade": ((-40.0, 9.0, -318.0), (0.0, 150.0, -620.0), 70.0),
     "centre": ((32.0, 34.0, 292.0), (-4.0, 6.0, 170.0), 60.0),
-    # (livraison) plus haute (32° de plongée) : la skyline lointaine du sud, au premier plan, ne masque plus la couronne
-    "aerienne_sud": ((595.0, 978.0, 980.0), (0.0, 130.0, -240.0), 50.0),
-    # vue d'ensemble depuis le côté du soleil (-X / +Z) : toute la carte et l'œuf au fond (la vue « aerienne »
-    # calculée par rendu.py se cadre sur l'emprise de toutes les pièces, ciel compris : la carte y serait petite)
-    "aerienne": ((-500.0, 520.0, 720.0), (0.0, 100.0, -330.0), 50.0),
+    # vues d'ensemble : la couronne illuminée dans la couronne de falaises, l'île et ses rubans au nord
+    "aerienne_sud": ((595.0, 978.0, 980.0), (0.0, 130.0, -300.0), 52.0),
+    "aerienne": ((-500.0, 520.0, 720.0), (0.0, 160.0, -420.0), 54.0),
     # dessus quasi orthographique de la carte seule, esplanade et couronne du fond comprises (z -572 → 447 ; le haut
     # de l'image = nord) ; rendre en 1200 × 1500 (plan.RESOLUTIONS)
     "plan_carte": ((0.0, 4500.0, -62.5), (0.0, 0.0, -62.55), 13.4),
 }
 RESOLUTIONS = {"capture1": (2000, 1077), "capture2": (2000, 1050), "plan_carte": (1200, 1500)}
-# Ambiance par défaut de cette carte : « nuit » (nuit japonaise : ciel indigo, lune, brume violette, lanternes) ou
-# « jour ». rendu.py et apercu.py la prennent sauf option --ambiance ; carte.meta() la transmet à roblox_export.luau
-# (éclairage de la place de démo, option --ambiance du script pour forcer l'autre).
+# Ambiance par défaut de cette carte : « nuit » (ciel indigo, lune du moteur, brume violette, lanternes) ; rendu.py
+# et apercu.py la prennent sauf option --ambiance ; carte.meta() la transmet à roblox_export.luau (place de démo).
 AMBIANCE = "nuit"
 
 # =====================================================================================================
-# 10. Budgets (pièces, Neon, verre/transparentes) — plafonds par module ; la carte entière ≤ 24 000 / 1 500 / 400
+# 10. Budgets (pièces, Neon, transparentes, lumières) — plafonds par module et par appel ; carte entière ≤ 24 000 /
+#     1 500 / 400 / 160 lumières (STYLE § 4.H et § 3.4 ; but ≈ 21 000 pièces réelles)
 # =====================================================================================================
 BUDGET_CARTE = {"pieces": 24000, "neon": 1500, "transparentes": 400, "cible": 21000}
 # Lumières : pièces qui portent une PointLight (champ `lumiere` du kit) dans toute la carte ; carte.py --stats les
 # compte (« lumieres ») et signale un dépassement dans « hors_budget ».
 BUDGET_LUMIERES = 160
 BUDGETS = {
-    # module: (pièces, Neon, transparentes) — totaux de tout ce que le module pose sur la carte
-    "carte": (2400, 40, 60),           # sol, routes, trottoirs, bordures, marquages, mur de fond, repères, tubes
-    "tours_rondes": (4400, 400, 40),
-    "tours_formes": (5200, 450, 30),
-    "ciel": (1300, 220, 60),
-    "tapis+centre": (1400, 160, 12),
-    "mobilier": (4800, 220, 30),       # poses de carte.py (MOBILIER) ; +200 (plan final : palmiers des écarts, esplanade)
-    "esplanade": (500, 60, 12),        # front du laboratoire, port de nacelles (assets/esplanade.py, finition)
+    # module: (pièces, Neon, transparentes) — totaux de tout ce que le module pose sur la carte (somme 22 100)
+    "carte": (2800, 20, 60),           # sol, routes, trottoirs, bordures, marquages, mur de fond, limites, repères
+    "onigashima": (900, 180, 6),       # l'île (une pose)
+    "ciel": (1200, 300, 60),           # nuages, brumes, lanternes volantes, couronne lointaine, guirlandes
+    "falaises": (2800, 110, 20),       # pitons (socles), amas rocheux, repères katana et ombrelle, étang de l'esplanade
+    "edifices": (5400, 270, 20),       # pagodes, donjons, tours de guet, temples sur pilotis, sanctuaire, tours de baie
+    "maisons": (4600, 330, 10),        # front de rue (rang 1) et grande porte du sud
+    "tapis+centre": (1400, 110, 12),   # tapis, pièces du centre, grand torii de l'esplanade
+    "nature": (1300, 10, 10),          # arbres, bambous, rochers
+    "mobilier": (1700, 120, 20),       # lanternes, bancs, tonneaux, clôtures, gardiens, coin hanté
 }
-# Plafond par appel (pièces, Neon, transparentes). « L » = largeur du connecteur.
+# Lumières par module (plafonds ; total 132, 28 de marge sous BUDGET_LUMIERES pour l'intégrateur)
+BUDGET_LUMIERES_MODULE = {"carte": 0, "onigashima": 5, "ciel": 0, "falaises": 28, "edifices": 20, "maisons": 48,
+                          "tapis+centre": 9, "nature": 0, "mobilier": 22}
+# Plafond par appel (pièces, Neon, transparentes) : nombre, ou formule en L (largeur ou longueur) et n ; un dict
+# donne un plafond par variante ; params « coin » = True : × 1,3 (pièces et Neon).
 BUDGET_FONCTION = {
-    "tours_rondes.tour_galettes": (140, 40, 0),
-    "tours_rondes.tour_champignon": (110, 0, 0),
-    "tours_rondes.tour_soucoupe": (100, 14, 1),
-    "tours_rondes.tour_tete_boule": (100, 0, 0),
-    "tours_rondes.tour_pneus": (220, 40, 0),
-    "tours_rondes.tour_ruban": (200, 12, 0),
-    "tours_rondes.tour_bulbe": (60, 0, 6),
-    "tours_rondes.tour_fusee": (50, 1, 0),
-    "tours_rondes.tour_hublots": (60, 6, 0),
-    "tours_formes.tour_manette": (160, 8, 0),
-    "tours_formes.cone_etoile": (70, 0, 0),
-    "tours_formes.tour_damier": (140, 8, 0),
-    "tours_formes.tour_bourrelets": (120, 40, 0),
-    "tours_formes.tour_bureaux": (100, 6, 0),
-    "tours_formes.plateau_disques": (90, 12, 2),
-    "tours_formes.tour_anneau": (55, 8, 0),
-    "tours_formes.boutique_arche": (65, 4, 0),
-    "tours_formes.kiosque": (50, 6, 0),
-    "tours_formes.connecteur": ("14 + 0.7 L", 1, 0),
-    "ciel.oeuf_labo": (320, 90, 4),
-    "ciel.cable": (22, 8, 0),
-    "ciel.nacelle": (12, 1, 1),
-    "ciel.piece_or": (2, 0, 0),
-    "ciel.dirigeable": (60, 6, 0),
-    "ciel.cumulus": (30, 0, 0),
-    "ciel.skyline_lointaine": (260, 0, 0),
-    "esplanade.front_labo": (260, 40, 4),
-    "esplanade.aire_nacelle": (40, 9, 1),
-    "centre.portail_anneau": (40, 4, 1),
-    "tapis.tapis": (480, 40, 0),
-    "tapis.portail": (90, 12, 1),
-    "centre.stand_vente": (96, 6, 0),           # +4 méridiens du dôme (finition)
-    "centre.machine": (50, 6, 1),
-    "centre.monument": (120, 20, 0),
-    "centre.vitrine": (60, 10, 0),
-    "centre.panneau_quetes": (25, 4, 2),
-    "centre.apparition": (40, 16, 0),
-    "mobilier.lampadaire": (10, 1, 0),
-    "mobilier.groupe_palmiers": ("16 + 28 n", 0, 0),
-    "mobilier.palmier": (28, 0, 0),
-    "mobilier.jardiniere": (70, 0, 0),
-    "mobilier.banc": (10, 0, 0),
-    "mobilier.poubelle": (6, 0, 0),
-    "mobilier.feu_tricolore": (14, 3, 0),
-    "mobilier.potelet": (5, 0, 0),
-    "mobilier.coupole_miniature": (14, 0, 1),
-    "mobilier.panneau": (14, 3, 0),
-    "mobilier.champignon_lumineux": (11, 5, 0),
-    "mobilier.rambarde": ("1 + 5 par travée de 8", 0, 0),
+    "onigashima.ile_onigashima": (900, 180, 6),
+    "ciel.nuage_volute": (40, 6, 0),
+    "ciel.bande_brume": (16, 16, 0),
+    "ciel.lanternes_volantes": ("3 n", "n", 0),
+    "ciel.couronne_lointaine": (300, 30, 0),
+    "ciel.guirlande": (32, 14, 0),
+    "falaises.piton": (70, 4, 2),
+    "falaises.amas_rochers": (190, 8, 4),
+    "falaises.repere_katana": (260, 14, 2),
+    "falaises.repere_parasol": (260, 18, 2),
+    "falaises.etang_pont": (170, 12, 6),
+    "edifices.pagode": {0: (140, 8, 0), 1: (170, 10, 0), 2: (100, 6, 0), 3: (150, 8, 1)},
+    "edifices.donjon": (210, 18, 0),
+    "edifices.yagura": {0: (130, 8, 0), 1: (90, 5, 0)},
+    "edifices.temple_pilotis": (170, 10, 0),
+    "edifices.sanctuaire": (260, 24, 4),
+    "maisons.machiya": ("30 + L", 9, 0),
+    "maisons.kura": (40, 0, 0),
+    "maisons.auberge": (85, 10, 0),
+    "maisons.connecteur": ("10 + 0.5 L", 1, 0),
+    "maisons.passage_sanctuaire": ("20 + 0.5 L", 3, 0),
+    "maisons.romon": (280, 16, 0),
+    "tapis.tapis": (520, 40, 0),
+    "centre.stand_vente": (100, 8, 0),
+    "centre.machine": (50, 2, 0),
+    "centre.monument": (110, 6, 0),
+    "centre.panneau_quetes": (25, 0, 0),
+    "centre.podium": (70, 8, 0),
+    "centre.apparition": (40, 4, 0),
+    "centre.portail": {0: (24, 2, 0), 1: (40, 2, 0)},
+    "centre.kiosque": (60, 4, 0),
+    "nature.sakura": (20, 0, 0),
+    "nature.pin": (25, 0, 0),
+    "nature.prunier": (30, 0, 0),
+    "nature.erable": (14, 0, 0),
+    "nature.bambou": (20, 0, 0),
+    "nature.arbre_mort": (14, 0, 0),
+    "nature.rocher": (10, 0, 0),
+    "mobilier.toro": (12, 1, 0),
+    "mobilier.lanterne_poteau": (6, 1, 0),
+    "mobilier.poteau_chochin": (8, 2, 0),
+    "mobilier.banc_parasol": (22, 0, 0),
+    "mobilier.tonneaux": ("2 + 3 n", 0, 0),
+    "mobilier.cloture": ("2 + 0.75 L", 0, 0),
+    "mobilier.komainu": (18, 0, 0),
+    "mobilier.renard": (18, 1, 0),
+    "mobilier.cimetiere": (70, 6, 0),
 }
+# Lumières (PointLight) au plus par appel ; « coin » : +1 ; un paramètre lumiere=False doit donner 0
+LUMIERES_FONCTION = {
+    "onigashima.ile_onigashima": 5,
+    "falaises.piton": 1, "falaises.amas_rochers": 1, "falaises.repere_katana": 2, "falaises.repere_parasol": 2,
+    "falaises.etang_pont": 1,
+    "edifices.pagode": 0, "edifices.donjon": 1, "edifices.yagura": {0: 1, 1: 0}, "edifices.temple_pilotis": 0,
+    "edifices.sanctuaire": 1,
+    "maisons.machiya": 1, "maisons.kura": 0, "maisons.auberge": 1, "maisons.connecteur": 0,
+    "maisons.passage_sanctuaire": 1, "maisons.romon": 2,
+    "centre.stand_vente": 2, "centre.machine": 1, "centre.monument": 1, "centre.apparition": 1, "centre.portail": 2,
+    "centre.kiosque": 1,
+    "mobilier.toro": 1, "mobilier.cimetiere": 1,
+}
+
+
+def _formule(v, p: dict) -> float:
+    """Plafond numérique : nombre, ou formule « a + b L » / « a n » (L = largeur ou longueur, n = nombre)."""
+    if not isinstance(v, str):
+        return float(v)
+    var = {"L": float(p.get("largeur", p.get("longueur", 8.0))), "n": float(p.get("n", 7))}
+    total = 0.0
+    for terme in v.split("+"):
+        mots = terme.split()
+        if len(mots) == 1:
+            total += var[mots[0]] if mots[0] in var else float(mots[0])
+        else:
+            total += float(mots[0]) * var[mots[1]]
+    return total
 
 
 def budget_appel(fonction: str, params: dict | None = None, variante: int = 0) -> tuple[float, float, float]:
     """Plafond (pièces, Neon, transparentes) d'un appel, formules résolues avec ses paramètres."""
     p = params or {}
-    pieces, neon, transp = BUDGET_FONCTION[fonction]
-    if fonction == "ciel.piece_or" and variante == 1:
-        pieces = 8                      # une pièce sur quatre porte une petite étoile en relief (SPECS.md)
-    if fonction.endswith("connecteur"):
-        pieces = 14 + 0.7 * p.get("largeur", 8)
-    elif fonction.endswith("groupe_palmiers"):
-        pieces = 16 + 28 * p.get("n", 2)
-    elif fonction.endswith("rambarde"):
-        pieces = 1 + 5 * math.ceil(p.get("longueur", 16) / 8)
+    b = BUDGET_FONCTION[fonction]
+    if isinstance(b, dict):
+        b = b[variante % len(b)]
+    pieces, neon, transp = (_formule(x, p) for x in b)
+    if p.get("coin"):
+        pieces, neon = pieces * 1.3, neon * 1.3
     return (pieces, neon, transp)
+
+
+def lumieres_appel(fonction: str, params: dict | None = None, variante: int = 0) -> int:
+    """Plafond de lumières (PointLight) d'un appel."""
+    p = params or {}
+    v = LUMIERES_FONCTION.get(fonction, 0)
+    if isinstance(v, dict):
+        v = v[variante % len(v)]
+    if p.get("lumiere") is False:
+        return 0
+    return int(v) + (1 if p.get("coin") else 0)
 
 # =====================================================================================================
 # 11. Outils de géométrie (sans bpy)
@@ -1329,6 +1486,7 @@ def chevrons() -> list[dict]:
 def resume() -> dict:
     from collections import Counter
     par_fonction = Counter(f"{e['module']}.{e['fonction']}" for e in CEINTURE)
+    socles = Counter(f"{e['socle']['module']}.{e['socle']['fonction']}" for e in CEINTURE if e.get("socle"))
     return {
         "pelouse": (2 * PELOUSE_X, PELOUSE_Z_SUD + PELOUSE_Z_NORD),
         "facades": (2 * ALIGNEMENT_X, ALIGNEMENT_Z_SUD + ALIGNEMENT_Z_NORD),
@@ -1336,8 +1494,13 @@ def resume() -> dict:
         "tapis_longueur_axe": round(longueur_polyligne(TAPIS_AXE), 2),
         "ceinture": len(CEINTURE),
         "ceinture_par_fonction": dict(sorted(par_fonction.items())),
-        "tubes": len(TUBES), "nacelles": len(NACELLES), "pieces_or": len(PIECES_OR),
-        "mobilier": len(MOBILIER), "reperes": len(REPERES),
+        "socles": dict(socles),
+        "nuages": len(NUAGES), "brumes": len(BRUMES), "guirlandes": len(GUIRLANDES),
+        "lanternes_volantes": sum(g["n"] for g in LANTERNES_VOLANTES),
+        "couronne_lointaine": len(COURONNE_LOINTAINE),
+        "mobilier": len(MOBILIER),
+        "mobilier_par_fonction": dict(sorted(Counter(m["fonction"] for m in MOBILIER).items())),
+        "reperes": len(REPERES),
     }
 
 
