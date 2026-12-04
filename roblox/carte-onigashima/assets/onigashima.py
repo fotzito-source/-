@@ -405,7 +405,7 @@ def _fleche(b, x, z, y0, h, w, rng, couleurs, incl, etages=1):
     dec = rng.uniform(-0.25, 0.25) * w_top
     for sgn in (-1, 1):
         larg = w_top / 2 + sgn * dec
-        ctr = top + R @ np.array([sgn * (w_top / 2 - larg / 2), hp / 2 - 0.01 * w_top, 0])
+        ctr = top + R @ np.array([sgn * (w_top / 2 - larg / 2), hp / 2 - (0.012 if sgn > 0 else 0.01) * w_top, 0])
         b.part("wedge", (w_top * 0.85 * (0.95 if sgn > 0 else 0.97), hp, larg), tuple(ctr), R @ rot_y(-90 * sgn),
                couleurs[1] if sgn > 0 else shade(couleurs[0], 1.08), name="Fleche_pointe", **SANS)
 
@@ -670,28 +670,31 @@ def _eclairs(b, F):
 
 
 def _ombrelle(b, F, cx, cz, y0, lum=None):
-    """Ombrelle rouge géante (réf. 3) : mât, cône peu profond de 14 coins laqués, dessous sombre, bouton crème,
-    12 lampions aux bouts des baleines. ≈ 43 pièces, 12 Neon."""
+    """Ombrelle rouge géante (réf. 3) : mât, cône peu profond de 14 coins laqués (studs dessus), dessous sombre
+    éclairé par une lumière (lueur rouge des lampions), bouton crème, 12 lampions aux bouts des baleines.
+    ≈ 44 pièces, 12 Neon, 1 lumière."""
     f = F
     r = 0.35 * f
-    hmat = 0.82 * f
-    b.cyl((cx, y0 + hmat / 2, cz), 2.2, hmat, C("bois_sombre"), name="Mat", **SANS)
+    hmat = 0.86 * f
+    b.cyl((cx, y0 + hmat / 2, cz), 2.4, hmat, C("bois_sombre"), name="Mat", **SANS)
     yc = y0 + hmat
     hc = 0.11 * f
     n = 14
     for k in range(n):
         a = 360.0 * k / n
-        w = 2 * r * math.sin(math.pi / n) * 1.08
+        w = 2 * r * math.sin(math.pi / n) * (1.08 + 0.012 * (k % 2))
         R = rot_y(a)
-        ctr = np.array([0.0, yc - hc / 2, 0.0]) + R @ np.array([0, 0, -r / 2])
+        ctr = np.array([0.0, yc - hc / 2 + 0.03 * k, 0.0]) + R @ np.array([0, 0, -r / 2])
         b.part("wedge", (w, hc, r), (cx + ctr[0], ctr[1], cz + ctr[2]), R, C("laque_rouge") if k % 2 == 0 else
                shade(C("laque_rouge"), 0.86), studs=("Top",), name="Toile")
     b.cyl((cx, yc - hc - 0.3, cz), r * 0.93, 0.6, C("laque_rouge_ombre"), name="Dessous", **SANS)
-    b.ball((cx, yc + 1.5, cz), 3.2, C("papier"), name="Bouton", **SANS)
+    b.ball((cx, yc + 1.5, cz), 3.4, C("papier"), name="Bouton", **SANS)
+    if lum:
+        b.point_lumineux((cx, yc - hc - 9.0, cz), lum, name="Lueur_ombrelle")
     for k in range(12):
         a = math.radians(360.0 * k / 12 + 7)
         x, z = cx + math.cos(a) * r * 0.96, cz + math.sin(a) * r * 0.96
-        _chochin(b, x, yc - hc - 0.2, z, r=2.4, h=5.5, lum=lum if k == 3 else None)
+        _chochin(b, x, yc - hc - 0.2, z, r=2.6, h=6.0)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -726,7 +729,7 @@ def ile_onigashima(b, variant=0, F=170.0, **params):
                     lum=lumiere(L_FENETRE, 40, 2.5))
     if variant == 2:
         with b.group("Ombrelle"):
-            _ombrelle(b, f, 1.40 * f, 0.16 * f, -0.012 * f, lum=lumiere(L_LANTERNE, 30, 2))
+            _ombrelle(b, f, 1.46 * f, 0.08 * f, -0.012 * f, lum=lumiere(L_LANTERNE, 40, 2.5))
     with b.group("Rubans"):
         # bas : descend de l'arrière (haut, au-dessus de la ligne des 9° vue de l'apparition) vers un seul passage
         # devant, en biais sur les gradins (jamais devant le visage), ondulé
