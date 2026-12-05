@@ -24,7 +24,9 @@ from kit import bornes, rot_x, rot_y, rot_z, shade, varier
 from palette import c
 
 PETIT = {"collide": False, "shadow": False}      # détails fins : ni collision ni ombre
-FEUILLE = {"collide": False}                      # feuillage, fleurs, neige : sans collision (ombre gardée)
+FEUILLE = {"collide": False}
+SAKURA_HAUT = ("#FF9FCB", "#FFD0E6")              # boules du haut des cerisiers : roses vifs, lisibles de nuit
+NEIGE_VIVE = "#EEF2FF"                             # neige des pins : blanc franc, lisible à 100 studs et plus                      # feuillage, fleurs, neige : sans collision (ombre gardée)
 
 
 def _rng(b):
@@ -95,6 +97,8 @@ def _couronne(b, rng, h, R, yb, motif, rb, couleurs, decalage=(0.0, 0.0), nom="F
         y = yb + r + w * max(0.0, (h - yb - 2 * r))
         y = min(y, h - r)
         col = couleurs[2] if w >= 0.7 else (couleurs[1] if w >= 0.38 else couleurs[0])
+        if len(couleurs) > 3 and w >= 0.85:          # tout en haut : le rose le plus clair (lu la nuit)
+            col = couleurs[3]
         p = (ox + dx, y, oz + dz)
         b.ball(p, r, varier(col, rng, 0.03), name=nom, **FEUILLE)
         centres.append((p, r))
@@ -122,7 +126,7 @@ def sakura(b, variant=0, hauteur=14.0, rayon=7.0, **params):
     b.cyl_entre(k, f, rt * 0.85, tr, name="Tronc")
     # Couronne
     motif = _MOTIFS_SAKURA[v]
-    couleurs = (c("sakura_ombre"), c("sakura"), c("sakura_claire"))
+    couleurs = (c("sakura_ombre"), c("sakura"), SAKURA_HAUT[0], SAKURA_HAUT[1])   # dessus plus vif (nuit)
     centres = _couronne(b, rng, h, R, yb, motif, rb, couleurs, dec)
     # Branches : de la fourche vers les boules basses de la couronne (on les voit sous les fleurs)
     rbr = 0.016 * h + 0.2
@@ -201,10 +205,10 @@ def _plateau_pin(b, rng, centre, rp, dirx, dirz, neige: bool, bosse: bool, clair
     if neige:
         ex, ez = (dirx, dirz) if (dirx or dirz) else _pol(rng.uniform(0, 360), 1.0)
         ox, oz = 0.2 * rp * ex, 0.2 * rp * ez
-        b.cyl((x + ox, y + 0.55 + 0.25, z + oz), 0.74 * rp, 0.5, c("neige"), studs="top", name="Neige", **FEUILLE)
+        b.cyl((x + ox, y + 0.55 + 0.4, z + oz), 0.74 * rp, 0.8, NEIGE_VIVE, studs="top", name="Neige", **FEUILLE)
         if bosse:
             b.ellipsoid((x + 0.58 * rp * ex, y + 0.15, z + 0.58 * rp * ez), (0.95 * rp, 1.8, 0.82 * rp),
-                        c("neige"), rot=math.degrees(math.atan2(-ex, -ez)) + 90, name="Neige", **PETIT)
+                        NEIGE_VIVE, rot=math.degrees(math.atan2(-ex, -ez)) + 90, name="Neige", **PETIT)
 
 
 def pin(b, variant=0, hauteur=16.0, rayon=6.0, neige=True, **params):

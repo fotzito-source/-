@@ -567,8 +567,9 @@ LUNE = {"elevation": 28.0, "azimut": 350.0, "couleur": (0.62, 0.68, 1.0), "energ
         "disque": 18.0, "eclat": 1.3, "teinte": (0.86, 0.88, 1.0)}
 # Lumière d'ambiance (ce que le ciel donne aux faces à l'ombre, comme Lighting.OutdoorAmbient) : violette, plus
 # claire venant du haut ; force = multiplicateur des deux couleurs : les façades en contre-jour (lune au nord)
-# restent lisibles, jamais noires (0,24 : plus sombre et inquiétant ; 0,32 : plus lisible)
-AMBIANT_NUIT = {"haut": (0.26, 0.20, 0.62), "bas": (0.10, 0.07, 0.22), "force": 0.28}
+# restent lisibles, jamais noires (0,24 : plus sombre et inquiétant ; 0,32 : plus lisible, retenu pour que le sol
+# et les façades se lisent au pied du joueur)
+AMBIANT_NUIT = {"haut": (0.26, 0.20, 0.62), "bas": (0.10, 0.07, 0.22), "force": 0.32}
 # Brume violette de distance : brouillard exponentiel en hauteur, épais au ras du sol et presque nul vers 300 studs
 # (l'île volante reste nette), calculé dans le matériau pour chaque rayon caméra (aucun liseré autour des
 # silhouettes, pas de brume sur le ciel). distance = studs au ras du sol pour une épaisseur optique de 1 ;

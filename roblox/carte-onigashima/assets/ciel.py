@@ -262,7 +262,7 @@ def bande_brume(b, variant: int = 0, longueur: float = 120.0, hauteur: float = 6
             h0 = haut_de(s_end)
             r0 = (1.8 if Rc > 0 else 2.2) * H                     # rayon de départ (≈ 2 hauteurs : une boucle, pas un « C »)
             Cc = E + up * r0
-            m = 6 if Rc > 0 else 7                               # crochet des bandes de taille : 6 segments
+            m = 5 if Rc > 0 else 6                               # crochet : 5-6 segments (marge de Neon du module)
             tour = math.radians(340.0 if Rc > 0 else 360.0)
             pts = []
             for j in range(m + 1):
@@ -385,6 +385,14 @@ def _mesa(b, W, D, h, col, neige, cascades, rng):
     with b.at((rng.uniform(-0.06, 0.06) * W, 0, rng.uniform(0.0, 0.1) * D), yaw=yaw0 + rng.uniform(-14, 14)):
         b.wedge((-0.22 * W, 0.78 * h, -0.38 * D), (0.22 * W, h, 0.38 * D),
                 c("lointain_neige") if neige else shade(col, 1.04), down="+z", name="Falaise_sommet", **CIEL)
+    # sommet brisé : un ressaut étagé d'un côté du coin, une dent déchiquetée (coin) plus basse de l'autre
+    sgn = 1 if rng.random() < 0.5 else -1
+    b.part("block", (0.20 * W, 0.16 * h, 0.66 * D), (sgn * 0.20 * W, 0.78 * h, rng.uniform(-0.08, 0.05) * D),
+           rot_y(yaw0 + rng.uniform(-18, 18)), shade(col, 0.95), name="Falaise_ressaut", **CIEL)
+    with b.at((-sgn * 0.21 * W, 0.70 * h, 0), yaw=yaw0 + rng.uniform(-25, 25)):
+        b.wedge((-0.08 * W, 0.0, -0.24 * D), (0.08 * W, 0.15 * h, 0.24 * D),
+                c("lointain_neige") if neige else shade(col, 1.10), down="+x" if sgn > 0 else "-x",
+                name="Falaise_dent", **CIEL)
     for sx in (-1, 1):
         hh = rng.uniform(0.62, 0.78) * h
         _epaule(b, sx * rng.uniform(0.38, 0.42) * W, rng.uniform(0.0, 0.15) * D, rng.uniform(0.26, 0.34) * W,
@@ -416,6 +424,12 @@ def _pic(b, W, D, h, col, neige, rng):
         if i < 2:                       # pointe en losange centrée sur le haut de l'aiguille (moitié basse dedans)
             _pointe(b, top[0], top[1], top[2], 0.62 * w * s, c("lointain_neige") if neige else shade(col, 1.22),
                     yaw=yaw)
+
+
+# Teintes propres à la couronne (finition) : violets sombres, pour que les mesas ne se lisent plus comme des cubes
+# gris vus d'avion ; mer sombre sous tout le monde (jamais vue de la rue : sous le sol de la carte)
+COURONNE_AVANT, COURONNE_ARRIERE = "#4A4268", "#3A3458"
+MER, ECUME_MER = "#1C1A3A", "#4A4290"
 
 
 # Bandes de brume au pied de la couronne lointaine (kasumi des estampes) : Neon `brume`, 1 segment chacune, entre le
@@ -466,7 +480,7 @@ def couronne_lointaine(b, variant: int = 0, massifs=None, **params) -> dict:
             x, z, h = float(m["x"]), float(m["z"]), float(m["h"])
             W, D = float(m["largeur"]), float(m["profondeur"])
             forme = int(m.get("forme", 0))
-            col = c("lointain_1") if int(m.get("teinte", 0)) == 0 else c("lointain_2")
+            col = COURONNE_AVANT if int(m.get("teinte", 0)) == 0 else COURONNE_ARRIERE
             yaw = _yaw_vers(x, z, 0.0, 0.0) + float(rng.uniform(-8, 8))
             with b.at((x, 0.0, z), yaw=yaw, group=f"Massif_{i:02d}"):
                 if forme == 2:
@@ -478,6 +492,25 @@ def couronne_lointaine(b, variant: int = 0, massifs=None, **params) -> dict:
             xs += [x - W / 2, x + W / 2]
             zs += [z - D / 2, z + D / 2]
             hmax = max(hmax, h)
+    if params.get("mer", True):
+        # mer sombre sous tout le monde (4 dalles de 2048, sous le sol de la carte) et filets d'écume au pied des
+        # falaises lointaines (Neon tamisé)
+        with b.group("Mer"):
+            for j, (cx, cz) in enumerate(((-1024.0, -824.0), (1024.0, -824.0), (-1024.0, 1224.0), (1024.0, 1224.0))):
+                b.boxc((cx, -40.0 - 0.06 * j, cz), (2048.0, 2.0, 2048.0), shade(MER, 1.0 + 0.02 * j), name="Mer",
+                       **CIEL)
+            avant = [m for m in massifs if int(m.get("teinte", 0)) == 0] or list(massifs)
+            pas_e = max(1, len(avant) // 8)
+            for j, m in enumerate(avant[::pas_e][:8]):
+                x, z = float(m["x"]), float(m["z"])
+                r = math.hypot(x, z)
+                ux, uz = x / r, z / r
+                R = r + 0.5 * float(m["profondeur"]) + 14.0
+                L = 0.9 * float(m["largeur"]) + 30.0
+                cx, cz = ux * R, uz * R
+                p0 = np.array([cx - uz * L / 2, -38.6, cz + ux * L / 2])
+                p1 = np.array([cx + uz * L / 2, -38.6, cz - ux * L / 2])
+                b.bloc_entre(p0, p1, 5.0 + 1.5 * (j % 3), 0.6, ECUME_MER, name="Ecume_mer", **NEON)
     if params.get("brumes", True):
         # 1 segment par bande (marge de Neon du module : les guirlandes varient avec l'âme des pièces)
         with b.group("Brumes"):

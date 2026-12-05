@@ -241,7 +241,7 @@ def _zone_locale():
 def stand_vente(b, variant=0, **params):
     """Échoppe ambulante (yatai) : charrette de bois à deux roues, comptoir, toit violet R1-rue à cornes, noren unis,
     3 chōchin (les deux du bord portent les lumières) ; derrière, un pan de rangement ; devant (nord), demi-disque de
-    vente (plan.ZONE_VENTE) en dalles claires rayonnantes à bordure de laque rouge, 4 poteaux à lampion. Emprise
+    vente (plan.ZONE_VENTE) en secteurs de gravier à bordure de laque rouge, 4 poteaux à lampion. Emprise
     28 × 24 (+ le demi-disque), ≤ 16 de haut. ≤ 100 pièces, ≤ 8 Neon, 2 lumières."""
     W = float(params.get("largeur", plan.CENTRE["Vente"]["emprise"][0]))
     D = float(params.get("profondeur", plan.CENTRE["Vente"]["emprise"][1]))
@@ -259,7 +259,7 @@ def stand_vente(b, variant=0, **params):
             P0 = C0 + np.array([rz * math.cos(a0), 0, -rz * math.sin(a0)])
             P1 = C0 + np.array([rz * math.cos(a1), 0, -rz * math.sin(a1)])
             M = (P0 + P1) / 2
-            col = c("dalle_claire") if k % 2 else c("dalle")
+            col = shade(c("gravier"), 1.08) if k % 2 else c("gravier")
             for j, P in enumerate((P0, P1)):
                 y1 = 0.20 + 0.02 * (k % 2) + 0.01 * j
                 _tri_droit(b, M + np.array([0, y1, 0]), P - M, float(np.linalg.norm(P - M)), C0 - M,
@@ -421,10 +421,10 @@ def _croc(b, x, y_base, y_pointe, demi, z_avant, ep, couleur):
 
 def monument(b, variant=0, hauteur=19.0, **params):
     """Masque d'oni de pierre (face `crane` rouge, pommettes, nez et lèvre `crane_eclaire`, sourcils froncés sombres,
-    petits yeux Neon `n_oeil_bord` sur halo `n_oeil_halo`, défenses et crocs `dent`, cornes noires à pointe d'ivoire)
+    petits yeux peints #C8401E en SmoothPlastic, jamais Neon, défenses et crocs `dent`, cornes noires à pointe d'ivoire)
     sur un socle à 3 gradins de pierre à studs ; brasero bas devant (lumière, éclaire le masque d'en bas), shimenawa et
     papiers unis devant le gradin du haut. Avant vers -Z local (la carte le tourne vers l'apparition). 22 × 22, ≤ 20
-    (hauteur ≤ 20 imposée). ≤ 110 pièces, ≤ 6 Neon, 1 lumière."""
+    (hauteur ≤ 20 imposée). ≤ 110 pièces, ≤ 2 Neon (brasero), 1 lumière."""
     H = min(float(hauteur), 20.0)
     k = min(1.0, (H - 3.0) / 16.27)                 # échelle du masque : pointe des cornes = hauteur (≤ 20)
     cr, ce, cs = c("crane"), c("crane_eclaire"), c("crane_sommet")
@@ -464,10 +464,11 @@ def monument(b, variant=0, hauteur=19.0, **params):
             ex, ey = sx * S(2.55), Y(8.15)
             b.part("ellipsoid", (S(3.2), S(2.0), S(0.6)), (ex, ey, zf - S(0.05)), R, c("bouche_fond"), name="Orbite",
                    **PETIT)
-            b.part("ellipsoid", (S(2.5), S(1.45), S(0.6)), (ex, ey, zf - S(0.14)), R, c("n_oeil_halo"), name="Halo",
-                   **NEON)
-            b.part("ellipsoid", (S(1.5), S(0.8), S(0.6)), (ex, ey + S(0.05), zf - S(0.24)), R, c("n_oeil_bord"),
-                   name="Oeil", **NEON)
+            # yeux PEINTS (SmoothPlastic, pas de Neon) : le crâne du ciel reste le seul visage aux yeux qui brillent
+            b.part("ellipsoid", (S(2.5), S(1.45), S(0.6)), (ex, ey, zf - S(0.14)), R, c("laque_rouge_ombre"),
+                   name="Halo", material="SmoothPlastic", **PETIT)
+            b.part("ellipsoid", (S(1.5), S(0.8), S(0.6)), (ex, ey + S(0.05), zf - S(0.24)), R, "#C8401E",
+                   name="Oeil", material="SmoothPlastic", **PETIT)
         # pommettes, nez camus, narines, lèvre supérieure (lueur peinte : crane_eclaire)
         for sx in (-1, 1):
             b.ellipsoid((sx * S(3.5), Y(6.1), zf - S(0.05)), (S(3.4), S(2.0), S(1.4)), ce, name="Pommette", **PETIT)
@@ -525,15 +526,17 @@ def monument(b, variant=0, hauteur=19.0, **params):
 # =====================================================================================================================
 
 def panneau_quetes(b, variant=0, **params):
-    """Tableau d'ema : deux poteaux sur dés de pierre, fond sombre, deux lisses, 12 plaquettes de bois clair VIERGES
-    pendues en 2 rangées (légèrement de travers), auvent R2 violet à rive claire. 12 × 4, ≤ 12. ≤ 25 pièces."""
+    """Tableau d'ema : cadre de laque rouge (deux poteaux sur dés de pierre, deux lisses, traverse basse), face de
+    papier clair `papier` (lisible de nuit), 12 plaquettes de bois VIERGES pendues en 2 rangées (légèrement de
+    travers), auvent R2 violet à rive claire. 12 × 4, ≤ 12. ≤ 27 pièces."""
     bs_, bc = c("bois_sombre"), c("bois_clair")
     with b.group("Cadre"):
         for sx in (-1, 1):
             b.box((sx * 5.4 - 0.65, 0.0, -0.8), (sx * 5.4 + 0.65, 0.7, 0.8), c("pierre_sombre"), studs="top",
                   name="De")
             b.box((sx * 5.4 - 0.3, 0.7, -0.3), (sx * 5.4 + 0.3, 9.25, 0.3), c("laque_rouge"), name="Poteau")
-        b.box((-5.1, 2.6, 0.12), (5.1, 8.7, 0.42), c("bois"), name="Fond")
+        b.box((-5.1, 2.6, 0.12), (5.1, 8.7, 0.42), c("papier"), name="Fond")
+        b.box((-5.25, 2.25, -0.32), (5.25, 2.6, 0.5), c("laque_rouge"), name="Traverse")
         for y in (5.25, 7.95):
             b.box((-5.25, y, -0.32), (5.25, y + 0.32, 0.12), c("laque_rouge"), name="Lisse")
     rng = np.random.default_rng(int(params.get("graine", 5)) + variant)
@@ -542,7 +545,7 @@ def panneau_quetes(b, variant=0, **params):
             for i in range(6):
                 x = -4.1 + i * 1.64
                 ang = float(rng.uniform(-6, 6))
-                col = c("papier") if (i + row) % 2 == 0 else shade(bc, 1.2)       # clairs : lisibles de nuit
+                col = bc if (i + row) % 2 == 0 else shade(bc, 1.2)         # bois clair sur le papier : lisibles
                 b.part("block", (1.32, 1.05, 0.16), (x, y_haut - 0.525, -0.42), rot_z(ang), col, name="Ema", **PETIT)
     _auvent_r2(b, -6.4, 6.4, -1.7, 1.3, 9.25, 1.2, dessous=shade(bs_, 0.9), releve=0.8)
     return {"emprise": (12.8, 3.0), "hauteur": round(9.25 + 1.2 + 0.05, 2)}
@@ -613,15 +616,15 @@ def podium(b, variant=0, diametre=38.0, **params):
 # =====================================================================================================================
 
 def apparition(b, variant=0, rayon=4.0, **params):
-    """Disque de pierre (r `rayon`) sur un anneau de laque rouge et un liseré sombre, cercles concentriques clairs
-    au centre (sans motif), 4 lanternes de sol (oki-dōrō, ≤ 1,9) sur l'anneau ; une lumière au centre (portée 16,
+    """Disque de pierre (r `rayon`) sur un anneau de laque rouge et un liseré sombre, anneau intérieur d'or autour
+    d'un centre de pierre (sans motif), 4 lanternes de sol (oki-dōrō, ≤ 1,9) sur l'anneau ; une lumière au centre (portée 16,
     1,2). Ø 2 rayon + 2, ≤ 3. ≤ 40 pièces, 4 Neon, 1 lumière."""
     r = float(rayon)
     with b.group("Plaque"):
         for k, (rr, y1, col, nom) in enumerate(((r + 1.0, 0.2, "pierre_sombre", "Lisere"),
                                                  (r + 0.6, 0.3, "laque_rouge", "Anneau"),
                                                  (r, 0.42, "pierre", "Disque"),
-                                                 (r * 0.62, 0.46, "pierre_inlay", "Cercle"),
+                                                 (r * 0.62, 0.46, "or", "Cercle"),            # anneau d'or
                                                  (r * 0.36, 0.5, "pierre", "Centre"))):
             y0 = -0.02 * k                     # dessous décalés : aucun disque du dessous dans le même plan
             b.cyl((0, (y0 + y1) / 2, 0), rr, y1 - y0, c(col), studs="top", name=nom)
@@ -649,10 +652,12 @@ def portail(b, variant=0, hauteur=26.0, ecart=14.0, lumiere=True, **params):
     pièces aux bouts relevés (studs dessus). v0 : deux lampions sur poteaux au pied, devant (2 lumières si
     `lumiere`). v1 (grand torii, H 46, écart 26, lumiere=False) : + shimenawa unie (corde épaisse en segments) et 4
     papiers en zigzag vierges ; mêmes lampions, sans lumière. Emprise au sol (ecart + 6) × 4 (le kasagi déborde en
-    hauteur). Paramètres en plus : `lampions` (True), `corde` (défaut : v1). v0 ≤ 24 pièces, v1 ≤ 40 ; 2 Neon."""
+    hauteur). Paramètres en plus : `lampions` (True), `corde` (défaut : v1), `chochin_nuki` (défaut : v0 : deux
+    grands chōchin pendus sous le nuki, 2 lumières de plus). v0 ≤ 32 pièces et 4 Neon, v1 ≤ 40 et 2 Neon."""
     H, S = float(hauteur), float(ecart)
     lum_ok = lumiere is not False and params.get("lumiere", True) is not False
     lampions = params.get("lampions", True)
+    chochin_nuki = params.get("chochin_nuki", variant == 0)
     corde = params.get("corde", variant == 1)
     rouge, noir = c("laque_rouge"), c("noir_kasagi")
     r = 0.08 * S + 0.15
@@ -702,6 +707,13 @@ def portail(b, variant=0, hauteur=26.0, ecart=14.0, lumiere=True, **params):
                       **PETIT)
                 b.box((x - 0.2 * w, yb - 2 * hh, -0.2 * r - 0.1), (x + 1.8 * w, yb - hh + 0.05, -0.2 * r + 0.06),
                       c("papier"), name="Shide", **PETIT)
+    if chochin_nuki:
+        # deux grands chōchin pendus sous le nuki, entre les piliers : le torii du centre se lit de loin (point
+        # focal du fond de la vue d'apparition)
+        with b.group("Chochin"):
+            for sx in (-1, 1):
+                lum = lumiere_lanterne_centre(22, 1.5) if lum_ok else None
+                _chochin(b, (sx * S / 4, yn - en / 2, 0.0), r=0.055 * H, h=0.1 * H, lum=lum, cordon=0.06 * H)
     if lampions:
         with b.group("Lampions"):
             ech = max(1.0, H / 30.0)                 # lampions à l'échelle du torii (grand torii : × 1,5)
@@ -724,7 +736,7 @@ def lumiere_lanterne_centre(portee, luminosite):
 
 def kiosque(b, variant=0, largeur=20.0, hauteur=24.0, **params):
     """Pavillon hexagonal : socle rond de pierre à studs, plancher de planches, 6 poteaux laqués rouges ; toit
-    hexagonal à profil creux (jupe douce de 6 trapèzes à studs + pyramide raide de 6 triangles à studs), 6 rives
+    hexagonal à profil creux (jupe douce de 6 trapèzes à studs + pyramide raide de 6 triangles lisses), 6 rives
     claires, 6 cornes d'ivoire aux coins, fleuron d'or ; une lanterne pendue au centre (lumière). Un côté plat face à
     -Z (entrée). v0 toit `laque_rouge`, v1 `tuile`. Hexagone dans largeur², hauteur. ≤ 60 pièces, ≤ 4 Neon,
     1 lumière."""
@@ -764,10 +776,13 @@ def kiosque(b, variant=0, largeur=20.0, hauteur=24.0, **params):
             m = m / np.linalg.norm(m) * (1 if m[1] > 0 else -1)
             M = (I0 + I1) / 2 + m * 0.04            # 0,04 au-dessus du bord haut de la jupe (aucune face confondue)
             pente = (A - (I0 + I1) / 2) / np.linalg.norm(A - (I0 + I1) / 2)
-            for j, Q in enumerate((I0, I1)):           # seconde moitié décalée de 0,03 (aucun plan commun)
-                _tri_droit(b, M + (m + pente) * 0.03 * j, Q - (I0 + I1) / 2, float(np.linalg.norm(Q - (I0 + I1) / 2)), A - (I0 + I1) / 2,
-                           float(np.linalg.norm(A - (I0 + I1) / 2)), m, t, pyr,
-                           name="Pyramide")
+            # seconde moitié décalée de 0,03 vers le haut et de 0,05 vers la première (elles se recouvrent : leurs
+            # faces de la médiane ne sont plus dans le même plan) ; pentes raides sans studs
+            e_b = (I1 - I0) / np.linalg.norm(I1 - I0)
+            for j, Q in enumerate((I0, I1)):
+                _tri_droit(b, M + ((m + pente) * 0.03 - e_b * 0.05) * j, Q - (I0 + I1) / 2,
+                           float(np.linalg.norm(Q - (I0 + I1) / 2)) + 0.05 * j, A - (I0 + I1) / 2,
+                           float(np.linalg.norm(A - (I0 + I1) / 2)), m, t, pyr, studs=False, name="Pyramide")
             # rive claire le long de l'avant-toit (dessus alternés de 0,03), cornes d'ivoire aux coins
             h_out = np.array([n[0], 0, n[2]])
             h_out /= np.linalg.norm(h_out)

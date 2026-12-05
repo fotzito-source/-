@@ -886,11 +886,11 @@ class Builder:
 # Export Roblox (Lune) : utilisé par rendu.py et par `python carte.py --export DOSSIER`
 # ---------------------------------------------------------------------------
 
-LUNE_SCRATCH = "/tmp/claude-0/s/468800367381/scratchpad/tools/lune/lune"
+LUNE_SCRATCH = None   # copie locale facultative de Lune (chemin) ; sinon variable LUNE ou `lune` dans le PATH
 
 
 def lune_path() -> str | None:
-    """Exécutable Lune : variable LUNE, sinon `lune` dans le PATH, sinon la copie de l'atelier."""
+    """Exécutable Lune : variable LUNE, sinon `lune` dans le PATH, sinon LUNE_SCRATCH s'il est renseigné."""
     import os
     import shutil
     for cand in (os.environ.get("LUNE"), shutil.which("lune"), LUNE_SCRATCH):

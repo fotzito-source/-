@@ -190,7 +190,7 @@ CENTRE = {
                 "note": "tronc à offrandes (saisen-bako) sous une cloche de bronze et sa corde, petit portique couvert"},
     "Monument": {"x": 0.0, "z": 126.0, "emprise": (34, 36), "hauteur": 19, "yaw": 180,
                  "fonction": "centre.monument", "variante": 0, "params": {"hauteur": 19},
-                 "note": "masque d'oni de pierre (cornes, rouge crane, petits yeux Neon) sur un socle à gradins, "
+                 "note": "masque d'oni de pierre (cornes, rouge crane, petits yeux peints, sans Neon) sur un socle à gradins, "
                          "≤ 20 de haut (VISEE_ILE[\"monument_max\"]) : premier plan de la vue d'apparition ; "
                          "l'emprise 34 × 36 est celle du repère du jeu, l'asset peut être plus petit (≥ 20 × 20)"},
     "Vitrine": {"x": 0.0, "z": 35.5, "emprise": (38, 38), "hauteur": 2.5, "yaw": 180,
@@ -200,7 +200,7 @@ CENTRE = {
                         "tombent pas sur un joint de dalles"},
     "Quetes": {"x": 14.0, "z": 151.0, "emprise": (12, 4), "hauteur": 12, "yaw": 180,
                "fonction": "centre.panneau_quetes", "variante": 0,
-               "note": "tableau d'ema : cadre de bois à petit toit, plaquettes de bois VIERGES (aucun texte)"},
+               "note": "tableau d'ema : cadre de laque rouge à petit toit, face de papier clair, plaquettes de bois VIERGES (aucun texte)"},
     "Apparition": {"x": 0.0, "z": 205.0, "emprise": (10, 10), "hauteur": 1.0, "yaw": 0,
                    "fonction": "centre.apparition", "variante": 0, "params": {"rayon": 4.0},
                    "note": "disque de pierre, anneau de laque rouge, 4 lanternes basses (rien au-dessus de 3)"},
@@ -213,7 +213,7 @@ CENTRE = {
                     "note": "même modèle, toit violet ; avant vers -X"},
     "Portail": {"x": 0.0, "z": -105.0, "emprise": (20, 5), "hauteur": 26, "yaw": 180,
                 "fonction": "centre.portail", "variante": 0, "params": {"hauteur": 26, "ecart": 14, "lumiere": True},
-                "note": "torii rouge (myōjin) H 26, écart des piliers 14, deux lampions au pied (2 lumières) ; l'avant "
+                "note": "torii rouge (myōjin) H 26, écart des piliers 14, deux lampions au pied et deux grands chōchin sous le nuki (4 lumières) ; l'avant "
                         "regarde le sud (l'apparition)"},
 }
 # Zone de vente : demi-disque du juge, rayon 20 centré en (-15 ; 245), ouvert vers le nord (z 225 → 245)
@@ -582,11 +582,13 @@ RANG2 = {
         _r2(240, PG, 0, 200, 48, socle=(1, 95), neige=True),
     ],
     # derrière le fond de l'esplanade : les deux tours de la fenêtre (x ±106 : hors du cône du visage vu de
-    # l'apparition, |az| > 6°) cadrent l'île ; ce sont les plus hautes avec les coins ;
+    # l'apparition, |az| > 6°) cadrent l'île par en dessous. Elles sont dans le cône du corps de l'île (|az| ≈ 8°) :
+    # leur sommet reste sous la ligne du dessous du corps vue de l'apparition (9° : y ≈ 129 à z -540 ; elles
+    # montent à 8,3° au plus), sinon elles se lisent comme des piliers qui portent l'île (carte.verifications) ;
     # leur flèche penche de 4° vers l'axe (`penche` > 0 : vers +X local ; yaw 180 : +X local = -X monde)
     "fond": [
-        _r2(-106, PG, 1, 245, 58, socle=(0, 115), penche=-4.0, repere="fenetre_ouest"),
-        _r2(106, PG, 1, 240, 52, socle=(0, 112), penche=4.0, repere="fenetre_est"),
+        _r2(-106, PG, 1, 120, 52, socle=(0, 52), penche=-4.0, repere="fenetre_ouest"),
+        _r2(106, PG, 1, 116, 48, socle=(0, 50), penche=4.0, repere="fenetre_est"),
     ],
     "sud": [   # ville-château : donjons, tours de guet, pagodes ; repère : la grande porte
         _r2(-240, DJ, 1, 170, 48),
@@ -773,7 +775,7 @@ NUAGES = [dict(n, yaw=_yaw_vers(n["x"], n["z"], 0.0, OEIL_APPARITION[2])) for n 
 )]
 
 
-def _brume_piece(ident: str, y: float, variante: int = 0, crochet: int = 1) -> dict:
+def _brume_piece(ident: str, y: float, variante: int = 0, crochet: int = 1, hauteur: float = 10.0) -> dict:
     """Bande de brume à la taille d'une pièce de la couronne : arc devant sa face côté pelouse, centré sur l'axe de la
     pièce (courbe = rayon + 3), à y au-dessus du sol de la couronne."""
     e = CEINTURE_PAR_ID[ident]
@@ -781,7 +783,7 @@ def _brume_piece(ident: str, y: float, variante: int = 0, crochet: int = 1) -> d
     a = math.radians(e["yaw"])
     fx, fz = -math.sin(a), -math.cos(a)
     return {"id": f"Brume_{ident}", "piece": ident, "x": round(e["x"] + fx * r, 2), "y": NIVEAU_COURONNE + y,
-            "z": round(e["z"] + fz * r, 2), "yaw": e["yaw"], "longueur": round(2.8 * (r - 3.0)), "hauteur": 6.0,
+            "z": round(e["z"] + fz * r, 2), "yaw": e["yaw"], "longueur": round(2.8 * (r - 3.0)), "hauteur": hauteur,
             "courbe": round(r, 1), "crochet": crochet, "variante": variante}
 
 
@@ -804,10 +806,9 @@ BRUMES = [
     {"id": "Brume_Nord_C", "x": 0.0, "y": 95.0, "z": -600.0, "yaw": 180, "longueur": 180, "hauteur": 5.0,
      "courbe": 0.0, "crochet": 1, "variante": 2},
 ] + [_brume_piece(i, y, v, c) for (i, y, v, c) in (
-    # à la taille d'une pièce haute sur trois (y 40-80)
-    ("E-T-320", 60.0, 0, 1), ("E-T80", 70.0, 1, -1), ("E-T240", 55.0, 2, 1),
-    ("O-T-240", 65.0, 0, -1), ("O-T-160", 50.0, 1, 1), ("O-T80", 60.0, 2, -1),
-    ("N-T-184", 70.0, 0, 1), ("N-T182", 60.0, 1, -1), ("Coin_NE", 80.0, 2, 1),
+    # à la taille de quatre pièces hautes seulement (y 60-80, hauteur 10) : plus nombreuses, elles se lisaient
+    # comme des barres de néon
+    ("E-T80", 70.0, 1, -1), ("N-T-184", 70.0, 0, 1), ("N-T182", 60.0, 1, -1), ("Coin_NE", 80.0, 2, 1),
 )]
 
 # Lanternes volantes (STYLE § 4.B4) : groupes lâches (n lanternes dans un cylindre de rayon et de hauteur donnés,
@@ -913,8 +914,9 @@ def _mobilier() -> list[dict]:
         m.append(d)
 
     yt, yc = NIVEAU_TROTTOIR, NIVEAU_COURONNE
-    # 1. Trottoir intérieur : lanternes de pierre (tōrō) tous les 64, côté route, tournées vers la pelouse ; une sur
-    #    deux porte une PointLight (lumiere=True) ; lanternes de neige (yukimi, variante 1) le long du nord
+    # 1. Trottoir intérieur : lanternes de pierre (tōrō) tous les 64, côté route, tournées vers la pelouse ; toutes
+    #    portent une PointLight (lumiere=True, portée 26, luminosité 1,2 : flaques chaudes aux pieds du joueur ; 64
+    #    d'écart, jamais deux allumées à moins de 12) ; lanternes de neige (yukimi, variante 1) le long du nord
     k = 0
     for cote, signe in (("est", 1), ("ouest", -1)):
         for s in range(-320, 300, 64):
@@ -922,12 +924,12 @@ def _mobilier() -> list[dict]:
                 continue
             k += 1
             pose(f"Toro_Int_{k:02d}", "mobilier.toro", signe * (TROTTOIR_INT_X - 4), s, 90 if signe > 0 else 270,
-                 variante=0, y=yt, lumiere=k % 2 == 1)
+                 variante=0, y=yt, lumiere=True, portee=26.0, luminosite=1.2)
     for zt, yaw in ((TROTTOIR_INT_Z_SUD - 4, 0), (-(TROTTOIR_INT_Z_NORD - 4), 180)):
         for i in range(7):
             k += 1
             pose(f"Toro_Int_{k:02d}", "mobilier.toro", -192 + 64 * i, zt, yaw, variante=1 if zt < 0 else 0, y=yt,
-                 lumiere=k % 2 == 1)
+                 lumiere=True, portee=26.0, luminosite=1.2)
     # 2. Trottoir extérieur : lanternes sur poteau (n_doree), côté route, tous les 64, sans PointLight
     k = 0
     for cote, signe in (("est", 1), ("ouest", -1)):
@@ -957,10 +959,10 @@ def _mobilier() -> list[dict]:
                      hauteur=11, rayon=4)
             elif signe > 0:
                 pose(f"Arbre_Marge_{k:02d}", "nature.sakura", x, z, _yaw_vers(x, z, 0, 0), variante=k % 3,
-                     hauteur=15, rayon=6)
+                     hauteur=22, rayon=10)
             else:
                 pose(f"Arbre_Marge_{k:02d}", "nature.pin", x, z, _yaw_vers(x, z, 0, 0), variante=k % 3,
-                     hauteur=16, rayon=6, neige=True)
+                     hauteur=24, rayon=10, neige=True)
     # 4. Écarts entre rangées : un arbre (|x| ≈ 170) et un poteau à lampion au bout extérieur (|x| = 186)
     k = 0
     for signe in (1, -1):
@@ -978,17 +980,18 @@ def _mobilier() -> list[dict]:
             k += 1
             pose(f"Chochin_Ecart_{k:02d}", "mobilier.poteau_chochin", signe * 186, z + 15,
                  _yaw_vers(signe * 186, z + 15, signe * 186, z), variante=0)
-    # 5. Angles du trottoir intérieur : un grand arbre par angle (cerisier au sud, pin enneigé au nord)
+    # 5. Angles du trottoir intérieur : un grand arbre par angle (cerisier au sud, pin enneigé au nord), 24-26 de
+    #    haut : l'hiver de Wano et les cerisiers se lisent de loin
     for i, (sx, sz) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1))):
         x, z = sx * (PELOUSE_X + 6), (PELOUSE_Z_SUD + 6 if sz > 0 else -(PELOUSE_Z_NORD + 6))
         if sz > 0:
             pose(f"Arbre_Angle_{i + 1}", "nature.sakura", x, z, _yaw_vers(x, z, 0, 0), variante=i % 3, y=yt,
-                 hauteur=18, rayon=8)
+                 hauteur=24, rayon=11)
         elif sx < 0:      # angle NO : le coin hanté descend jusqu'à la pelouse (arbre mort)
             pose("Arbre_Mort_NO_2", "nature.arbre_mort", x, z, _yaw_vers(x, z, 0, 0), variante=1, y=yt, hauteur=15)
         else:
             pose(f"Arbre_Angle_{i + 1}", "nature.pin", x, z, _yaw_vers(x, z, 0, 0), variante=i % 3, y=yt,
-                 hauteur=20, rayon=7, neige=True)
+                 hauteur=26, rayon=10, neige=True)
     # 6. Dans le U : deux lanternes de neige au nord du podium ; bancs à ombrelle rouge
     for i, x in enumerate((-30, 30)):      # allumées : flaques chaudes entre le podium et le torii du centre
         pose(f"Yukimi_U_{i + 1}", "mobilier.toro", x, -20, 180, variante=1, echelle=1.4, lumiere=True)
@@ -1044,11 +1047,11 @@ def _mobilier() -> list[dict]:
             pose("Cimetiere_NO", "mobilier.cimetiere", x, z, yaw, variante=0, y=yt, largeur=12, profondeur=8)
             pose("Arbre_Mort_NO_1", "nature.arbre_mort", x - 5.5, z + 6.5, yaw, variante=0, y=yt, hauteur=14)
         elif cle == "se":
-            pose(f"Arbre_Coin_{cle.upper()}", "nature.sakura", x, z, yaw, variante=i % 3, y=yt, hauteur=16, rayon=6)
+            pose(f"Arbre_Coin_{cle.upper()}", "nature.sakura", x, z, yaw, variante=i % 3, y=yt, hauteur=22, rayon=8)
         else:             # NE : un peu au nord-ouest du centre, hors du banc de la première boutique de l'est
             dx, dz = (-1.5, -2.5) if cle == "ne" else (sx * 0.5, sz * 0.5)
             pose(f"Arbre_Coin_{cle.upper()}", "nature.pin", x + dx, z + dz, yaw, variante=i % 3, y=yt,
-                 hauteur=18, rayon=5.5, neige=True)
+                 hauteur=24, rayon=7, neige=True)
     # 11. Gardiens : renards sur piédestal aux quatre angles de la pelouse (trottoir intérieur), komainu de part et
     #     d'autre du torii du centre
     for i, (x, z) in enumerate(((211, 270), (-211, 270), (211, -300), (-211, -300))):
@@ -1096,11 +1099,11 @@ def _mobilier() -> list[dict]:
              echelle=1.4)
     pose("Etang_Esplanade", "falaises.etang_pont", E["x"], E["z"], E["yaw"], variante=0, y=yc,
          prov=("rect", E["largeur"], E["profondeur"], 0.3, 0), largeur=E["largeur"], profondeur=E["profondeur"])
-    for i, (f, x, z, v, p) in enumerate((("nature.sakura", 52.0, -428.0, 0, {"hauteur": 16, "rayon": 7}),
-                                          ("nature.prunier", 84.0, -462.0, 1, {"hauteur": 11, "rayon": 5}),
-                                          ("nature.sakura", 116.0, -432.0, 2, {"hauteur": 15, "rayon": 6}),
-                                          ("nature.prunier", 40.0, -474.0, 0, {"hauteur": 10, "rayon": 4}),
-                                          ("nature.pin", 124.0, -476.0, 1, {"hauteur": 18, "rayon": 6, "neige": True}),
+    for i, (f, x, z, v, p) in enumerate((("nature.sakura", 52.0, -428.0, 0, {"hauteur": 26, "rayon": 12}),
+                                          ("nature.prunier", 84.0, -462.0, 1, {"hauteur": 14, "rayon": 6}),
+                                          ("nature.sakura", 116.0, -432.0, 2, {"hauteur": 24, "rayon": 11}),
+                                          ("nature.prunier", 40.0, -474.0, 0, {"hauteur": 12, "rayon": 5}),
+                                          ("nature.pin", 124.0, -476.0, 1, {"hauteur": 26, "rayon": 10, "neige": True}),
                                           ("nature.rocher", 66.0, -478.0, 0, {"largeur": 6, "hauteur": 4}))):
         pose(f"Arbre_Esplanade_{i + 1}" if f != "nature.rocher" else "Rocher_Esplanade", f, x, z, 180, variante=v,
              y=yc, **p)
@@ -1216,9 +1219,10 @@ BUDGETS = {
     "nature": (1300, 10, 10),          # arbres, bambous, rochers
     "mobilier": (1700, 120, 20),       # lanternes, bancs, tonneaux, clôtures, gardiens, coin hanté
 }
-# Lumières par module (plafonds ; total 132, 28 de marge sous BUDGET_LUMIERES pour l'intégrateur)
+# Lumières par module (plafonds ; total 152, 8 de marge sous BUDGET_LUMIERES : les 32 tōrō du trottoir intérieur et
+# le torii du portail sont tous allumés)
 BUDGET_LUMIERES_MODULE = {"carte": 0, "onigashima": 5, "ciel": 0, "falaises": 28, "edifices": 20, "maisons": 48,
-                          "tapis+centre": 9, "nature": 0, "mobilier": 22}
+                          "tapis+centre": 11, "nature": 0, "mobilier": 40}
 # Plafond par appel (pièces, Neon, transparentes) : nombre, ou formule en L (largeur ou longueur) et n ; un dict
 # donne un plafond par variante ; params « coin » = True : × 1,3 (pièces et Neon).
 BUDGET_FONCTION = {
@@ -1248,10 +1252,10 @@ BUDGET_FONCTION = {
     "centre.stand_vente": (100, 8, 0),
     "centre.machine": (50, 2, 0),
     "centre.monument": (110, 6, 0),
-    "centre.panneau_quetes": (25, 0, 0),
+    "centre.panneau_quetes": (27, 0, 0),
     "centre.podium": (70, 8, 0),
     "centre.apparition": (40, 4, 0),
-    "centre.portail": {0: (24, 2, 0), 1: (40, 2, 0)},
+    "centre.portail": {0: (32, 4, 0), 1: (40, 2, 0)},
     "centre.kiosque": (60, 4, 0),
     "nature.sakura": (20, 0, 0),
     "nature.pin": (25, 0, 0),
@@ -1279,7 +1283,8 @@ LUMIERES_FONCTION = {
     "edifices.sanctuaire": 1,
     "maisons.machiya": 1, "maisons.kura": 0, "maisons.auberge": 1, "maisons.connecteur": 0,
     "maisons.passage_sanctuaire": 1, "maisons.romon": 2,
-    "centre.stand_vente": 2, "centre.machine": 1, "centre.monument": 1, "centre.apparition": 1, "centre.portail": 2,
+    "centre.stand_vente": 2, "centre.machine": 1, "centre.monument": 1, "centre.apparition": 1,
+    "centre.portail": {0: 4, 1: 2},
     "centre.kiosque": 1,
     "mobilier.toro": 1, "mobilier.cimetiere": 1,
 }

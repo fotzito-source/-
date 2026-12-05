@@ -558,12 +558,13 @@ if ambiance == "nuit" then
 		{ "GeographicLatitude", -36.5 },
 		-- Force de la lumière de la lune (le moteur l'atténue la nuit) : 1,5 à 3.
 		{ "Brightness", 2 },
-		-- Exposition générale (Neon compris) : +0,2 éclaircit un peu la nuit ; -0,3 à 0,5.
-		{ "ExposureCompensation", 0.2 },
+		-- Exposition générale (Neon compris) : +0,3 éclaircit la nuit (sol et façades lisibles au pied du
+		-- joueur) ; -0,3 à 0,5.
+		{ "ExposureCompensation", 0.3 },
 		-- Lumière d'ambiance : Ambient sous les toits et dans les recoins, OutdoorAmbient dehors (la plus visible).
 		-- Violet-bleu, jamais noir : c'est elle qui garde la carte lisible.
 		{ "Ambient", Color3.fromRGB(58, 46, 98) },
-		{ "OutdoorAmbient", Color3.fromRGB(92, 82, 152) },
+		{ "OutdoorAmbient", Color3.fromRGB(100, 92, 150) },
 		-- Teinte des faces tournées vers la lune (lavande pâle) et des faces opposées (violet sombre).
 		{ "ColorShift_Top", Color3.fromRGB(190, 180, 255) },
 		{ "ColorShift_Bottom", Color3.fromRGB(36, 22, 66) },
@@ -583,18 +584,18 @@ if ambiance == "nuit" then
 		{ "CelestialBodiesShown", luneVisible },
 		{ "MoonAngularSize", 18 },
 	})
-	-- Brume violette : Density (0,2-0,4) estompe le lointain dans la couleur de l'atmosphère (au-delà de 0,35 l'île
-	-- du ciel se perd) ; Offset (0,1-0,4) détache les silhouettes lointaines sur le ciel ; Color = teinte de la
+	-- Brume violette : Density (0,2-0,4) estompe le lointain dans la couleur de l'atmosphère (l'île du ciel est à
+	-- 1 260 studs de l'apparition : au-delà de 0,3 elle se perd, d'où 0,26) ; Offset (0,1-0,4) détache les silhouettes lointaines sur le ciel ; Color = teinte de la
 	-- brume, Decay = teinte du ciel loin de la lune ; Glare = halo autour de la lune ; Haze (0-3) = voile violet
 	-- au-dessus de l'horizon.
 	local atm = enfant(lighting, "Atmosphere", "Atmosphere")
 	regler(atm, "Atmosphere", {
-		{ "Density", 0.3 },
-		{ "Offset", 0.22 },
+		{ "Density", 0.26 },
+		{ "Offset", 0.28 },
 		{ "Color", Color3.fromRGB(128, 98, 196) },
 		{ "Decay", Color3.fromRGB(52, 30, 92) },
 		{ "Glare", 0.35 },
-		{ "Haze", 1.8 },
+		{ "Haze", 1.2 },
 	})
 	-- Correction des couleurs : léger voile violet, un peu de contraste et de saturation (lanternes, toits).
 	local cc = enfant(lighting, "ColorCorrectionEffect", "Couleurs")

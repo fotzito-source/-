@@ -247,7 +247,9 @@ def machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0,
     L, P, H = float(largeur), float(profondeur), float(hauteur)
     v = int(variant) % 3
     brut, s = _schema_facade(schema)
-    t = _schema_toit(brut["toit"], bool(neige))
+    t = _schema_toit("tuile", bool(neige))          # toits R1 toujours violets (l'ardoise reste aux kura)
+    if brut["auvent"].startswith("ardoise"):
+        s = dict(s, auvent=_c("tuile"))
     hw = L / 2 - 0.05
     zl = -P / 2
     zf = zl + 2.7                     # plan du mur de façade (d 2,7)
@@ -264,7 +266,8 @@ def machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0,
     def construire(niv):
         # étage bas (hauteur 16) allumé : son Neon est pris sur le 4e lampion (une bande chaude à l'étage se lit
         # mieux de loin qu'un point de plus)
-        n_l = (4 if (L >= 26 and haut) else 3) - (1 if niv >= 3 else 0)
+        n_l = (4 if (L >= 26 and haut) else 3) + (1 if L >= 16 else 0) - (1 if niv >= 3 else 0)
+        n_l = min(n_l, max(2, int((2 * hw - 2.4) // 3.1)))       # lampions r 1,3 : pas plus serrés que 3,1
         n_k = 4 if (L / n_trav) >= 7 else 3
         n_k -= 1 if niv >= 2 else 0
         n_fen = 2 if (haut and L >= 26) else 1
@@ -302,11 +305,11 @@ def machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0,
             # auvent et rangée de lampions (lampion du milieu : la lumière de l'appel)
             _auvent(b, -hw + 0.3, hw - 0.3, zl + 0.7, zf + 0.3, y_au, 1.0, s["auvent"], _c("laque_rouge_ombre"),
                     t["rive"], n_rive=rive_au)
-            xl = np.linspace(-hw + 1.6, hw - 1.6, n_l)
+            xl = np.linspace(-hw + 1.8, hw - 1.8, n_l)
             im = int(np.argmin(np.abs(xl)))
             for i, x in enumerate(xl):
                 lum = kit.lumiere(LUM_LANTERNE, 16, 1.3) if (lumiere and i == im) else None
-                _chochin(b, float(x), y_des, zl + 1.22, r=1.0, lum=lum)
+                _chochin(b, float(x), y_des, zl + 1.45, r=1.3, h=2.5, lum=lum)
             # étage : fenêtres mushiko (étage haut : garde-corps laqué devant des fenêtres plus hautes)
             if haut:
                 yw0, yw1 = y_au + 2.5, ye - 0.6
@@ -315,20 +318,22 @@ def machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0,
             else:
                 yw0, yw1 = y_au + 1.25, ye - 0.3
             # fenêtres d'étage allumées derrière leurs barreaux (étage bas comme étage haut)
-            neon_f = "n_shoji"
+            # (maisons de 16 et plus : le lampion de plus est payé par la fenêtre d'étage, éteinte en papier ; les
+            # maisons hautes à deux fenêtres en gardent une allumée)
+            neon_f = "n_shoji" if L < 16 else None
             if n_fen == 1:
-                w = min(11.0, L - 7.0)
+                w = min(9.0, L - 8.0)
                 _fenetre(b, 0.0, yw0, yw1, w, zf, max(4, int(round(w / 1.55))) - (1 if niv >= 2 else 0), bois,
                          neon=neon_f)
             else:
-                w = min(6.0, L / 2 - 4.2)
-                for xc in (-L / 4, L / 4):
-                    _fenetre(b, xc, yw0, yw1, w, zf, 4 if niv < 2 else 3, bois)
+                w = min(5.0, L / 2 - 4.6)
+                for k_, xc in enumerate((-L / 4, L / 4)):
+                    _fenetre(b, xc, yw0, yw1, w, zf, 4 if niv < 2 else 3, bois, neon="n_shoji" if k_ == 0 else None)
             # toit sur presque toute la largeur (les toits voisins se touchent presque : pas d'« épaules »
             # d'enduit entre deux maisons) ; cornes tournées vers la rue pour rester dans l'emprise
             xr = hw - 0.5
             top = _toit(b, -xr, xr, zl + 1.7, zb - 0.15, ye, ht, t, rives=("av",), cornes=("av",), seg=2,
-                        boules=boules, releve=0.28, taille=ht * 0.52, a0_cornes=50.0, cornes_avant=True)
+                        boules=boules, releve=0.28, taille=ht * 0.78, a0_cornes=50.0, cornes_avant=True)
         return top
 
     top = _essais(b, construire, budget, 5)
@@ -425,8 +430,8 @@ def auberge(b, variant=0, largeur=28.0, profondeur=28.0, hauteur=30.0, schema=0,
     L, P, H = float(largeur), float(profondeur), float(hauteur)
     v = int(variant) % 2
     brut, s = _schema_facade(schema)
-    t = _schema_toit(brut["toit"], bool(neige))
-    tj = _schema_toit(brut["toit"], False)
+    t = _schema_toit("tuile", bool(neige))          # toits R1 toujours violets (l'ardoise reste aux kura)
+    tj = _schema_toit("tuile", False)
     hw = L / 2 - 0.05
     zl = -P / 2
     zb = P / 2 - 0.05
@@ -483,7 +488,8 @@ def auberge(b, variant=0, largeur=28.0, profondeur=28.0, hauteur=30.0, schema=0,
                 b.box((x - 0.35, yd + 1.8, z2 - 3.6), (x + 0.35, y2 + 0.06, z2 - 2.9), _c("laque_rouge"),
                       name="Poteau_balcon")
             b.box((-w2 + 0.2, yd - 0.5, z2), (w2 - 0.2, y2 + 0.04, zb - 2.0), s["etage"], name="Etage")
-            _fenetre(b, 0.0, yd + 1.6, y2 - 1.5, 2 * w2 - 5.0, z2, n_b2, bois, larg_b=0.6)
+            # shoji du 1er étage en papier éteint : son Neon paie le 5e lampion rouge, accroché juste devant
+            _fenetre(b, 0.0, yd + 1.6, y2 - 1.5, 2 * w2 - 5.0, z2, n_b2, bois, larg_b=0.6, neon=None)
             # toit du 1er étage : jupe (auberge) ou toit du sommet (maison de thé), lampions sous son bord
             if v == 1:
                 b.wedge((-w2 - 0.6, y2, z2 - 4.2), (w2 + 0.6, y2 + 2.4, z2 + 0.6), tj["jupe"], down="-z",
@@ -502,18 +508,19 @@ def auberge(b, variant=0, largeur=28.0, profondeur=28.0, hauteur=30.0, schema=0,
                 _fenetre(b, 0.0, y2 + 1.2, y3 - 0.6, 2 * w3 - 6.0, z3, 4 if niv < 2 else 3, bois, neon=None)
                 xr = min(w3 + 1.4, hw - 2.3)
                 top = _toit(b, -xr, xr, z3 - 1.6, zb - 2.2, y3, ht, t, rives=("av",), cornes=("av",),
-                            seg=2, boules=boules, taille=min(2.6, max(1.4, ht * 0.45)))
+                            seg=2, boules=boules, taille=1.5 * min(2.6, max(1.4, ht * 0.45)))
             else:
                 b.box((-w2 - 0.4, y2 - 0.45, z2 - 4.0), (w2 + 0.4, y2 + 0.02, z2), _c("laque_rouge_ombre"),
                       name="Sous_face")
                 y_acc = y2 - 0.45
                 xr = min(w2 + 0.6, hw - 2.3)
                 top = _toit(b, -xr, xr, z2 - 4.2, zb - 1.5, y2, ht, t, rives=("av", "g", "d"),
-                            n_rive=3, cornes=("av",), seg=2, boules=boules, oni=niv < 2, taille=2.6)
-            xl = np.linspace(-w2 + 2.6, w2 - 2.6, 4)
+                            n_rive=3, cornes=("av",), seg=2, boules=boules, oni=niv < 2, taille=3.9)
+            # rangée de 5 grands lampions rouges sous le bord (le 5e est payé par le shoji du 1er étage)
+            xl = np.linspace(-w2 + 2.4, w2 - 2.4, 5)
             for i, x in enumerate(xl):
-                lum = kit.lumiere(LUM_LANTERNE, 16, 1.3) if (lumiere and i == 1) else None
-                _chochin(b, float(x), y_acc, z2 - 2.3, r=0.72, h=1.8, lum=lum)
+                lum = kit.lumiere(LUM_LANTERNE, 16, 1.3) if (lumiere and i == 2) else None
+                _chochin(b, float(x), y_acc, z2 - 2.3, r=1.25, h=2.4, lum=lum)
         return top
 
     top = _essais(b, construire, budget, 4)
@@ -616,21 +623,21 @@ def _torii(b, cx, cz, H, S, y0=0.0) -> None:
     r = 0.08 * S + 0.15
     rouge, noir = _c("laque_rouge"), _c("noir_kasagi")
     for sx in (-1, 1):
-        b.cyl((cx + sx * S / 2, y0 + 0.5, cz), r * 1.3, 1.2, noir, studs="top", name="Kamebara")
+        b.cyl((cx + sx * S / 2, y0 + 0.5, cz), r * 1.3, 1.2, noir, studs="top", name="Kamebara", **PETIT)
         b.cyl((cx + sx * S / 2, y0 + (H * 0.86 + 1.05) / 2, cz), r, H * 0.86 - 1.05, rouge, name="Hashira")
     yn = y0 + H * 0.70
     b.boxc((cx, yn, cz), (S * 1.5, 0.09 * H, 1.5 * r), rouge, name="Nuki")
-    b.boxc((cx, (yn + y0 + H * 0.86) / 2, cz), (0.9 * r, y0 + H * 0.86 - yn, 1.1 * r), rouge, name="Gakuzuka")
+    b.boxc((cx, (yn + y0 + H * 0.86) / 2, cz), (0.9 * r, y0 + H * 0.86 - yn, 1.1 * r), rouge, name="Gakuzuka", **PETIT)
     b.boxc((cx, y0 + H * 0.9, cz), (S * 1.72, 0.08 * H, 2.3 * r), rouge, name="Shimaki")
     yk = y0 + H * 0.94
     Lk = S * 2.1
     lm = Lk * 0.62
     ek = 0.085 * H
-    b.boxc((cx, yk + ek / 2, cz), (lm, ek, 2.8 * r), noir, studs="top", name="Kasagi")
+    b.boxc((cx, yk + ek / 2, cz), (lm, ek, 2.8 * r), noir, studs="top", name="Kasagi", **PETIT)
     for sx in (-1, 1):
         p0 = (cx + sx * (lm / 2 - 0.3), yk + ek / 2, cz)
         p1 = (cx + sx * Lk / 2, yk + ek / 2 + 0.06 * H, cz)
-        b.bloc_entre(p0, p1, 2.8 * r + 0.06, ek + 0.04, noir, studs="top", name="Kasagi")
+        b.bloc_entre(p0, p1, 2.8 * r + 0.06, ek + 0.04, noir, studs="top", name="Kasagi", **PETIT)
 
 
 def _toro(b, x, z, y0=0.0, k=1.0, lum=None, allume=True, simple=False) -> None:

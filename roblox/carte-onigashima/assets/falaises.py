@@ -58,6 +58,10 @@ try:
 except Exception:                       # palette.py absente ou en cours d'écriture : valeurs de la bible
     COULEURS, LUMIERES, _SCH_ROCHE = dict(_DEFAUTS), dict(_LUM_DEFAUTS), _SCH_DEFAUTS
 
+CASCADE_EAU = "#BED7F0"       # rideaux de cascade : bleu pâle mat (SmoothPlastic)
+CASCADE_LUEUR = "#5C7698"     # filet lumineux de la cascade (Neon sombre)
+CASCADE_BASSIN = "#2E4468"    # petit bassin au pied des cascades
+VERMILLON = "#C8352E"         # laque vermillon du pont de l'étang
 OUVERTURE = "#1E1620"        # fond des niches et grottes (petit accent sombre, exception R1)
 CORDE = "#C9B27C"            # paille de la shimenawa (mélange poignée / bois clair)
 NEON = {"material": "Neon", "collide": False, "shadow": False}
@@ -154,9 +158,9 @@ def _colonne(b, blocs, cx, cz, y0, y1, rho0, rho1, n, rng, sch, *, liseres=True,
             phi = math.radians(float(rng.uniform(36, 54)))
             # silhouette dentelée : au-dessus de 40 (hors de la règle du disque), tranches de largeur inégale et
             # décalées davantage ; en dessous, retrait seulement (jamais hors du rayon prévu)
-            f_l = float(rng.uniform(0.84, 1.0)) if i > 0 else 1.0
+            f_l = float(rng.uniform(0.76, 1.0)) if i > 0 else 1.0
             w, dd = 2 * rho * f_l * math.cos(phi), 2 * rho * f_l * math.sin(phi)
-            jit = 0.14 if ya > 40.0 else 0.075
+            jit = 0.20 if ya > 40.0 else 0.075
             ox, oz = (float(rng.uniform(-jit, jit)) * rho for _ in range(2))
             if face_avant and i == 0:            # pied à face avant plane (niche) : croix alignée, avant limité
                 am = avant_max if avant_max else rho
@@ -200,9 +204,10 @@ def _cote(rng, a_min, a_max):
     return math.sin(a), -math.cos(a)            # angle compté depuis -Z (avant) vers +X
 
 
-def _cascade(b, blocs, cx, cz, ang, y_haut, R, rng, *, largeur=3.4, sol=0.0):
-    """Rideau de cascade opaque (2 bandes) d'une encoche sombre jusqu'au sol, écume au pied ; direction `ang` (degrés
-    depuis -Z vers +X), devant la roche (portée calculée), jamais hors du disque de rayon R. 5 pièces."""
+def _cascade(b, blocs, cx, cz, ang, y_haut, R, rng, *, largeur=6.0, sol=0.0):
+    """Rideau de cascade opaque bleu pâle d'une encoche sombre jusqu'au sol, filet lumineux étroit (aucun Neon
+    au-dessus de 120 de chute), grappe d'écume et petit bassin au pied ; direction `ang` (degrés depuis -Z vers +X),
+    devant la roche (portée calculée), jamais hors du disque de rayon R. 9-10 pièces."""
     a = math.radians(ang)
     ux, uz = math.sin(a), -math.cos(a)
     rho_haut = _portee(blocs, cx, cz, ux, uz, y_haut - 1.5, y_haut + 0.5)
@@ -211,18 +216,25 @@ def _cascade(b, blocs, cx, cz, ang, y_haut, R, rng, *, largeur=3.4, sol=0.0):
     rho = max(min(rho, rmax), rho_haut * 0.6)
     yaw = math.degrees(math.atan2(-ux, -uz))      # rot_y(yaw) · (0, 0, -1) = (ux, 0, uz)
     px, pz = cx + ux * rho, cz + uz * rho
+    eau = CASCADE_EAU
     with b.at((px, sol, pz), yaw=yaw):
         # encoche : bloc sombre qui relie la roche au haut du rideau
         prof = max(1.2, rho - rho_haut + 1.6)
-        b.box((-largeur * 0.75, y_haut - 1.6, -0.2), (largeur * 0.75, y_haut + 0.6, prof - 0.2), OUVERTURE,
+        b.box((-largeur * 0.62, y_haut - 1.6, -0.2), (largeur * 0.62, y_haut + 0.6, prof - 0.2), OUVERTURE,
               name="Encoche", **PETIT)
-        b.box((-largeur / 2, 0.3, -0.35), (largeur / 2, y_haut - 0.4, -0.05), C("cascade"), name="Cascade",
-              collide=False)
-        # filet central lumineux (Neon atténué) : la cascade se lit de nuit à 300 studs
-        b.box((-largeur * 0.18 + 0.3, 0.32, -0.5), (largeur * 0.18 + 0.3, y_haut - 2.0, -0.3), shade(C("cascade"), 0.62),
-              name="Cascade_lueur", **NEON)
-        for k, (dx, s) in enumerate(((-0.8, 1.25), (1.1, 1.0))):
-            b.ellipsoid((dx, 0.7, -1.4 - 0.3 * k), (4.6 * s, 1.9 * s, 3.2 * s), C("ecume"), name="Ecume", **PETIT)
+        # rideau en deux nappes (la seconde plus étroite et un peu en avant : l'eau se lit en volume)
+        b.box((-largeur / 2, 0.3, -0.35), (largeur / 2, y_haut - 0.4, -0.05), eau, name="Cascade", collide=False)
+        b.box((-largeur * 0.30, 0.35, -0.75), (largeur * 0.22, y_haut - 0.9, -0.40), shade(eau, 1.06),
+              name="Cascade", collide=False)
+        # filet central lumineux étroit et sombre (Neon atténué), seulement sur les chutes de 120 au plus
+        if y_haut - sol <= 120.0:
+            b.box((-largeur * 0.05 - 0.4, 0.4, -0.95), (largeur * 0.05 - 0.4, y_haut - 2.0, -0.78),
+                  CASCADE_LUEUR, name="Cascade_lueur", **NEON)
+        # petit bassin au pied (dalle sombre et margelle de pierre) et grappe d'écume
+        b.cyl((0.0, sol + 0.23, -0.9), min(3.2, 0.55 * largeur), 0.36, CASCADE_BASSIN, name="Bassin", **PETIT)
+        for k, (dx, dz, s) in enumerate(((-0.30, -1.0, 1.15), (0.28, -1.4, 1.0), (0.0, -2.0, 0.8),
+                                         (-0.05, -0.6, 0.9))):
+            b.ball((dx * largeur, 0.55 + 0.25 * k, dz), 1.2 * s + 0.08 * largeur, C("ecume"), name="Ecume", **PETIT)
     return rho
 
 
@@ -270,7 +282,7 @@ def _torii(b, cx, cz, H=12.0, S=None, y0=0.0, yaw=0.0, corde=False):
     r = 0.08 * S + 0.15
     with b.at((cx, y0, cz), yaw=yaw):
         for sx in (-1, 1):
-            b.cyl((sx * S / 2, 0.55, 0), r * 1.25, 1.1, C("noir_kasagi"), studs="top", name="Kamebara")
+            b.cyl((sx * S / 2, 0.55, 0), r * 1.25, 1.1, C("noir_kasagi"), studs="top", name="Kamebara", **PETIT)
             b.cyl((sx * S / 2, (H * 0.86 + 1.1) / 2, 0), r, H * 0.86 - 1.1 + 0.02, C("laque_rouge"), name="Hashira")
         yn = H * 0.70
         b.boxc((0, yn, 0), (S * 1.55, 0.09 * H, 0.75 * r * 2), C("laque_rouge"), name="Nuki")
@@ -434,7 +446,7 @@ def piton(b, variant=0, hauteur=100.0, diametre=50.0, plateau=30.0, lumiere=True
         with b.group("Cascades"):
             for k, a in enumerate((-58.0, 62.0, -122.0)[:max(0, min(3, int(cascades)))]):
                 y_c = min(tr[-2][1] - 1.0, H * float(rng.uniform(0.55, 0.72)))
-                _cascade(b, blocs, 0.0, 0.0, a + float(rng.uniform(-6, 6)), y_c, R, rng, largeur=5.4 - 0.5 * k)
+                _cascade(b, blocs, 0.0, 0.0, a + float(rng.uniform(-6, 6)), y_c, R, rng, largeur=7.0 - 0.6 * k)
     return {"emprise": (D, D), "hauteur": H, "sommet": H, "plateau": pl, "ame": round(0.3 * D, 3)}
 
 
@@ -466,7 +478,7 @@ def amas_rochers(b, variant=0, hauteur=150.0, diametre=50.0, cascades=2, neige=T
         for i, (x, z, f, r0, n) in enumerate(cols):
             rr0 = min(r0 * R, (R - math.hypot(x, z)) * 0.92)
             tr = _colonne(b, blocs, x, z, yb0 - 0.5 - 0.04 * i, f * H, rr0, rr0 * (0.42 if i == 0 else 0.62), n, rng, sch,
-                          mousse=(1,) if i in (1, 3) else (), pointe=(i == 0), neige_pointe=bool(neige) and i == 0)
+                          mousse=(1, 3) if i in (0, 1, 3) else (2,), pointe=(i == 0), neige_pointe=bool(neige) and i == 0)
             sommets.append((x, z, tr[-1][1], tr[-1][2]))
     # cascades sur les faces avant, entre les colonnes
     nc = max(0, min(3, int(cascades)))
@@ -475,7 +487,7 @@ def amas_rochers(b, variant=0, hauteur=150.0, diametre=50.0, cascades=2, neige=T
             for k, (ci, a) in enumerate(((1, -28.0), (2, 26.0), (0, -4.0))[:nc]):
                 x, z, f, _, _ = cols[ci]
                 y_c = f * H * (0.62 if ci else 0.5)
-                _cascade(b, blocs, x, z, a, y_c, R - math.hypot(x, z) + math.hypot(x, z), rng, largeur=5.6 - 0.5 * k)
+                _cascade(b, blocs, x, z, a, y_c, R - math.hypot(x, z) + math.hypot(x, z), rng, largeur=9.5 - 0.8 * k)
     with b.group("Niches"):
         for (x, y) in ((-0.40 * R, 0.07 * H + 3.0), (0.44 * R, 0.24 * H), (0.02 * R, 0.40 * H), (-0.46 * R, 0.52 * H)):
             if y + 4 > H * 0.98:
@@ -778,7 +790,7 @@ def etang_pont(b, variant=0, largeur=88.0, profondeur=60.0, **params):
         for (x0, x1, z0, z1) in bassins:
             b.box((x0, 0.0, z0), (x1, 0.1, z1), C("eau_profonde"), name="Fond")
             b.box((x0 + 0.05, 0.04, z0 + 0.05), (x1 - 0.05, 0.15, z1 - 0.05), C("eau"), material="Glass",
-                  transparency=0.3, name="Eau")
+                  transparency=0.3, name="Eau", collide=False)      # on marche sur le fond, pas sur l'eau
     # bord de pierres : le long du contour de l'union des bassins
     contour = [(-40, -23), (-7, -23), (-7, -8), (7, -8), (7, -19), (13, -19), (13, -25), (33, -25), (33, -19),
                (40, -19), (40, 23), (7, 23), (7, 8), (-7, 8), (-7, 20), (-12, 20), (-12, 26), (-33, 26), (-33, 20),
@@ -816,26 +828,29 @@ def etang_pont(b, variant=0, largeur=88.0, profondeur=60.0, **params):
     # nénuphars (disques minces à studs) et quelques lotus
     with b.group("Nenuphars"):
         pads = [(-30, -12, 2.0), (-24, -4, 1.5), (-34, 6, 1.8), (-19, 12, 1.3), (-26, 16, 2.1), (-14, -16, 1.6),
-                (22, -10, 2.0), (30, 0, 1.6), (18, 12, 1.9), (33, 15, 1.4), (26, 19, 1.7), (-3, 3, 1.2)]
+                (22, -10, 2.0), (30, 0, 1.6), (18, 12, 1.9), (33, 15, 1.4), (26, 19, 1.7)]
         for i, (x, z, r) in enumerate(pads):
             b.cyl((x * sx, 0.21 + 0.01 * (i % 3), z * sz), r, 0.12, C("nenuphar"), studs="top", name="Nenuphar",
                   **PETIT)
             if i in (0, 6, 9):
                 b.ball((x * sx + 0.4, 0.62, z * sz - 0.3), 0.6, C("prunier_clair") if i != 6 else C("sakura_claire"),
                        name="Lotus", **PETIT)
-    # pont en dos d'âne (le long de Z au-dessus du chenal) : tablier parabolique de 12 segments, garde-corps rouges
+    # pont en dos d'âne (le long de Z au-dessus du chenal) : tablier en cloche (profil en cosinus : bouts presque à
+    # plat, flèche 10), 12 segments à studs, flancs et garde-corps vermillon épais (lisibles de l'esplanade), 4 poteaux
+    # à chapeau en oignon par côté, une marche de pierre à chaque bout
     with b.group("Pont"):
-        f, demi = 10.0, 12.0
+        f, demi = 10.0, 15.0
         larg = 6.0
+        rouge = VERMILLON
 
         def yarc(z):
-            return f * (1 - (z / demi) ** 2)
+            return f * (1 + math.cos(math.pi * max(-1.0, min(1.0, z / demi)))) / 2
         zs = [-demi + 2 * demi * i / 12 for i in range(13)]
         e = 0.8
         for i in range(12):
             za, zb = zs[i], zs[i + 1]
-            pa = np.array([0, yarc(za) - e / 2 + 0.02 * (i % 2), za])
-            pb = np.array([0, yarc(zb) - e / 2 + 0.02 * (i % 2), zb])
+            pa = np.array([0, yarc(za) - e / 2 + 0.02 * (i % 2) + 0.4, za])
+            pb = np.array([0, yarc(zb) - e / 2 + 0.02 * (i % 2) + 0.4, zb])
             u = (pb - pa) / np.linalg.norm(pb - pa)
             b.bloc_entre(pa - u * 0.16, pb + u * 0.16, larg + 0.04 * (i % 2), e, C("planche") if i % 2 else C("planche_claire"),
                          studs="top", name="Tablier")
@@ -843,25 +858,27 @@ def etang_pont(b, variant=0, largeur=88.0, profondeur=60.0, **params):
         for sxx in (-1, 1):
             for j in range(6):
                 za, zb = zs[2 * j], zs[2 * j + 2]
-                pa = np.array([sxx * (larg / 2 + 0.25), yarc(za) - 1.0, za])
-                pb = np.array([sxx * (larg / 2 + 0.25), yarc(zb) - 1.0, zb])
+                pa = np.array([sxx * (larg / 2 + 0.35), yarc(za) - 0.8, za])
+                pb = np.array([sxx * (larg / 2 + 0.35), yarc(zb) - 0.8, zb])
                 u = (pb - pa) / np.linalg.norm(pb - pa)
-                b.bloc_entre(pa - u * 0.1, pb + u * 0.1, 0.3, 1.5, C("laque_rouge"), haut=(0, 1, 0), name="Flanc")
-                ya_, yb_ = yarc(za) + 2.45 + 0.03 * (j % 2), yarc(zb) + 2.45 + 0.03 * (j % 2)
+                b.bloc_entre(pa - u * 0.1, pb + u * 0.1, 0.5 + 0.06 * (j % 2), 2.0 + 0.05 * (j % 2), rouge, haut=(0, 1, 0),
+                             name="Flanc")
+                ya_, yb_ = yarc(za) + 2.75 + 0.03 * (j % 2), yarc(zb) + 2.75 + 0.03 * (j % 2)
                 b.bloc_entre((sxx * (larg / 2 - 0.1), ya_, za - u[2] * 0.12), (sxx * (larg / 2 - 0.1), yb_, zb + u[2] * 0.12),
-                             0.5, 0.5, C("laque_rouge"), name="Lisse")
-            # poteaux : 4 par côté (bouts à chapeau en oignon)
-            for zp in (-demi + 0.3, -4.0, 4.0, demi - 0.3):
-                yp = yarc(zp)
-                b.box((sxx * (larg / 2 - 0.1) - 0.35, max(0.03, yp - 1.2), zp - 0.35),
-                      (sxx * (larg / 2 - 0.1) + 0.35, yp + 2.9, zp + 0.35), C("laque_rouge"), name="Poteau")
-                if abs(zp) > 8:
-                    b.ellipsoid((sxx * (larg / 2 - 0.1), yp + 3.45, zp), (1.0, 1.2, 1.0), shade(C("or"), 0.62),
-                                name="Giboshi", **PETIT)
-        # culées de pierre aux deux bouts
+                             0.75, 0.75, rouge, name="Lisse")
+            # poteaux : 4 par côté, tous à chapeau en oignon doré sombre
+            for zp in (-demi + 0.6, -5.0, 5.0, demi - 0.6):
+                yp = yarc(zp) + 0.4
+                b.box((sxx * (larg / 2 - 0.1) - 0.45, max(0.03, yp - 1.6), zp - 0.45),
+                      (sxx * (larg / 2 - 0.1) + 0.45, yp + 2.9, zp + 0.45), rouge, name="Poteau")
+                b.ellipsoid((sxx * (larg / 2 - 0.1), yp + 3.4, zp), (1.2, 1.3, 1.2), shade(C("or"), 0.62),
+                            name="Giboshi", **PETIT)
+        # culées de pierre et marche aux deux bouts (on monte sur le pont sans buter)
         for sg in (-1, 1):
-            b.box((-larg / 2 - 0.6, -0.1, sg * (demi - 1.0) - 1.4), (larg / 2 + 0.6, 0.7, sg * (demi - 1.0) + 1.4),
+            b.box((-larg / 2 - 0.7, -0.1, sg * (demi - 1.0) - 1.4), (larg / 2 + 0.7, 0.55, sg * (demi - 1.0) + 1.4),
                   C("pierre_sombre"), studs="top", name="Culee")
+            b.box((-larg / 2 - 0.3, -0.12, sg * (demi + 0.4) - 1.0), (larg / 2 + 0.3, 0.3, sg * (demi + 0.4) + 1.0),
+                  shade(C("pierre_sombre"), 1.12), studs="top", name="Marche")
     # fontaine à tête de komainu, au bord -Z du bassin ouest (elle crache vers +Z)
     with b.group("Fontaine"):
         _komainu_tete(b, -22.0 * sx, -25.6 * sz, k=1.0, lum=_lumiere(LUMIERES["jade"], 20.0, 1.5))

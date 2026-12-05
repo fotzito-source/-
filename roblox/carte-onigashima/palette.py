@@ -23,7 +23,7 @@ roche et les nuages seulement.
 
     from palette import P, c, rgb, SCHEMAS, ZONES, schema, LUMIERES
     b.box(a, b_, c("enduit"))                       # "#E2E2EC"
-    s = schema("pagode", variant)                   # {"corps": "#C8352E", "toit": "#6C3A86", ...}
+    s = schema("pagode", variant)                   # {"corps": "#C8352E", "toit": "#9660BE", ...}
     lum = kit.lumiere(LUMIERES["lanterne"], 16, 1.3)
 """
 
@@ -31,7 +31,7 @@ from __future__ import annotations
 
 P = {
     # --- sol, tapis, laques (STYLE § 2.2) ---------------------------------------------------------------------
-    "pelouse": "#3A7843", "pelouse_claire": "#4F9A58",          # damier de la pelouse (cases de 32)
+    "pelouse": "#3F7E36", "pelouse_claire": "#5A9C48",          # damier de la pelouse (cases de 32)
     "dalle": "#A9A3BC", "dalle_claire": "#B9B3CB",              # trottoir intérieur (dalles de 6-8 en travers)
     "pave": "#45476A", "pave_joint": "#3A3C5C",                 # route, bandes de rive, caniveaux
     "pierre_inlay": "#CFC9DD",                                  # tirets de voie, passages, nez de marche
@@ -47,7 +47,7 @@ P = {
     "noir_kasagi": "#2A2430",                                   # poutres de torii, pieds
     "noir_lanterne": "#241A22",                                 # chapeaux de lanternes (exception R1)
     # --- bâtiments (§ 2.3) ------------------------------------------------------------------------------------
-    "tuile": "#6C3A86", "tuile_claire": "#80509C",              # tuiles violettes (jupe, pentes ; deux tons)
+    "tuile": "#9660BE", "tuile_claire": "#A878CC",              # tuiles violettes (jupe, pentes ; deux tons)
     "faitage": "#3E2850",                                       # faîtages, blocs d'about (onigawara)
     "ardoise": "#4E5A7E", "ardoise_claire": "#627098",          # toits d'ardoise : kura, donjons, chaperons
     "rive": "#CBC3E2",                                          # planches de rive relevées : sur CHAQUE toit
@@ -58,7 +58,7 @@ P = {
     "papier": "#F2E6CC",                                        # shoji éteint (vu de dos)
     "noren": "#2F3E8C", "noren_rouge": "#B8322C",               # rideaux de boutique, toujours unis
     # --- roches, île, crâne (§ 2.4) ---------------------------------------------------------------------------
-    "roche": "#5E7086", "roche_claire": "#7A8AA2", "roche_ombre": "#34404F",
+    "roche": "#5A5470", "roche_claire": "#7A7296", "roche_ombre": "#332C44",
     "mousse": "#4A6A3A",
     "ile_roche": "#454C70", "ile_pic": "#525C80", "ile_claire": "#6A74A0", "ile_dessous": "#2C3150",
     "crane": "#8A3532", "crane_eclaire": "#B84A3C", "crane_sommet": "#4E2630",
@@ -86,7 +86,7 @@ P = {
     "n_bouche": "#B0202A",
     "n_ruban": "#5B47C8", "n_ruban_coeur": "#9A88FF",
     "n_eclair": "#E6E2FF", "n_eclair_halo": "#5048E0",
-    "brume": "#6A5EB0", "brume_claire": "#8A7ED0",
+    "brume": "#4E4590", "brume_claire": "#6A60B0",
     "n_jade": "#A8E8C8", "n_reflet": "#E8C45A", "n_onibi": "#8FC8FF",
     "n_cascade_lune": "#7F8FC0",                                # filets d'eau des falaises lointaines
     # --- provisoire (blocs de l'ébauche, carte.poser) ---------------------------------------------------------

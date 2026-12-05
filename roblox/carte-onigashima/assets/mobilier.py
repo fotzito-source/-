@@ -84,7 +84,9 @@ def toro(b, variant=0, echelle=1.0, lumiere=False, **params):
     v = variant % 3
     ps = c("pierre")
     pd = shade(ps, 0.82)
-    lum = _lum(lumiere, 16 * k, 1.3)
+    # tōrō allumé : le foyer Neon porte la PointLight (portée 26, luminosité 1,2 par défaut ; `portee` et
+    # `luminosite` en paramètres pour la régler pose par pose)
+    lum = _lum(lumiere, float(params.get("portee", 26.0)), float(params.get("luminosite", 1.2)))
     if v == 0:
         b.cyl((0, 0.3 * k, 0), 1.1 * k, 0.6 * k, pd, studs="top", name="Socle")
         b.cyl((0, 1.45 * k, 0), 0.42 * k, 1.7 * k, ps, name="Fut")
@@ -96,7 +98,7 @@ def toro(b, variant=0, echelle=1.0, lumiere=False, **params):
                **NEON)
         yr = yb + hf
         b.boxc((0, yr + 0.175 * k, 0), (2.6 * k, 0.35 * k, 2.6 * k), pd, studs="top", name="Kasa")
-        _toit_pyramide(b, -1.2 * k, 1.2 * k, -1.2 * k, 1.2 * k, yr + 0.35 * k, yr + 1.0 * k, ps)
+        _toit_pyramide(b, -1.2 * k, 1.2 * k, -1.2 * k, 1.2 * k, yr + 0.35 * k, yr + 1.0 * k, ps, **PETIT)
         b.ball((0, yr + 1.22 * k, 0), 0.32 * k, ps, name="Hoju", **PETIT)
         return _bilan(b, n0, (2.6 * k, 2.6 * k), yr + 1.54 * k)
     if v == 1:
@@ -105,7 +107,7 @@ def toro(b, variant=0, echelle=1.0, lumiere=False, **params):
             a = math.radians(90 + 120 * i)
             ca, sa = math.cos(a), -math.sin(a)
             b.cyl_entre((1.35 * k * ca, -0.1 * k, 1.35 * k * sa), (0.55 * k * ca, yp + 0.1 * k, 0.55 * k * sa),
-                        0.2 * k, pd, name="Pied")
+                        0.2 * k, pd, name="Pied", **PETIT)
         b.cyl((0, yp + 0.15 * k, 0), 0.85 * k, 0.3 * k, pd, studs="top", name="Plateau")
         yf = yp + 0.3 * k
         hf = 0.9 * k
@@ -187,7 +189,7 @@ def banc_parasol(b, variant=0, parasol=True, **params):
     rouge = c("laque_rouge")
     for sx in (-1, 1):
         for sz in (-1, 1):
-            b.boxc((sx * 2.15, 0.55, sz * 0.7), (0.3, 1.1, 0.3), bs, name="Pied")
+            b.boxc((sx * 2.15, 0.55, sz * 0.7), (0.3, 1.1, 0.3), bs, name="Pied", **PETIT)
     b.box((-2.15, 0.35, -0.75), (2.15, 0.55, -0.65), bs, name="Traverse", **PETIT)
     b.box((-2.5, 1.1, -1.0), (2.5, 1.38, 1.0), bo, name="Assise")
     b.box((-2.3, 1.38, -1.1), (2.3, 1.5, 0.9), rouge, studs="top", name="Drap")
@@ -273,7 +275,7 @@ def tonneaux(b, variant=0, n=4, **params):
         hi = hh * (1.0 if i % 2 == 0 else 0.86)
         htop = max(htop, _tonneau(b, rng, x, 0.0, z, r * (1.0 if i % 2 == 0 else 0.9), hi, rang=i))
     x0, z0 = places[0]
-    b.boxc((x0, hh + 0.16, z0), (1.6, 0.12, 1.1), c("bois"), yaw=12, studs="top", name="Planche")
+    b.boxc((x0, hh + 0.16, z0), (1.6, 0.12, 1.1), c("bois"), yaw=12, studs="top", name="Planche", **PETIT)
     b.cyl_entre((x0 + 0.2, hh + 0.24, z0 - 0.1), (x0 + 1.3, hh + 0.75, z0 - 0.4), 0.08, c("bois_sombre"),
                 name="Louche", **PETIT)
     return _bilan(b, n0, (3.4, 3.4), max(htop, hh + 0.8))

@@ -28,6 +28,8 @@ import palette
 from kit import lumiere, rot_x, rot_z, shade
 
 PETIT = {"collide": False, "shadow": False}
+SHOJI_CHAUD = "#FF9A50"          # shoji orange-ambre des donjons et tours (moins « bureau » que le papier pâle)
+GRIS_ISHIGAKI = ("#8A8A92", "#74747E", "#A6A6AE")   # gradins de pierre gris, arête claire
 NEON = {"material": "Neon", "collide": False, "shadow": False}
 
 
@@ -54,7 +56,7 @@ def _sch_toit(toit="tuile", toit_cote="tuile_claire", faitage="faitage", neige=F
     return s
 
 
-def _corne(b, base, sens, taille=2.0, couleur="ivoire", n=3):
+def _corne(b, base, sens, taille=2.0, couleur="ivoire", n=3, a0=15.0):
     """Corne d'ivoire recourbée au coin d'un toit : n segments (cylindre + boule) qui sortent en diagonale puis se
     relèvent de 32° par segment. 2 n pièces."""
     sx, sz = sens
@@ -62,7 +64,7 @@ def _corne(b, base, sens, taille=2.0, couleur="ivoire", n=3):
     p = np.asarray(base, float)
     r = max(0.22, taille * 0.16)
     for i in range(n):
-        a = math.radians(15.0 + 32 * i)
+        a = math.radians(min(80.0, a0 + 32 * i))
         v = d * math.cos(a) + np.array([0, 1.0, 0]) * math.sin(a)
         q = p + v * taille * (0.55 - 0.1 * i)
         b.cyl_entre(p, q, r, C(couleur), name="Corne", **PETIT)
@@ -72,7 +74,7 @@ def _corne(b, base, sens, taille=2.0, couleur="ivoire", n=3):
 
 def _toit(b, x0, x1, z0, z1, y, h, st, *, lod="loin", releve=0.32, jupe=0.45, a=None, pans=True, faitage=True,
           noyau=True, rive=None, cornes=None, seg=None, oni=None, manque=(), taille_corne=None, ep_rive=0.6,
-          oni_couleur=None, hb_rive=None, sous_face=None):
+          oni_couleur=None, hb_rive=None, sous_face=None, a0_corne=15.0):
     """Toit R1 (croupe à profil creux et coins relevés). (x0..x1, z0..z1) = bord de l'avant-toit, y = niveau du bord,
     h = hauteur. lod : « complet » (rive sur 4 faces, 4 cornes de 3 segments, blocs d'about : 46 pièces), « rue »
     (rive avant, 2 cornes avant de 2 segments : ≈ 19), « loin » (rive avant, 2 cornes de 1 segment : ≈ 15).
@@ -167,7 +169,7 @@ def _toit(b, x0, x1, z0, z1, y, h, st, *, lod="loin", releve=0.32, jupe=0.45, a=
     for (cx, cz, sx, sz, faces) in coins:
         if any(f in manque for f in faces):
             continue
-        _corne(b, (cx, y + dy + 0.3, cz), (sx, sz), taille=tc, couleur=st.get("corne", "ivoire"), n=seg)
+        _corne(b, (cx, y + dy + 0.3, cz), (sx, sz), taille=tc, couleur=st.get("corne", "ivoire"), n=seg, a0=a0_corne)
     return {"sommet": sommet, "ya": ya, "interieur": (xi0, xi1, zi0, zi1)}
 
 
@@ -338,6 +340,7 @@ def pagode(b, variant=0, hauteur=120.0, diametre=40.0, neige=False, penche=0.0, 
                     r = {"sommet": yt + hr}
                 else:
                     r = _toit(b, -t, t, -t, t, yt, hr, st, lod=lod, releve=0.42 if v != 3 else 0.32,
+                          taille_corne=1.5 * max(1.4, hr * 0.42), a0_corne=48.0,   # plus grandes, plus dressées
                               faitage=dernier, noyau=dernier, oni=False, hb_rive=hbr,
                               rive=("av", "g", "d") if (i == 0 and v == 0) else None,
                               sous_face=sous if (v != 3 and i < n - 1) else None)
@@ -368,12 +371,12 @@ def pagode(b, variant=0, hauteur=120.0, diametre=40.0, neige=False, penche=0.0, 
                 with b.at((0, yf, 0), rot=rot_z(-9.0) @ rot_x(6.0)):
                     b.cyl((0, 1.0, 0), rb * 0.8, 2.4, C(s["fleche_sombre"]), name="Fleche")
                     b.cone_etage((0, 2.2, 0), rb, rb * 0.5, H - sommet - 3.0, [C(s["fleche"]), C(s["fleche_sombre"])],
-                                 etages=6, profil="bas", name="Sorin")
+                                 etages=6, profil="bas", name="Sorin", collide=False)
             else:
                 hs = max(4.0, H - sommet - 2.2 - 2.0 * rb)
                 b.cyl((0, yf + 1.0, 0), rb * 0.85, 2.4, C(s["fleche_sombre"]), name="Fleche")
                 b.cone_etage((0, yf + 2.2, 0), rb, rb * 0.45, hs, [C(s["fleche"]), C(s["fleche_sombre"])], etages=9,
-                             profil="bas", name="Sorin")
+                             profil="bas", name="Sorin", collide=False)
                 b.ball((0, yf + 2.2 + hs + rb * 0.8, 0), rb * 1.2, C(s["fleche"]), name="Hoju", **PETIT)
         # ruine : feux follets (flottants voulus) autour de la tour
         if v == 3:
@@ -407,13 +410,17 @@ def donjon(b, variant=0, hauteur=160.0, diametre=48.0, etages=4, neige=False, co
     # --- base de pierre ---
     with b.group("Ishigaki"):
         for k in range(3):
-            w = s0 * (1 - 0.06 * k)
-            b.box((-w / 2, hb * k / 3, -w / 2), (w / 2, hb * (k + 1) / 3, w / 2),
-                  C(s["base"] if k % 2 == 0 else s["base_ombre"]), studs="top", name="Ishigaki")
+            # gradins gris nettement en retrait (0,1 par gradin), arête claire en haut de chacun
+            w = s0 * (1 - 0.1 * k)
+            y0_, y1_ = hb * k / 3, hb * (k + 1) / 3
+            b.box((-w / 2, y0_, -w / 2), (w / 2, y1_ - 0.9, w / 2), C(GRIS_ISHIGAKI[k % 2]), studs="top",
+                  name="Ishigaki")
+            b.box((-w / 2 - 0.4, y1_ - 0.9, -w / 2 - 0.4), (w / 2 + 0.4, y1_, w / 2 + 0.4), C(GRIS_ISHIGAKI[2]),
+                  studs="top", name="Ishigaki")
         tl = 0.07 * s0
         ht = hb / 3 * 0.92
         e = s0 / 2
-        cb = C(s["base_ombre"])
+        cb = C(GRIS_ISHIGAKI[1])
         m = 0.68 * e                  # talus au milieu de chaque face : les coins restent dans le disque
         b.wedge((-m, 0.02, -e - tl), (m, ht, -e), cb, down="-z", studs="top", name="Talus")
         b.wedge((-m, 0.02, e), (m, ht, e + tl), cb, down="+z", studs="top", name="Talus")
@@ -442,18 +449,20 @@ def donjon(b, variant=0, hauteur=160.0, diametre=48.0, etages=4, neige=False, co
             h = hk0 * fk[k]
             cache = 0.0 if k == 0 else 0.42 * hk0 * fk[k - 1]   # bas du niveau caché par la jupe du dessous
             b.box((-W / 2, y, -D / 2), (W / 2, y + h, D / 2), C(s["mur"]), name="Niveau")
-            # rangées de fenêtres côté pelouse (1 ou 2 selon la hauteur visible)
+            # 2-3 petits shoji orange-ambre côté pelouse (une seule bande Neon derrière de larges trumeaux d'enduit :
+            # on lit des fenêtres séparées, pas une grille de bureaux)
             visible = h - cache
-            nw = int(min(5, max(3, round(0.72 * W / 4.6))))
-            rangs = 2 if visible >= 15 else 1
-            hw = 4.6 if k < 2 else 4.2
-            for r_ in range(rangs):
-                cy = y + cache + visible * ((r_ + 1) / (rangs + 1)) + (0.6 if rangs == 1 else 0.0)
-                lum = None
-                if coin and lum_ok and k == 1 and r_ == 0:
-                    lum = lumiere(palette.LUMIERES["fenetre"], 30, 2.0)
-                _rangee(b, 0, cy, -D / 2, 0.74 * W, hw, nw, montant=s["bois"], lum=lum)
-                y_fen.append(round(cy, 1))
+            nw = 3 if (k == 0 and W > 26) else 2
+            hw = min(3.6, max(2.6, visible * 0.3))
+            cy = y + cache + visible * 0.5 + 0.4
+            lum = None
+            if coin and lum_ok and k == 1:
+                lum = lumiere(palette.LUMIERES["fenetre"], 30, 2.0)
+            wf = 2.6 if k < 2 else 2.2
+            ep = max(2.4, min(5.5, 0.12 * W))
+            _rangee(b, 0, cy, -D / 2, nw * wf + (nw + 1) * ep, hw, nw, neon=SHOJI_CHAUD, montant=s["mur"], lum=lum,
+                    ep=ep)
+            y_fen.append(round(cy, 1))
             # bandeau sombre au-dessus des fenêtres et volets sombres sur les côtés
             b.box((-W / 2 - 0.12, y + h - 1.6, -D / 2 - 0.12), (W / 2 + 0.12, y + h - 0.6, D / 2 + 0.12),
                   C(s["bois"]), name="Bandeau")
@@ -467,14 +476,18 @@ def donjon(b, variant=0, hauteur=160.0, diametre=48.0, etages=4, neige=False, co
                 a = ov + (W - W2) / 2 + 0.6
                 a = min(a, (D + 2 * ov) / 2 - 0.5)
                 rj = 0.42 * h
-                _toit(b, -W / 2 - ov, W / 2 + ov, -D / 2 - ov, D / 2 + ov, ye, rj, st, pans=False, a=a,
+                # jupe koshi évasée à chaque niveau (débord + 1,4), petites cornes aux coins avant de toutes les jupes
+                ovk = ov + 1.4
+                a = min(a + 1.4, (D + 2 * ovk) / 2 - 0.5)
+                _toit(b, -W / 2 - ovk, W / 2 + ovk, -D / 2 - ovk, D / 2 + ovk, ye, rj, st, pans=False, a=a,
                       lod="rue" if k == 0 else "loin", rive=("av", "g", "d"),
-                      cornes=(4 if coin else 2) if k == 0 else 0, seg=2, releve=0.3,
-                      taille_corne=max(2.0, min(3.2 if coin else 2.4, 0.2 * W)), sous_face=C("enduit"), hb_rive=2.0)
+                      cornes=(4 if coin else 2) if k == 0 else 2, seg=2, releve=0.36,
+                      taille_corne=max(2.0, min(3.2 if coin else 2.4, 0.2 * W)) if k == 0 else max(1.8, min(2.4, 0.16 * W)),
+                      sous_face=C("enduit"), hb_rive=2.0)
                 # pignon chidori (triangle de toit tourné vers la pelouse, bordé de rive)
                 wg = (0.42 if k % 2 == 0 else 0.3) * W
                 hg = rj * 1.35
-                zf_ = -D / 2 - ov + 0.4
+                zf_ = -D / 2 - ovk + 0.4
                 zb_ = -D2 / 2 + 0.8
                 b.wedge((-wg / 2, ye + 0.15, zf_), (0.0, ye + hg, zb_), st["jupe"], down="-x", studs="top",
                         name="Chidori")
@@ -570,10 +583,8 @@ def yagura(b, variant=0, hauteur=125.0, diametre=40.0, schema=0, neige=False, la
         for f in (0.36, 0.7):
             b.box((-Wb / 2 - 0.12, hs + hbas * f - 0.6, -Wb / 2 - 0.12), (Wb / 2 + 0.12, hs + hbas * f + 0.6,
                   Wb / 2 + 0.12), C(s["poteaux"]), name="Bandeau")
-        nf = 3 if v == 0 else 1
-        for k in range(nf):
-            cyf = hs + hbas * ((0.18, 0.53, 0.86)[k] if nf == 3 else 0.53)
-            _fenetre(b, 0, cyf, -Wb / 2, 3.2, min(5.0, hbas * 0.22), barres=2)
+        # un seul shoji chaud sur le corps bas (la cabine porte la lumière du haut)
+        _fenetre(b, 0, hs + hbas * 0.6, -Wb / 2, 3.0, min(4.2, hbas * 0.2), barres=2, neon=SHOJI_CHAUD)
         ov = 3.2
         _toit(b, -Wb / 2 - ov, Wb / 2 + ov, -Wb / 2 - ov, Wb / 2 + ov, y1, max(3.5, 0.045 * H), st, pans=False,
               a=ov + 3.0, lod="rue" if v == 0 else "loin", rive=("av",), cornes=2, releve=0.3, sous_face=C("bois"))
@@ -617,10 +628,10 @@ def yagura(b, variant=0, hauteur=125.0, diametre=40.0, schema=0, neige=False, la
         b.box((-Wc / 2, yc + 1.0, -Wc / 2), (Wc / 2, yr, Wc / 2), C(s["cabine"]), name="Cabine")
         hw = min(5.6, hcab - 2.0)
         wf = max(3.2, 0.42 * Wc)
-        _fenetre(b, 0, yc + 1.0 + hcab * 0.55, -Wc / 2, wf, hw, barres=3 if wf > 4 else 2)
+        _fenetre(b, 0, yc + 1.0 + hcab * 0.55, -Wc / 2, wf, hw, barres=3 if wf > 4 else 2, neon=SHOJI_CHAUD)
         for yaw in (90, -90):
             with b.at((0, 0, 0), yaw=yaw):
-                _fenetre(b, 0, yc + 1.0 + hcab * 0.55, -Wc / 2, wf, hw, barres=2)
+                _fenetre(b, 0, yc + 1.0 + hcab * 0.55, -Wc / 2, wf * 0.7, hw * 0.8, barres=1, neon=SHOJI_CHAUD)
         e = ws / 2 - 0.3
         yg = yc + 2.2
         for j_, (p0, p1) in enumerate((((-e, yg, -e), (e, yg, -e)), ((-e, yg, -e), (-e, yg, e)), ((e, yg, -e), (e, yg, e)))):

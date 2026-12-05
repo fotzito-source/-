@@ -47,12 +47,13 @@ la référence : ici, les parcelles sont vides et attendent vos bases.
    du flux) pour scripter le défilement, par exemple
    `part.AssemblyLinearVelocity = Vector3.new(part:GetAttribute("FluxX"), 0, part:GetAttribute("FluxZ")) * vitesse`.
 3. **Le centre, dans le U** (`Centre`, un sous-modèle par pièce), du sud au nord : **charrette-échoppe** (yatai) à
-   petit toit violet, noren unis et lampions, devant elle la **zone de vente** en dalles bordées de laque rouge ;
-   **tronc à offrandes** sous une cloche dans un petit portique ; **plaque d'apparition** de pierre (repère `Spawn`) ;
-   **masque d'oni de pierre** sur un socle à gradins (le monument, 20 de haut au plus : il répond au crâne du ciel à
-   l'échelle humaine) et le **tableau d'ema** des quêtes, à plaquettes vierges ; **podium octogonal** de pierre Ø 38
+   petit toit violet, noren unis et lampions, devant elle la **zone de vente** en gravier bordé de laque rouge ;
+   **tronc à offrandes** sous une cloche dans un petit portique ; **plaque d'apparition** de pierre à anneau d'or (repère `Spawn`) ;
+   **masque d'oni de pierre** aux yeux peints sur un socle à gradins (le monument, 20 de haut au plus : il répond
+   au crâne du ciel à l'échelle humaine, seul visage aux yeux qui brillent) et le **tableau d'ema** des quêtes
+   (cadre de laque rouge, face de papier clair, plaquettes vierges) ; **podium octogonal** de pierre Ø 38
    dont le **centre (Ø 20) reste libre** pour la statue « meilleure unité du serveur » de votre jeu ; au nord, un
-   **torii rouge** et deux **kiosques hexagonaux** à toit retroussé contre les voies.
+   **torii rouge** à deux grands lampions et deux **kiosques hexagonaux** à toit retroussé contre les voies.
 4. **La couronne** (`Tours`, un sous-modèle par emplacement), tout autour de la route :
    - **front de rue continu et chaud** : maisons-boutiques (machiya) à auvents, lampions et noren unis, entrepôts
      (kura), maisons de thé et auberges à balcon laqué, passages de sanctuaire à torii, petits murs dobei ; schémas de
@@ -75,11 +76,11 @@ la référence : ici, les parcelles sont vides et attendent vos bases.
 6. **Le ciel** (`Ciel`) : **l'île au crâne** au nord, au-delà de l'esplanade (bouche à y 365, z -1 000) : falaises
    de roche sombre, crâne cornu aux yeux orange et à la bouche rougeoyante, rangées de lanternes sous la racine,
    pagodes des épaules, katana et éclairs, rubans de flammes violettes ; autour, des **nuages en volutes**, des
-   **bandes de brume** violettes à crochet (sous l'île, derrière la couronne nord, à la taille d'une pièce haute sur
-   trois), des **lanternes volantes**, des **guirlandes de lampions** entre les pièces hautes et une **couronne de
+   **bandes de brume** violettes à crochet (sous l'île, derrière la couronne nord, à la taille de quatre pièces
+   hautes), des **lanternes volantes**, des **guirlandes de lampions** entre les pièces hautes et une **couronne de
    falaises lointaines** (mesas, pics, cascades, un cône enneigé au sud-ouest). La lune est celle du ciel de Roblox
    (au nord, derrière la corne ouest vue de l'apparition). Rien de ce qui vole ne projette d'ombre.
-7. **Le mobilier et la nature** (`Mobilier`) : lanternes de pierre (tōrō, dont une sur deux éclaire), lanternes sur
+7. **Le mobilier et la nature** (`Mobilier`) : lanternes de pierre (tōrō ; toutes celles du trottoir intérieur éclairent), lanternes sur
    poteau le long des planches, poteaux à lampions aux passages et aux écarts, bancs à ombrelle rouge, tonneaux de
    saké sans inscription, garde-corps laqués, renards et chiens-lions gardiens ; cerisiers, pins enneigés, pruniers,
    érables, bambous, arbres morts du coin hanté.
@@ -100,7 +101,7 @@ la référence : ici, les parcelles sont vides et attendent vos bases.
 | Bandes d'entrée des parcelles | **16 × 102** côté tapis, \|x\| 65 → 81 | `ESCALIER_X_EXT` |
 | Allées libres | \|x\| 56,5 → 81, entre le tapis et les parcelles | `COULOIRS_MARCHE` |
 | Couronne : emplacements | 175 : 138 au rang 1 (front de rue), 33 pièces hautes au rang 2 (17 sur un piton), 4 angles | `RANG1`, `RANG2`, `COINS` → `CEINTURE` |
-| Hauteurs | front de rue 14 → 32 (tours de baie 75 → 92) ; pièces hautes 120 → 210 ; tours de la fenêtre nord 240 et 245 ; angles 232 → 250 ; sanctuaire ≤ 75 | `CEINTURE` |
+| Hauteurs | front de rue 14 → 32 (tours de baie 75 → 92) ; pièces hautes 120 → 210 ; tours de la fenêtre nord 116 et 120 (sous le dessous de l'île vu de l'apparition) ; angles 232 → 250 ; sanctuaire ≤ 75 | `CEINTURE` |
 | L'île | bouche à (0 ; 365 ; -1 000), visage tourné vers la carte ; corps ±264, rubans ±340, de y 203,5 (pointes de la racine) à 640 (cornes) | `ONIGASHIMA`, `ILE_ENVELOPPE` |
 
 L'**origine** du modèle (son pivot) est le **centre de jeu, au niveau du sol** : milieu du tapis et du bloc des
@@ -111,7 +112,7 @@ capture 1), nord = -Z. Comme dans la référence, la pelouse va 35 studs plus lo
 
 Les 8 parcelles et leurs bandes d'entrée ne contiennent **que la pelouse** : rien d'autre entre y 0,3 et 80
 (vérifié), et rien de solide dans les allées entre le tapis et les parcelles. Le groupe facultatif
-`TracesParcelles` (équerres et contour de la bande d'entrée en pierre grise, au ras du sol) aide à les voir :
+`TracesParcelles` (équerres d'or aux coins, liseré et contour de la bande d'entrée en pierre claire, au ras du sol) aide à les voir :
 supprimez-le quand vos bases sont posées.
 
 Le dossier `CarteOnigashima.Reperes` contient 41 repères invisibles (transparence 1, sans collision, détectables
@@ -173,8 +174,9 @@ sur la plaque de pierre, face au nord, au sanctuaire et à l'île au crâne.
    vue de l'apparition ; ambiances violettes jamais noires ; `Atmosphere` violette ; `BloomEffect` qui fait rayonner
    les Neon). Le modèle apporte ses PointLight (lanternes, fenêtres, yeux du crâne) mais pas l'éclairage : copiez
    les réglages de `Lighting` et ses enfants (`CielNuit`, `Atmosphere`, `Couleurs`, `Lueur`) de la place de démo
-   dans votre jeu. Plus effrayant : baissez `OutdoorAmbient` (80, 70, 135) et `ExposureCompensation` (0) ; plus
-   lisible : montez `OutdoorAmbient` (104, 94, 168).
+   dans votre jeu (réglages livrés : `OutdoorAmbient` (100, 92, 150), `ExposureCompensation` 0,3). Plus effrayant :
+   baissez `OutdoorAmbient` (80, 70, 135) et `ExposureCompensation` (0) ; plus lisible : montez `OutdoorAmbient`
+   (110, 100, 168).
 6. **Avant de publier, renommez le modèle** `CarteOnigashima` en un nom neutre, par exemple **`IleDesDemons`** :
    c'est le seul nom propre du fichier. Adaptez ensuite les chemins (`workspace.IleDesDemons:PivotTo(…)`,
    `workspace.IleDesDemons.Reperes`…).
@@ -209,7 +211,7 @@ sur la plaque de pierre, face au nord, au sanctuaire et à l'île au crâne.
 
 - 1 294 pièces Neon, 10 transparentes (5 en verre), 380 ellipsoïdes (une `Part` + un
   `SpecialMesh` Sphere chacun) ; plafonds de la carte : 24 000 pièces, 1 500 Neon, 400 transparentes.
-- **126 lumières** (`PointLight`, sans ombres) sur 160 permises : lanternes des boutiques, lanternes de pierre
+- **144 lumières** (`PointLight`, sans ombres) sur 160 permises : lanternes des boutiques, lanternes de pierre
   (une sur deux le long du trottoir intérieur), fenêtres basses des pièces hautes, lanternes au pied des pitons,
   pièces du centre, sanctuaire, fontaine de l'étang, feux follets du coin hanté, yeux et bouche du crâne. Le Neon
   brille sans éclairer ; les lumières font les flaques chaudes au sol et sur les façades.
@@ -229,7 +231,8 @@ sur la plaque de pierre, face au nord, au sanctuaire et à l'île au crâne.
   aucune face confondue (le sol vérifié même entre pièces de même teinte), budgets par appel, par module et pour la
   carte (pièces, Neon, transparentes et lumières).
 - Visée de l'île depuis l'œil d'apparition (0 ; 8 ; 217,5) : les bâtiments de la fenêtre nord montent à
-  4,36° au plus, le dessous du corps de l'île commence à 9,19° (9° exigés) ; rien d'autre que l'île
+  4,36° au plus, le dessous du corps de l'île commence à 9,14° (9° exigés) ; les pièces hautes dans le cône du corps de l'île (les
+  deux tours de la fenêtre) restent sous cette ligne ; rien d'autre que l'île
   dans le cône du visage (azimut ±6°, élévation 15-25°) ; le masque d'oni du monument reste sous 20 de haut.
 - Export Lune relu : chaque pièce du `.rbxm`, du `.rbxmx` et de la place est comparée à sa ligne de `parts.json`
   (classe, taille, position, rotation, matériau, transparence, collision, `SpecialMesh`), chaque `PointLight`

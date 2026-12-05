@@ -56,13 +56,18 @@ try:                                   # palette de la carte, seulement si elle 
         COULEURS.update({k: _P[k] for k in COULEURS if isinstance(_P.get(k), str)})
 except Exception:                      # palette.py absente ou en cours d'écriture : valeurs ci-dessus
     pass
+# roche propre à l'île (finition) : plus sombre et plus violette que les tours du nord, pour que l'île s'en
+# détache ; éclair un peu moins vif que les yeux
+COULEURS.update({"ile_roche": "#3A3558", "ile_pic": "#46406A", "ile_claire": "#5C5490", "ile_dessous": "#23203A",
+                 "n_eclair": "#B0A8E0"})
 
 # teintes propres à l'île (hors palette commune)
-FOND_BOUCHE = "#5E1A20"      # paroi du fond de la bouche-grotte (rougie par la lumière de la bouche)
+FOND_BOUCHE = "#7A3418"      # paroi du fond de la bouche-grotte (rougie par la lumière de la bouche)
 CHAPEAU = "#241A22"          # chapeaux et culots des lampions
-LISERE = "#4A4285"           # liseré violet tamisé (Neon) des bords de gradins : lueur des rubans (réf. 4)
+LISERE = "#4A4285"
+RUBAN_DOS = "#8C78D0"      # arcs arrière des rubans : lavande mate (SmoothPlastic, pas de Neon)           # liseré violet tamisé (Neon) des bords de gradins : lueur des rubans (réf. 4)
 # PointLight (STYLE.md § 2.6)
-L_YEUX, L_BOUCHE, L_FENETRE, L_LANTERNE = "#FF8A3D", "#FF5A2E", "#FFB070", "#FF8A3D"
+L_YEUX, L_BOUCHE, L_FENETRE, L_LANTERNE = "#FF8A3D", "#FF7A30", "#FFB070", "#FF8A3D"
 
 NEON = {"material": "Neon"}
 SANS = {"collide": False, "shadow": False}
@@ -98,7 +103,7 @@ def _crane(b, F, rng):
     # noyau de la tête (fond des orbites, fond de la bouche, nuque)
     b.box((-0.47 * f, -0.03 * f, zf + 0.10 * f), (0.47 * f, 0.785 * f, 0.66 * f), cs, name="Tete")
     # --- cadre du visage (fronts décalés de 1-2 studs : aucune face confondue)
-    b.box((-0.355 * f, 0.24 * f, zf - 0.010 * f), (0.355 * f, 0.315 * f, zb), ce, name="Levre")
+    b.box((-0.355 * f, 0.268 * f, zf - 0.010 * f), (0.355 * f, 0.33 * f, zb), ce, name="Levre")
     for sx in (-1, 1):
         # joues étroites de part et d'autre de la bouche
         b.box((sx * 0.335 * f, -0.036 * f, zf + 0.004 * f), (sx * 0.395 * f, 0.312 * f, zb - 0.004 * f), cr,
@@ -162,17 +167,17 @@ def _crane(b, F, rng):
     # la bouche est juste devant les dents (elle éclaire les dents, la lèvre et l'intérieur de la grotte)
     b.box((-0.34 * f, -0.045 * f, zf - 0.03 * f), (0.34 * f, 0.0, zf + 0.12 * f), C("pierre_sombre"), studs="top",
           name="Sol_bouche")
-    b.box((-0.345 * f, -0.006 * f, zf + 0.096 * f), (0.345 * f, 0.245 * f, zf + 0.112 * f), FOND_BOUCHE,
+    b.box((-0.345 * f, -0.006 * f, zf + 0.096 * f), (0.345 * f, 0.272 * f, zf + 0.112 * f), FOND_BOUCHE,
           name="Fond_bouche", **SANS)
-    b.box((-0.27 * f, -0.004 * f, zf + 0.086 * f), (0.27 * f, 0.15 * f, zf + 0.104 * f), shade(C("n_bouche"), 0.5),
+    b.box((-0.27 * f, -0.004 * f, zf + 0.086 * f), (0.27 * f, 0.20 * f, zf + 0.104 * f), "#B4461A",
           name="Lueur_bouche", **NEON, **SANS)
-    b.part("ellipsoid", (0.36 * f, 0.17 * f, 0.03 * f), (0, 0.06 * f, zf + 0.082 * f), None, C("n_bouche"),
+    b.part("ellipsoid", (0.42 * f, 0.22 * f, 0.03 * f), (0, 0.08 * f, zf + 0.082 * f), None, "#E8702A",
            name="Foyer_bouche", **NEON, **SANS)
     for sx in (-1, 1):                     # voûte : coins hauts arrondis (bouche en dôme)
-        b.wedge_under((sx * 0.25 * f, 0.15 * f, zf + 0.006 * f), (sx * 0.338 * f, 0.242 * f, zb - 0.01 * f), cr,
+        b.wedge_under((sx * 0.27 * f, 0.19 * f, zf + 0.006 * f), (sx * 0.338 * f, 0.269 * f, zb - 0.01 * f), cr,
                       down="-x" if sx > 0 else "+x", name="Voute", **SANS)
-    b.point_lumineux((0, 0.14 * f, zf - 0.10 * f), lumiere(L_BOUCHE, 55, 4), name="Lueur_bouche")
-    _torii(b, 0.0, zf + 0.045 * f, H=0.12 * f, y0=0.0)
+    b.point_lumineux((0, 0.15 * f, zf - 0.10 * f), lumiere(L_BOUCHE, 60, 4.5), name="Lueur_bouche")
+    _torii(b, 0.0, zf + 0.050 * f, H=0.215 * f, y0=0.0)
     # --- dents : 11 « pierres tombales » sur un arc (racine arrondie en haut, tranchant plat en bas), espacées
     # pour que la lueur rouge passe entre elles
     n = 11
@@ -180,8 +185,8 @@ def _crane(b, F, rng):
         u = (i - (n - 1) / 2) / ((n - 1) / 2)
         x = u * 0.30 * f
         w = 0.047 * f * (1 - 0.18 * abs(u))
-        hh = 0.165 * f * (1 - 0.36 * abs(u))
-        ytop = 0.288 * f + 0.02 * f * abs(u)
+        hh = 0.105 * f * (1 - 0.30 * abs(u))
+        ytop = 0.312 * f + 0.02 * f * abs(u)
         zt = zf - 0.045 * f + 0.022 * f * u * u
         b.box((x - w / 2, ytop - hh, zt), (x + w / 2, ytop - w / 2, zt + 0.04 * f), C("dent"), name="Dent", **SANS)
         b.cyl((x, ytop - w / 2, zt + 0.02 * f), w / 2, 0.038 * f, C("dent"), axis="z", name="Dent", **SANS)
@@ -341,7 +346,8 @@ def _racine(b, F, rng, bas_falaise):
     # gradins : (haut, bas, demi-largeur, recul de l'avant derrière le visage, arrière) ; chaque gradin plus étroit
     # et plus en retrait que celui du dessus (cône inversé), bouts tournés vers l'arrière
     gradins = [(-0.31, -0.50, 1.48, 0.14, 0.66), (-0.49, -0.66, 1.22, 0.18, 0.56),
-               (-0.65, -0.78, 0.90, 0.22, 0.44), (-0.77, -0.87, 0.54, 0.27, 0.33)]
+               (-0.65, -0.78, 0.92, 0.22, 0.44), (-0.77, -0.87, 0.58, 0.27, 0.34),
+               (-0.86, -0.925, 0.30, 0.31, 0.24)]
     fronts = []
     for k, (yt, yb, hw, av, ar) in enumerate(gradins):
         yt, yb, hw = yt * f, yb * f, hw * f
@@ -356,13 +362,14 @@ def _racine(b, F, rng, bas_falaise):
                 b.wedge_under((0, yb + 0.02 * f, 0.02 * f), (sx * (hw - hi), yt - 0.002 * f, z1 - z0 - 0.06 * f),
                               shade(col, 1.06), down="+x" if sx > 0 else "-x", name="Pan")
         # facettes en façade : blocs tournés, bas qui débordent (bord déchiqueté)
-        nf = (8, 7, 5, 3)[k]
+        nf = (11, 9, 7, 5, 3)[k]
         for j in range(nf):
             u = (j + 0.5) / nf * 2 - 1
             fx = u * hi * 0.90
             fw = rng.uniform(0.15, 0.24) * f
             fh = (yt - yb) * rng.uniform(0.75, 1.0)
             yc = yt - fh / 2 - rng.uniform(0.03, 0.06) * f
+            yc = max(yc, -0.92 * f + 0.05 * fw + fh / 2)          # bas tourné au-dessus du plancher des 9°
             b.part("block", (fw, fh, 0.08 * f), (fx, yc, z0 + 0.025 * f - rng.uniform(0, 0.015) * f),
                    rot_y(rng.uniform(-18, 18)) @ rot_z(rng.uniform(-5, 5)), (R, Rp, shade(Rd, 1.25))[j % 3],
                    name="Facette")
@@ -397,8 +404,10 @@ def _racine(b, F, rng, bas_falaise):
         return best
     stal = [(-0.30, 0.07, 0.05), (-0.10, 0.075, 0.045), (0.08, 0.07, 0.05), (0.27, 0.065, 0.04),
             (-0.62, 0.15, 0.045), (0.58, 0.16, 0.045), (-0.74, 0.11, 0.035), (0.76, 0.10, 0.04),
-            (-0.98, 0.22, 0.05), (0.95, 0.24, 0.05), (-1.12, 0.14, 0.04), (1.10, 0.17, 0.04),
-            (-1.30, 0.12, 0.035), (1.28, 0.10, 0.035)]
+            (-0.86, 0.22, 0.04), (0.88, 0.20, 0.04), (-0.98, 0.32, 0.055), (0.95, 0.34, 0.055),
+            (-1.12, 0.26, 0.045), (1.10, 0.28, 0.045), (-1.225, 0.30, 0.04), (1.20, 0.27, 0.04),
+            (-1.30, 0.20, 0.04), (1.28, 0.22, 0.04), (-1.40, 0.14, 0.035), (1.40, 0.13, 0.035),
+            (-0.45, 0.09, 0.04), (0.46, 0.08, 0.04)]
     for j, (sxp, lg, ww) in enumerate(stal):
         xs = sxp * f
         yb, zc = dessous(xs)
@@ -408,7 +417,7 @@ def _racine(b, F, rng, bas_falaise):
         b.box((xs - ww * f * 0.45, yb - lg * f, zc - ww * f * 0.45),
               (xs + ww * f * 0.45, yb - lg * f * 0.55 + 0.01 * f, zc + ww * f * 0.45), shade(Rd, 1.2), name="Stalactite")
     # A5 rangées de lampions sous les rebords (falaise, gradins 1 et 2)
-    rangs = [(7, 0.34, None), (7, 0.25, 0), (5, 0.21, 1)]
+    rangs = [(4, 0.62, None), (3, 0.52, 0), (3, 0.36, 1)]
     for (nl, pas, kk) in rangs:
         for j in range(nl):
             xl = (j - (nl - 1) / 2) * pas * f
@@ -563,13 +572,13 @@ def _pagode(b, cx, cz, y0, H, base, lum=None):
 # A7 Rubans-flammes : hélices partielles elliptiques, bande verticale qui enfle, langues inclinées vers l'arrière,
 # liseré de cœur sur les arcs avant, bouts en crochet
 # ---------------------------------------------------------------------------------------------------------------
-def _ruban(b, F, *, cz, Rx, Rz, y0, y1, a0, tours, larg, inclin=0.0, pas=70.0, ep=3.2, phase=0.0, crochet=1.0,
+def _ruban(b, F, *, cz, Rx, Rz, y0, y1, a0, tours, larg, inclin=0.0, pas=70.0, ep=6.4, phase=0.0, crochet=1.0,
            onde=0.0, vagues=2.5, dos=0.72, nc=2, cles=None, coeur=True):
     """Ruban-flamme : hélice partielle elliptique (centre (0, z = cz), rayons Rx, Rz), de y0 à y1, à partir de
     l'angle a0 (0 = +X, 90 = avant) sur `tours` tours (ou selon `cles` = [(t, y), …], raccords en cosinus).
     Bande verticale (face large vers l'extérieur) qui enfle et
     s'effile, langue de flamme sur le bord haut de chaque segment, pointe rejetée vers l'arrière ; arcs arrière plus
-    sombres (profondeur) ; bouts en crochet relevé. Renvoie le nombre de pièces (toutes Neon)."""
+    sombres (profondeur) ; bouts en crochet relevé. Arcs arrière en lavande mate (SmoothPlastic, sans Neon). Renvoie le nombre de pièces."""
     f = F
     c = np.array([0.0, (y0 + y1) / 2, cz])
     Rm = rot_x(inclin)
@@ -598,7 +607,8 @@ def _ruban(b, F, *, cz, Rx, Rz, y0, y1, a0, tours, larg, inclin=0.0, pas=70.0, e
 
     pts = [P(k / m) for k in range(m + 1)]
     n = 0
-    vif, sombre, clair = C("n_ruban"), shade(C("n_ruban"), dos), C("n_ruban_coeur")
+    vif, sombre, clair = C("n_ruban"), RUBAN_DOS, C("n_ruban_coeur")
+    MAT = {True: {"material": "SmoothPlastic"}, False: NEON}       # arcs arrière : lavande mate, sans Neon
     for k in range(m):
         p0, p1 = pts[k], pts[k + 1]
         tm = (k + 0.5) / m
@@ -612,7 +622,8 @@ def _ruban(b, F, *, cz, Rx, Rz, y0, y1, a0, tours, larg, inclin=0.0, pas=70.0, e
         arriere = (mid[2] - cz) > 0.25 * Rz
         col = sombre if arriere else vif
         # bande : largeur verticale hb, épaisseur radiale ep (face large tournée vers l'extérieur)
-        b.bloc_entre(p0 - d * 1.5, p1 + d * 1.5, hb, ep + 0.12 * (k % 2), col, haut=out, name="Ruban", **NEON, **SANS)
+        b.bloc_entre(p0 - d * 1.5, p1 + d * 1.5, hb, ep + 0.12 * (k % 2), col, haut=out, name="Ruban", **MAT[arriere],
+                     **SANS)
         n += 1
         up = np.cross(d, out)
         up = up / np.linalg.norm(up)
@@ -631,8 +642,8 @@ def _ruban(b, F, *, cz, Rx, Rz, y0, y1, a0, tours, larg, inclin=0.0, pas=70.0, e
         lt = L * (1.00 + 0.40 * ((k * 3) % 4) / 3)
         Rw = np.column_stack([np.cross(up, -d), up, -d])
         centre = mid + up * (hb * 0.42 + ht / 2) - d * L * 0.12
-        b.part("wedge", (ep + 0.3, ht, lt), tuple(centre), Rw, sombre if arriere else vif, name="Langue", **NEON,
-               **SANS)
+        b.part("wedge", (ep + 0.3, ht, lt), tuple(centre), Rw, sombre if arriere else vif, name="Langue",
+               **MAT[arriere], **SANS)
         n += 1
     # crochets aux deux bouts : la bande s'enroule vers le haut dans son plan et s'effile
     for bout in (0, 1):
@@ -657,7 +668,8 @@ def _ruban(b, F, *, cz, Rx, Rz, y0, y1, a0, tours, larg, inclin=0.0, pas=70.0, e
             dj = math.cos(ang) * d + math.sin(ang) * up
             q = p + dj * seg
             b.bloc_entre(p - dj * 1.2, q, hb * (1.0 - 0.25 * j), ep + 0.2 * j,
-                         sombre if arriere else (vif if j < 2 else clair), haut=out, name="Crochet", **NEON, **SANS)
+                         sombre if arriere else (vif if j < 2 else clair), haut=out, name="Crochet", **MAT[arriere],
+                         **SANS)
             n += 1
             p = q
             seg *= 0.8
@@ -674,40 +686,40 @@ def _katana_plante(b, F, rng):
     entree = np.array([-0.86 * f, 0.03 * f, -0.12 * f])     # point d'entrée dans la roche
     d = np.array([-math.cos(math.radians(62)), math.sin(math.radians(62)), -0.05])
     d = d / np.linalg.norm(d)                                 # de la pointe (enfoncée) vers la poignée
-    L = 1.30 * f
+    L = 1.82 * f
     lame = 0.72 * L
-    larg, ep = 0.10 * f, 0.026 * f
+    larg, ep = 0.14 * f, 0.0364 * f
     dos = np.cross(np.array([0, 0, -1.0]), d)
     dos = dos / np.linalg.norm(dos)
     if dos[0] > 0:                                            # le dos regarde l'extérieur (-X)
         dos = -dos
-    pointe = entree - d * 0.12 * f                            # pointe enfoncée dans la roche
-    garde = entree + d * (lame - 0.12 * f)
+    pointe = entree - d * 0.168 * f                            # pointe enfoncée dans la roche
+    garde = entree + d * (lame - 0.168 * f)
     pm = pointe + d * lame * 0.5 + dos * lame * 0.025        # légère courbure (sori) vers le dos
     b.bloc_entre(pointe, pm + d * 0.6, larg * 0.97, ep, C("acier"), haut=(0, 0, -1), name="Lame", **SANS)
     b.bloc_entre(pm, garde, larg, ep * 1.02, C("acier"), haut=(0, 0, -1), name="Lame", **SANS)
     tr = -dos
-    b.bloc_entre(pointe + tr * larg * 0.38 + d * 6, pm + tr * larg * 0.38 + d * 0.3, larg * 0.2, ep + 0.8, "#B8C4EC",
+    b.bloc_entre(pointe + tr * larg * 0.38 + d * 8, pm + tr * larg * 0.38 + d * 0.3, larg * 0.2, ep + 0.8, "#B8C4EC",
                  haut=(0, 0, -1), name="Fil", **NEON, **SANS)
     b.bloc_entre(pm + tr * larg * 0.38, garde + tr * larg * 0.38 - d * 1.5, larg * 0.2, ep + 0.8, "#B8C4EC",
                  haut=(0, 0, -1), name="Fil", **NEON, **SANS)
     # habaki + garde (tsuba) dorée en fleur à 4 lobes (vue de chant depuis l'apparition : un disque suffit)
     b.cyl_entre(garde - d * 3.0, garde, larg * 0.36, C("or"), name="Habaki", **SANS)
-    b.cyl_entre(garde, garde + d * 0.022 * f, 0.085 * f, C("or"), name="Tsuba", **SANS)
+    b.cyl_entre(garde, garde + d * 0.0308 * f, 0.119 * f, C("or"), name="Tsuba", **SANS)
     for j, a in enumerate((45, 135)):
         v = math.cos(math.radians(a)) * dos + math.sin(math.radians(a)) * np.array([0, 0, 1.0])
-        q0 = garde + v * 0.03 * f + d * (0.3 + 0.4 * j)
-        b.cyl_entre(q0, q0 + d * 0.017 * f, 0.05 * f, shade(C("or"), 0.9), name="Tsuba", **SANS)
-    g0 = garde + d * 0.022 * f
+        q0 = garde + v * 0.042 * f + d * (0.3 + 0.4 * j)
+        b.cyl_entre(q0, q0 + d * 0.0238 * f, 0.07 * f, shade(C("or"), 0.9), name="Tsuba", **SANS)
+    g0 = garde + d * 0.0308 * f
     g1 = g0 + d * 0.22 * L
-    b.cyl_entre(g0, g1, 0.042 * f, C("poignee"), name="Tsuka", **SANS)
+    b.cyl_entre(g0, g1, 0.0588 * f, C("poignee"), name="Tsuka", **SANS)
     for j in range(3):
         q = g0 + d * (0.22 * L) * (0.22 + 0.28 * j)
-        b.cyl_entre(q - d * 2.2, q + d * 2.2, 0.046 * f, "#5A5236", name="Tsuka_bande", **SANS)
-    b.ball(tuple(g1 + d * 0.02 * f), 0.05 * f, C("or"), name="Kashira", **SANS)
+        b.cyl_entre(q - d * 2.2, q + d * 2.2, 0.0644 * f, "#5A5236", name="Tsuka_bande", **SANS)
+    b.ball(tuple(g1 + d * 0.028 * f), 0.07 * f, C("or"), name="Kashira", **SANS)
     # éclats de roche autour du point d'entrée
     for j, (dx, dz, s) in enumerate(((-0.05, -0.03, 0.09), (0.06, 0.02, 0.07), (-0.01, 0.06, 0.08))):
-        b.part("block", (s * f, s * f * 0.7, s * f), entree + np.array([dx * f, -0.01 * f, dz * f]),
+        b.part("block", (s * f, s * f * 0.7, s * f), entree + np.array([dx * f, -0.014 * f, dz * f]),
                rot_y(25 * j + 10) @ rot_z(12 - 9 * j), C("ile_pic") if j % 2 else C("ile_roche"), studs=("Top",),
                name="Eclat")
 
@@ -820,14 +832,17 @@ def ile_onigashima(b, variant=0, F=170.0, **params):
         # bas : descend de l'arrière (haut, au-dessus de la ligne des 9° vue de l'apparition) vers un seul passage
         # devant, en biais sur les gradins (jamais devant le visage), ondulé
         _ruban(b, f, cz=0.18 * f, Rx=1.80 * f, Rz=0.72 * f, y0=-0.40 * f, y1=-0.84 * f, a0=200, tours=0.89,
-               larg=0.18 * f, phase=0.3, onde=0.03 * f, vagues=2.2, pas=100.0, coeur=False,
+               larg=0.30 * f, phase=0.3, onde=0.03 * f, vagues=2.2, pas=100.0, coeur=False,
                cles=[(0.0, -0.42 * f), (0.45, -0.68 * f), (0.78, -0.915 * f), (1.0, -0.88 * f)])
         # écharpe : passe derrière la tête, revient devant les deux épaules (bouts à |x| ≥ 0,80 F, hors du visage)
         _ruban(b, f, cz=0.22 * f, Rx=1.45 * f, Rz=0.78 * f, y0=0.16 * f, y1=0.36 * f, a0=134, tours=0.756,
-               larg=0.13 * f, phase=2.6, onde=0.035 * f, vagues=2.0, dos=0.80, pas=95.0, nc=2, coeur=False)
+               larg=0.23 * f, phase=2.6, onde=0.035 * f, vagues=2.0, dos=0.80, pas=95.0, nc=2, coeur=False)
+        # ceinture : enroule le corps rocheux sous le plateau, ne revient devant qu'aux deux bouts (|x| ≥ 1,3 F)
+        _ruban(b, f, cz=0.20 * f, Rx=1.72 * f, Rz=0.74 * f, y0=-0.13 * f, y1=-0.25 * f, a0=142, tours=0.715,
+               larg=0.22 * f, phase=1.1, onde=0.03 * f, vagues=2.0, dos=0.80, pas=100.0, nc=2, coeur=False)
         # haut : arc de flamme au-dessus des pointes des cornes
         _ruban(b, f, cz=0.20 * f, Rx=1.92 * f, Rz=1.20 * f, y0=1.32 * f, y1=1.58 * f, a0=340, tours=0.70,
-               larg=0.17 * f, inclin=-4.0, phase=1.9, onde=0.04 * f, vagues=2.0, pas=100.0)
+               larg=0.28 * f, inclin=-4.0, phase=1.9, onde=0.04 * f, vagues=2.0, pas=100.0)
     if variant == 1:
         with b.group("Katana"):
             _katana_plante(b, f, rng)

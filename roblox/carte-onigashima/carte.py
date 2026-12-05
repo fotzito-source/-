@@ -72,7 +72,8 @@ MUR = coul("pierre_sombre")                                    # mur de fond
 CHAPERON = coul("ardoise")                                     # chaperon d'ardoise du mur de fond et des murs d'angle
 RIVE = coul("rive")                                            # liseré clair sous les chaperons (R4)
 FOND_BAIE = coul("enduit")                                     # fonds de baie, murs d'angle (dobei)
-TRACE = coul("gravier")                                        # traces discrètes des parcelles
+TRACE = coul("pierre_inlay")                                   # traces des parcelles : visibles de nuit
+TRACE_COIN = coul("or")                                         # équerres d'or aux coins des parcelles
 PROVISOIRE = coul("provisoire")
 CORDON = coul("cordon")
 
@@ -470,8 +471,9 @@ def mur_de_fond(b: Builder) -> None:
 
 
 def traces_parcelles(b: Builder) -> None:
-    """Groupe facultatif (supprimable) : équerres de gravier aux coins des plateformes des parcelles et contour des
-    bandes d'entrée, discrets sur le damier. Au ras du sol (0 → 0,2), sans collision : des pierres incrustées."""
+    """Groupe facultatif (supprimable) : équerres d'or aux coins des plateformes des parcelles, liseré de pierre
+    claire (`pierre_inlay`) entre elles et contour des bandes d'entrée : lisibles de nuit sur le damier. Au ras du
+    sol (0 → 0,2 ; liseré 0 → 0,16), sans collision : des pierres incrustées."""
     h = 0.2
     j = 0.05            # retrait vers l'intérieur : aucune face dans le plan d'un joint de case
     kw = dict(studs="top", collide=False, shadow=False)
@@ -480,8 +482,15 @@ def traces_parcelles(b: Builder) -> None:
             with b.group(f"Parcelle_{p['id']}"):
                 for (cx, sx) in ((p["x0"] + j, 1), (p["x1"] - j, -1)):
                     for (cz, sz) in ((p["z0"] + j, 1), (p["z1"] - j, -1)):
-                        b.box((cx, 0, cz), (cx + sx * 8, h, cz + sz * 1), TRACE, name="Equerre", **kw)
-                        b.box((cx, 0, cz + sz * 1), (cx + sx * 1, h, cz + sz * 8), TRACE, name="Equerre", **kw)
+                        b.box((cx, 0, cz), (cx + sx * 8, h, cz + sz * 1), TRACE_COIN, name="Equerre", **kw)
+                        b.box((cx, 0, cz + sz * 1), (cx + sx * 1, h, cz + sz * 8), TRACE_COIN, name="Equerre", **kw)
+                # liseré entre les équerres (0,1 d'écart à leurs bouts, dessus plus bas : aucune face commune)
+                x0, x1, z0, z1 = p["x0"] + j, p["x1"] - j, p["z0"] + j, p["z1"] - j
+                hl = 0.16
+                for zz, sz in ((z0, 1), (z1, -1)):
+                    b.box((x0 + 8.1, 0, zz), (x1 - 8.1, hl, zz + sz * 0.8), TRACE, name="Lisere", **kw)
+                for xx, sx in ((x0, 1), (x1, -1)):
+                    b.box((xx, 0, z0 + 8.1), (xx + sx * 0.8, hl, z1 - 8.1), TRACE, name="Lisere", **kw)
                 e = p["escalier"]
                 s = 1 if p["cote"] == "E" else -1
                 xa = s * (plan.ESCALIER_X_EXT + j)           # bord côté tapis (|x| = 65)
@@ -1061,6 +1070,24 @@ def verifications(b: Builder) -> dict:
         pb["visee_ile"].append(dict(visee, probleme="bâtiment de la fenêtre au-dessus du dessous de l'île"))
     if elev_corps and min(elev_corps) < V["dessous_min_deg"] - 0.3:
         pb["visee_ile"].append(dict(visee, probleme=f"dessous de l'île sous {V['dessous_min_deg']}°"))
+    # pièces de la couronne dans le cône du corps de l'île (azimut) : leur sommet reste sous la ligne du dessous du
+    # corps, sinon elles semblent porter l'île (les tours de la fenêtre du fond)
+    if elev_corps:
+        env = plan.ILE_ENVELOPPE
+        az_corps = math.degrees(math.atan2(env["x"][1], oz - env["plan_visage_z"]))
+        lim = min(elev_corps) - 0.3
+        piliers = {}
+        for i in np.flatnonzero(tours & visible & (hi[:, 2] < oz - 1)):
+            dz = oz - hi[i, 2]
+            az0 = math.degrees(math.atan2(lo[i, 0] - ox, dz))
+            az1 = math.degrees(math.atan2(hi[i, 0] - ox, dz))
+            el = math.degrees(math.atan2(hi[i, 1] - oy, dz))
+            if az0 <= az_corps and az1 >= -az_corps and el >= lim:
+                g = groupes[i].split("/")[1]
+                piliers[g] = max(piliers.get(g, 0.0), round(el, 2))
+        visee["piliers_sous_ile"] = len(piliers)
+        if piliers:
+            pb["visee_ile"].append({"sous_le_corps_de_l_ile": sorted(piliers.items())[:8], "limite_deg": round(lim, 2)})
     # cône du visage : les 8 coins de chaque boîte (pièces visibles hors île, devant le plan du visage)
     zf = plan.ILE_ENVELOPPE["plan_visage_z"]
     az_max, (el0, el1) = V["visage_az_deg"], V["visage_el_deg"]
