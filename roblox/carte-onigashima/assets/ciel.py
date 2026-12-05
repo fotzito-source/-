@@ -69,49 +69,36 @@ QUEUE = (
 )
 
 
-def _volute(b, cx: float, cy: float, R: float, W: float, ouverture: float, *, anneaux: int = 2, n: int = 10,
+def _volute(b, cx: float, cy: float, R: float, W: float, ouverture: float, *, anneaux: int = 3, n: int = 10,
             sens: float = 1.0, trait: bool = True) -> int:
-    """Volute vue de face : disque Neon `brume_claire` un peu plus grand pris entre deux disques sombres
-    (`nuage_ombre`) : seul son bord brille (liseré lisse, 1 Neon) ; devant, des anneaux plats plus clairs (`nuage`
-    → `nuage` éclairci) sur un arc de 280-300° dont les ouvertures tournent : la spirale se lit en aplats (estampe).
-    `ouverture` = angle (plan XY local, 0 = +X, 90 = +Y) de l'ouverture de l'anneau extérieur ; celle de l'anneau
-    suivant tourne de -125° × `sens`. `trait` : un trait Neon de 2 segments part de l'ouverture extérieure et
-    s'enroule vers le cœur (la spirale se lit aussi de nuit, de loin). Renvoie le nombre de Neon."""
-    t = max(1.2, 0.011 * W)                         # épaisseur des disques
-    rim = max(3.0, VOLUTE["liseré"] * W)
-    # liseré : disque Neon plus grand, z ∈ [0,2 t ; 0,6 t]
-    b.disque((cx, cy, 0.4 * t), R + rim, 0.4 * t, c("brume_claire"), axe="z", name="Volute_liseré", **NEON)
-    # dos sombre (cache le Neon vu de derrière), z ∈ [0,5 t ; 1,1 t] ; face sombre devant, z ∈ [-0,2 t ; 0,3 t]
-    b.disque((cx, cy, 0.8 * t), R, 0.6 * t, c("nuage_ombre"), axe="z", name="Volute_dos", **CIEL)
-    b.disque((cx, cy, 0.05 * t), R, 0.5 * t, c("nuage_ombre"), axe="z", name="Volute_face", **CIEL)
-    z0 = -0.2 * t                                   # face avant du disque sombre
-    # anneaux : (rayon médian, largeur radiale, couleur) ; jours sombres entre eux = traits de la spirale
-    bandes = [(0.74, 0.36, shade(c("nuage"), 1.08)), (0.36, 0.24, shade(c("nuage"), 1.2))][:anneaux]
-    ouv = ouverture
-    for i, (rm, lg, col) in enumerate(bandes):
-        e = 0.45 + 0.2 * i                          # 0,2 d'écart en profondeur d'un anneau au suivant
-        gap = 62.0 if i == 0 else 78.0
-        b.anneau((cx, cy, z0 + 0.05 - e / 2), rm * R, e, col, n, axe="z", arc=360.0 - gap,
-                 depart=ouv + gap / 2, section="plat", largeur=lg * R, name="Volute_anneau", **CIEL)
-        ouv -= 125.0 * sens
-    # cœur : disque clair (jamais sombre : un rond sombre cerclé de clair se lirait comme un œil)
-    e = 0.45 + 0.2 * len(bandes)
-    rc = 0.17 * R if anneaux >= 2 else 0.30 * R
-    b.disque((cx, cy, z0 + 0.05 - e / 2), rc, e, shade(c("nuage"), 1.2), axe="z", name="Volute_coeur", **CIEL)
-    if not trait:
-        return 1
-    # trait de spirale : de l'ouverture de l'anneau extérieur (près du liseré) vers le cœur, 150° en 2 segments
-    zt = z0 + 0.05 - e - 0.35
-    pts = []
-    for j, (da, rr) in enumerate(((0.0, 0.90), (-78.0, 0.60), (-150.0, 0.36))):
-        a = math.radians(ouverture + da * sens)
-        pts.append(np.array([cx + rr * R * math.cos(a), cy + rr * R * math.sin(a), zt]))
-    w = max(2.2, 0.55 * rim)
-    for j in range(2):
-        d = (pts[j + 1] - pts[j]) / np.linalg.norm(pts[j + 1] - pts[j])
-        b.bloc_entre(pts[j] - d * (0.0 if j == 0 else 0.5 * w), pts[j + 1] + d * 0.5 * w, w * (1.0 - 0.25 * j),
-                     0.4 + 0.04 * j, c("brume_claire"), haut=(0, 0, -1), name="Volute_trait", **NEON)
-    return 3
+    """Volute vue de face, en croissants emboîtés (estampe) : disques Neon `brume_claire` de rayons décroissants,
+    chacun couvert par un disque sombre un peu plus petit et décalé : on n'en voit qu'un croissant lisse, épais d'un
+    côté, nul de l'autre (1 Neon par croissant). Les côtés épais tournent de -125° × `sens` d'un croissant au
+    suivant : la spirale se lit de nuit comme de jour, de près comme à 1 300. Un dos sombre cache les Neon vus de
+    derrière (seul le bord extérieur y brille). `ouverture` = angle (plan XY local, 0 = +X, 90 = +Y) où le croissant
+    extérieur s'amincit (côté corps). `anneaux` = nombre de croissants (1-3). `n` et `trait` : compatibilité.
+    Renvoie le nombre de Neon."""
+    e = max(0.8, 0.006 * W)                         # épaisseur d'un disque ; couches tous les 0,8 e
+    # (rayon Neon, rayon du cache, décalage du cache, couleur du cache), en fractions de R
+    couches = [(1.06, 0.96, 0.30, c("nuage_ombre")),
+               (0.62, 0.52, 0.22, c("nuage")),
+               (0.30, 0.24, 0.12, shade(c("nuage"), 1.15))][:max(1, min(3, anneaux))]
+    z = 1.6 * e
+    b.disque((cx, cy, z), 1.0 * R, e, c("nuage_ombre"), axe="z", name="Volute_dos", **CIEL)
+    a = math.radians(ouverture)                     # le cache du croissant extérieur glisse vers l'ouverture
+    for i, (rn, rc, dc, col) in enumerate(couches):
+        z -= 0.8 * e
+        if i < 2:
+            b.disque((cx, cy, z), rn * R, e, c("brume_claire"), axe="z", name="Volute_liseré", **NEON)
+        else:                           # 3e croissant (≤ 6 studs, illisible à 1 000) : pâle mais pas Neon (budget)
+            b.disque((cx, cy, z), rn * R, e, shade(c("nuage"), 1.6), axe="z", name="Volute_coeur", **CIEL)
+        z -= 0.8 * e
+        ox, oy = cx + dc * R * math.cos(a), cy + dc * R * math.sin(a)
+        b.disque((ox, oy, z), rc * R, e, col, axe="z", name="Volute_face" if i == 0 else "Volute_anneau", **CIEL)
+        # le croissant suivant est centré dans le cache (dedans), son côté épais a tourné
+        cx, cy = ox, oy
+        a -= math.radians(140.0 * sens)
+    return min(2, len(couches))
 
 
 def _lentille(b, x, y, z, dx, dy, dz, col, name="Nuage"):
@@ -143,10 +130,10 @@ def nuage_volute(b, variant: int = 0, largeur: float = 150.0, **params) -> dict:
     vx, vy = VOLUTE["centre"]
     with b.group("Volute"):
         # ouverture de l'anneau extérieur : vers le haut, côté corps (le corps entre dans la volute par là)
-        _volute(b, k * vx * W, vy * W, R, W, 125.0 if k > 0 else 55.0, n=10, sens=k)
+        _volute(b, k * vx * W, vy * W, R, W, 125.0 if k > 0 else 55.0, anneaux=2 if v == 2 else 3, sens=k)
         if v == 2:
             R2 = 0.68 * R
-            _volute(b, -k * 0.30 * W, 0.10 * W, R2, W, 55.0 if k > 0 else 125.0, anneaux=1, n=7, sens=-k,
+            _volute(b, -k * 0.30 * W, 0.10 * W, R2, W, 55.0 if k > 0 else 125.0, anneaux=2, sens=-k,
                     trait=False)
     with b.group("Corps"):
         corps = CORPS if v != 2 else (CORPS[0], CORPS[1], CORPS[3])
@@ -273,24 +260,22 @@ def bande_brume(b, variant: int = 0, longueur: float = 120.0, hauteur: float = 6
             up = np.array([0.0, 1.0, 0.0])
             nrm = np.cross(d, up)
             h0 = haut_de(s_end)
-            r0 = 2.5 * H                                          # rayon de départ (2-4 hauteurs)
+            r0 = 2.4 * H                                          # rayon de départ (2-4 hauteurs)
             Cc = E + up * r0
-            m = 5 if Rc > 0 else 6                               # crochet des bandes de taille : 5 segments
-            tour = math.radians(270.0 if Rc > 0 else 300.0)
+            m = 6 if Rc > 0 else 7                               # crochet des bandes de taille : 6 segments
+            tour = math.radians(300.0 if Rc > 0 else 340.0)
             pts = []
             for j in range(m + 1):
                 f = j / m
                 th = -math.pi / 2 + tour * f
-                r = r0 * (1 - 0.36 * f)
-                # le centre glisse pour que le rayon décroissant garde un départ tangent (spirale)
-                Cj = Cc + up * (0 - 0.36 * r0 * f) * 0.0
-                pts.append(Cj + r * (math.cos(th) * d + math.sin(th) * up))
+                r = r0 * (1 - 0.48 * f)                           # spirale qui se resserre (volute, pas un « C »)
+                pts.append(Cc + r * (math.cos(th) * d + math.sin(th) * up))
             for j in range(m):
                 q0, q1 = pts[j], pts[j + 1]
                 dd = (q1 - q0) / np.linalg.norm(q1 - q0)
-                q0 = q0 - dd * (0.6 if j > 0 else 0.4)
-                q1 = q1 + dd * 0.6
-                lg = h0 * (0.95 - 0.45 * j / max(1, m - 1))     # s'effile
+                q0 = q0 - dd * (0.35 * h0 if j > 0 else 0.4)    # joints recouverts : coins pleins
+                q1 = q1 + dd * (0.35 * h0 if j < m - 1 else 0.0)
+                lg = h0 * (0.92 - 0.42 * j / max(1, m - 1))     # s'effile
                 ep = 1.03 + 0.05 * (j % 2)
                 b.bloc_entre(q0, q1, max(0.6, lg), ep, c("brume_claire"), haut=tuple(nrm), name="Crochet", **NEON)
     parts = b.parts[n0:]
@@ -371,6 +356,13 @@ def _pointe(b, x, y, z, s, col, yaw=0.0, name="Pointe"):
     b.part("block", (s, s, 0.8 * s), (x, y, z), rot_y(yaw) @ rot_z(45), col, name=name, **CIEL)
 
 
+def _talus(b, w, d, y1, col, yaw=0.0):
+    """Éboulis du pied d'un massif : large bloc bas tourné (base 1,1-1,3 fois le massif), qui donne une silhouette de
+    montagne évasée (et non une colonne d'immeuble) vue d'en haut comme de loin."""
+    y0 = _pied()
+    b.part("block", (w, y1 - y0, d), (0.0, (y0 + y1) / 2, 0.0), rot_y(yaw), col, name="Talus", **CIEL)
+
+
 def _epaule(b, x, z, w, d, y1, col, sens, yaw=0.0):
     """Épaule rocheuse : coin haut et étroit dont la pente descend vers l'extérieur (`sens` +1 : vers +X local) ;
     sa face verticale est cachée dans le prisme voisin. Silhouette de flanc raide (éboulis), pas de toit plat."""
@@ -385,12 +377,14 @@ def _mesa(b, W, D, h, col, neige, cascades, rng):
     4-6 pièces."""
     corps = shade(col, 0.84)
     yaw0 = rng.uniform(-6, 6)
+    _talus(b, 1.30 * W, 1.25 * D, 0.34 * h, shade(col, 0.76), yaw0 + rng.uniform(8, 16))
     y0 = _pied()
     b.part("block", (0.56 * W, 0.80 * h - y0, D), (0, (0.80 * h + y0) / 2, 0), rot_y(yaw0), corps,
            name="Falaise", **CIEL)
+    # sommet en coin (pente vers l'arrière, arête haute côté carte) : jamais un toit plat de tour ; neige si `neige`
     with b.at((rng.uniform(-0.06, 0.06) * W, 0, rng.uniform(0.0, 0.1) * D), yaw=yaw0 + rng.uniform(-14, 14)):
-        b.box((-0.21 * W, 0.78 * h, -0.36 * D), (0.21 * W, h, 0.36 * D),
-              c("lointain_neige") if neige else shade(col, 1.12), name="Falaise_sommet", **CIEL)
+        b.wedge((-0.22 * W, 0.78 * h, -0.38 * D), (0.22 * W, h, 0.38 * D),
+                c("lointain_neige") if neige else shade(col, 1.04), down="+z", name="Falaise_sommet", **CIEL)
     for sx in (-1, 1):
         hh = rng.uniform(0.62, 0.78) * h
         _epaule(b, sx * rng.uniform(0.38, 0.42) * W, rng.uniform(0.0, 0.15) * D, rng.uniform(0.26, 0.34) * W,
@@ -407,6 +401,7 @@ def _pic(b, W, D, h, col, neige, rng):
     """Pic (forme 1) : socle rocheux à épaule en coin et 3 aiguilles karstiques de hauteurs 1 / 0,72 / 0,5,
     tournées et penchées, pointes en losange sur les deux plus hautes (en neige si `neige`). 7 pièces."""
     s = min(W, 1.4 * D)
+    _talus(b, 1.15 * s, 1.05 * s, 0.22 * h, shade(col, 0.74), rng.uniform(-20, 20))
     _prisme(b, 0.0, 0.0, 0.6 * s, 0.75 * s, 0.36 * h, shade(col, 0.82), yaw=rng.uniform(-10, 10))
     sx0 = 1 if rng.random() < 0.5 else -1
     _epaule(b, sx0 * 0.38 * s, 0.0, 0.32 * s, 0.7 * s, 0.30 * h, shade(col, 0.78), sx0, yaw=rng.uniform(-10, 10))
@@ -423,7 +418,7 @@ def _pic(b, W, D, h, col, neige, rng):
                     yaw=yaw)
 
 
-# Bandes de brume au pied de la couronne lointaine (kasumi des estampes) : Neon `brume`, 2 segments chacune, entre le
+# Bandes de brume au pied de la couronne lointaine (kasumi des estampes) : Neon `brume`, 1 segment chacune, entre le
 # premier et le second rang ; au nord, jamais derrière l'île vue de l'apparition (|x| ≥ 380). (x0, z0, x1, z1, y, h)
 BRUMES_COURONNE = (
     (-560.0, -520.0, -585.0, 420.0, 48.0, 16.0),
@@ -484,16 +479,13 @@ def couronne_lointaine(b, variant: int = 0, massifs=None, **params) -> dict:
             zs += [z - D / 2, z + D / 2]
             hmax = max(hmax, h)
     if params.get("brumes", True):
+        # 1 segment par bande (marge de Neon du module : les guirlandes varient avec l'âme des pièces)
         with b.group("Brumes"):
             for j, (x0, z0, x1, z1, y, hb) in enumerate(BRUMES_COURONNE):
-                p0, p1 = np.array([x0, y, z0]), np.array([x1, y, z1])
-                m = (p0 + p1) / 2 + np.array([0.0, 6.0 * (1 if j % 2 else -1), 0.0])
-                for k, (a_, b_) in enumerate(((p0, m), (m, p1))):
-                    d = (b_ - a_) / np.linalg.norm(b_ - a_)
-                    nrm = np.cross(d, [0.0, 1.0, 0.0])
-                    b.bloc_entre(a_ - d * (0.0 if k == 0 else 2.0), b_ + d * (2.0 if k == 0 else 0.0),
-                                 hb * (1.0 if k == 0 else 0.75), 1.0 + 0.06 * k, c("brume"), haut=tuple(nrm),
-                                 name="Brume_lointaine", **NEON)
+                p0, p1 = np.array([x0, y, z0]), np.array([x1, y + 8.0 * (1 if j % 2 else -1), z1])
+                d = (p1 - p0) / np.linalg.norm(p1 - p0)
+                nrm = np.cross(d, [0.0, 1.0, 0.0])
+                b.bloc_entre(p0, p1, hb, 1.0, c("brume"), haut=tuple(nrm), name="Brume_lointaine", **NEON)
     return {"emprise": (round(max(xs) - min(xs), 1), round(max(zs) - min(zs), 1)), "hauteur": hmax,
             "massifs": len(massifs)}
 
@@ -517,7 +509,7 @@ def guirlande(b, variant: int = 0, depart=(0, 0, 0), arrivee=(10, 0, 0), fleche:
         return p0 + (p1 - p0) * t - np.array([0.0, 4.0 * sag * t * (1 - t), 0.0])
 
     nseg = int(np.clip(round(L / 8.0), 6, 10))
-    nb = int(np.clip(round(L * 0.80 / 8.0), 2, 8))
+    nb = int(np.clip(round(L * 0.72 / 8.0), 2, 8))       # ≈ 1 boule tous les 8-9 studs (marge de Neon)
     with b.group("Guirlande"):
         for i in range(nseg):
             b.cyl_entre(tuple(P(i / nseg)), tuple(P((i + 1) / nseg)), 0.25, c("cordon"), name="Cordon", **CIEL)

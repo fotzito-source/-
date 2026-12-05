@@ -634,6 +634,8 @@ def fonds_de_baie(b: Builder) -> None:
 
 
 def _ame(suivi: Suivi, e: dict) -> float:
+    """Rayon du corps plein d'une pièce de la couronne (« ame » du résultat de l'asset, sinon 0,35 × diamètre) : les
+    guirlandes s'y accrochent, bouts cachés dans le corps."""
     r = suivi.resultats.get(e["id"]) or {}
     a = r.get("ame")
     if isinstance(a, (int, float)) and a > 0:
@@ -682,8 +684,7 @@ def _bout_guirlande(suivi: Suivi, ref, y: float, vers) -> tuple:
     if not isinstance(ref, str):
         return tuple(float(v) for v in ref)
     e = plan.CEINTURE_PAR_ID[ref]
-    r = suivi.resultats.get(ref) or {}
-    ame = r["ame"] if isinstance(r.get("ame"), (int, float)) else 0.35 * (e.get("diametre_sol") or e["largeur"])
+    ame = _ame(suivi, e)
     if isinstance(vers, str):
         o = plan.CEINTURE_PAR_ID[vers]
         vx, vz = o["x"], o["z"]
@@ -699,8 +700,9 @@ def ciel(b: Builder, suivi: Suivi) -> None:
     lointaine. Tout sans ombre portée (CastShadow = false). La lune est celle du moteur (aucune pièce)."""
     n0 = len(b.parts)
     o = plan.ONIGASHIMA
-    poser(b, suivi, "Onigashima", o["fonction"], o["variante"], dict(o["params"]), (o["x"], o["y"], o["z"]),
-          o["yaw"], "Ciel/Onigashima", _ile_provisoire)
+    # groupe « Ciel/Ile » : « Onigashima » ne sert qu'au nom du modèle et des fichiers (CONVENTIONS § 8)
+    poser(b, suivi, "Ile", o["fonction"], o["variante"], dict(o["params"]), (o["x"], o["y"], o["z"]),
+          o["yaw"], "Ciel/Ile", _ile_provisoire)
     for n in plan.NUAGES:
         poser(b, suivi, n["id"], "ciel.nuage_volute", n["variante"], {"largeur": n["largeur"]},
               (n["x"], n["y"], n["z"]), n["yaw"], f"Ciel/Nuages/{n['id']}", ("boule", n["largeur"] / 4))
@@ -1020,7 +1022,8 @@ def verifications(b: Builder) -> dict:
     # dessous de l'île ; (2) rien d'autre que l'île dans le cône du visage (|az| ≤ 6°, él. 15-25°) devant son plan ;
     # (3) le monument du centre sous monument_max --------------------------------------------------------------------
     ox, oy, oz = V["oeil"]
-    ile = np.array([g.startswith(("Ciel/Onigashima", "Provisoire/Onigashima")) for g in groupes])
+    ile = np.array([g in ("Ciel/Ile", "Provisoire/Ile") or g.startswith(("Ciel/Ile/", "Provisoire/Ile/"))
+                    for g in groupes])
     dans_f = bat & visible & _inter_rect(lo, hi, F["x0"], F["x1"], F["z0"], F["z1"])
     elev_bat = [math.degrees(math.atan2(hi[i, 1] - oy, oz - hi[i, 2])) for i in np.flatnonzero(dans_f)
                 if oz - hi[i, 2] > 1]
@@ -1174,7 +1177,7 @@ def faces_par_module(b: Builder) -> dict:
         elif g[0] == "Tapis":
             mod = "tapis+centre"
         elif g[0] == "Ciel":
-            mod = "onigashima" if len(g) > 1 and g[1] == "Onigashima" else "ciel"
+            mod = "onigashima" if len(g) > 1 and g[1] == "Ile" else "ciel"
         elif g[0] == "Provisoire":
             mod = "provisoires"
         else:

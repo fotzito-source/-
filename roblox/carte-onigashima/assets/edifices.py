@@ -72,12 +72,13 @@ def _corne(b, base, sens, taille=2.0, couleur="ivoire", n=3):
 
 def _toit(b, x0, x1, z0, z1, y, h, st, *, lod="loin", releve=0.32, jupe=0.45, a=None, pans=True, faitage=True,
           noyau=True, rive=None, cornes=None, seg=None, oni=None, manque=(), taille_corne=None, ep_rive=0.6,
-          oni_couleur=None):
+          oni_couleur=None, hb_rive=None, sous_face=None):
     """Toit R1 (croupe à profil creux et coins relevés). (x0..x1, z0..z1) = bord de l'avant-toit, y = niveau du bord,
     h = hauteur. lod : « complet » (rive sur 4 faces, 4 cornes de 3 segments, blocs d'about : 46 pièces), « rue »
     (rive avant, 2 cornes avant de 2 segments : ≈ 19), « loin » (rive avant, 2 cornes de 1 segment : ≈ 15).
     pans=False : jupe seule (sur toute la hauteur h, profondeur a), pour les jupes de donjon et les auvents.
-    manque : faces sans jupe ni rive (toits brisés). Renvoie {"sommet", "ya", "interieur"}."""
+    manque : faces sans jupe ni rive (toits brisés). hb_rive : hauteur des planches de rive (défaut 0,2 h, 0,5-1,6).
+    sous_face : couleur d'une plaque peinte sous l'avant-toit (vue d'en bas, + 1 pièce). Renvoie {"sommet", "ya", "interieur"}."""
     W, D = x1 - x0, z1 - z0
     a = min(W, D) * 0.22 if a is None else a
     h1 = h if not pans else h * jupe
@@ -107,14 +108,14 @@ def _toit(b, x0, x1, z0, z1, y, h, st, *, lod="loin", releve=0.32, jupe=0.45, a=
         zm, xm = (zi0 + zi1) / 2, (xi0 + xi1) / 2
         if (xi1 - xi0) >= (zi1 - zi0):           # faîtage parallèle à X
             b.wedge((xi0 - 0.6, ya, zi0), (xi1 + 0.6, ya + h2, zm), st["pente"], down="-z", studs="top", name="Pan")
-            b.wedge((xi0 - 0.6, ya + 0.02, zm), (xi1 + 0.6, ya + h2, zi1), st["pente"], down="+z", studs="top",
+            b.wedge((xi0 - 0.57, ya + 0.02, zm), (xi1 + 0.57, ya + h2, zi1), st["pente"], down="+z", studs="top",
                     name="Pan")
             r0, r1 = (xi0 - 1.2, ya + h2 - 0.9, zm - 0.8), (xi1 + 1.2, ya + h2 + 0.7, zm + 0.8)
             bouts = [(xi0 - 1.2, zm), (xi1 + 1.2, zm)]
             t_oni = (1.6, 2.2, 1.9)
         else:
             b.wedge((xi0, ya, zi0 - 0.6), (xm, ya + h2, zi1 + 0.6), st["pente"], down="-x", studs="top", name="Pan")
-            b.wedge((xm, ya + 0.02, zi0 - 0.6), (xi1, ya + h2, zi1 + 0.6), st["pente"], down="+x", studs="top",
+            b.wedge((xm, ya + 0.02, zi0 - 0.57), (xi1, ya + h2, zi1 + 0.57), st["pente"], down="+x", studs="top",
                     name="Pan")
             r0, r1 = (xm - 0.8, ya + h2 - 0.9, zi0 - 1.2), (xm + 0.8, ya + h2 + 0.7, zi1 + 1.2)
             bouts = [(xm, zi0 - 1.2), (xm, zi1 + 1.2)]
@@ -132,7 +133,11 @@ def _toit(b, x0, x1, z0, z1, y, h, st, *, lod="loin", releve=0.32, jupe=0.45, a=
         else:
             sommet = ya + h2
     rv = st["rive"]
-    hb_rive = max(0.5, min(1.6, 0.2 * h))
+    hb_rive = max(0.5, min(1.6, 0.2 * h)) if hb_rive is None else hb_rive
+    if sous_face is not None:
+        # sous-face peinte de l'avant-toit (lue d'en bas, contre le ciel de nuit)
+        b.box((x0 + 0.55, y - 0.33, z0 + 0.55), (x1 - 0.55, y - 0.08, z1 - 0.55), sous_face, name="Sous_face",
+              **PETIT)
     L = {"av": (x0, x1), "ar": (x0, x1), "g": (z0, z1), "d": (z0, z1)}
     dy = h * releve if pans else min(h * releve * 2.2, 3.5)
     for f in rive:
@@ -272,6 +277,7 @@ def pagode(b, variant=0, hauteur=120.0, diametre=40.0, neige=False, penche=0.0, 
     h0 = max(6.0, (dispo - (1.2 * (n - 1) + 1.7)) / A)
     rng = np.random.default_rng(17 + v)
     fen = s["fenetre"]
+    sous = C({0: "laque_rouge", 1: "bois", 2: "laque_rouge"}.get(v, "bois_sombre"))   # sous-faces vues d'en bas
     if v == 2:
         with b.group("Mur"):
             _mur_bas(b, emprise[0], emprise[1], hauteur=5.5 if H < 85 else 6.5)
@@ -313,7 +319,7 @@ def pagode(b, variant=0, hauteur=120.0, diametre=40.0, neige=False, penche=0.0, 
                     lum = None
                     if coin and lum_ok and v == 3 and i == 1:
                         lum = lumiere(palette.LUMIERES["onibi"], 30, 1.5)
-                    _fenetre(b, 0, yb + hc * 0.5, -corps / 2, w, hw, barres=2 if w >= 3.4 else 1, neon=fen, lum=lum)
+                    _fenetre(b, 0, yb + hc * 0.5, -corps / 2, w, hw, barres=2 if (w >= 3.4 and v != 1) else 1, neon=fen, lum=lum)
                     y_fen.append(yb + hc * 0.5 + oy)
                 # consoles sous le toit
                 b.boxc((0, yb + hc + 0.5, 0), (corps + 1.6, 1.0, corps + 1.6), C("bois_sombre"), name="Consoles")
@@ -321,17 +327,24 @@ def pagode(b, variant=0, hauteur=120.0, diametre=40.0, neige=False, penche=0.0, 
                 t = toit / 2
                 dernier = i == n - 1
                 lod = "rue" if i == 0 else "loin"
+                hbr = max(1.2, min(2.4, 0.3 * hr))          # rive épaisse : lisible à 150-500 studs
                 if i in brises:
                     az, ax, manque = brises[i]
                     with b.at((0, yt, 0), rot=rot_z(az) @ rot_x(ax)):
                         _toit(b, -t, t, -t, t, 0.0, hr, st, lod=lod, releve=0.32, faitage=False, noyau=False,
-                              manque=manque)
+                              manque=manque, hb_rive=hbr)
                         b.bloc_entre((t * 0.3, -0.5, -t * 0.55), (t * 0.75, -hc * 0.8, -t * 0.9), 0.9, 0.5,
                                      C("bois_sombre"), name="Poutre_tombee", **PETIT)
                     r = {"sommet": yt + hr}
                 else:
-                    r = _toit(b, -t, t, -t, t, yt, hr, st, lod=lod, releve=0.32, faitage=dernier, noyau=dernier,
-                              oni=False)
+                    r = _toit(b, -t, t, -t, t, yt, hr, st, lod=lod, releve=0.42 if v != 3 else 0.32,
+                              faitage=dernier, noyau=dernier, oni=False, hb_rive=hbr,
+                              rive=("av", "g", "d") if (i == 0 and v == 0) else None,
+                              sous_face=sous if (v != 3 and i < n - 1) else None)
+                if i == 0 and v != 3 and not coin:
+                    # deux lampions rouges aux coins avant du premier toit (chaleur des réf. 1 et 6)
+                    for sx in (-1, 1):
+                        _chochin(b, (sx * (t - 2.4), yt - 0.35, -(t - 2.4)), r=1.8, cordon=0.8)
                 if coin and v == 0 and i == 0:
                     # coin SO : balustrade rouge du premier étage et deux lampions (la lumière de la pièce)
                     yg = yb + 1.4
@@ -457,7 +470,7 @@ def donjon(b, variant=0, hauteur=160.0, diametre=48.0, etages=4, neige=False, co
                 _toit(b, -W / 2 - ov, W / 2 + ov, -D / 2 - ov, D / 2 + ov, ye, rj, st, pans=False, a=a,
                       lod="rue" if k == 0 else "loin", rive=("av", "g", "d"),
                       cornes=(4 if coin else 2) if k == 0 else 0, seg=2, releve=0.3,
-                      taille_corne=max(2.0, min(3.2 if coin else 2.4, 0.2 * W)))
+                      taille_corne=max(2.0, min(3.2 if coin else 2.4, 0.2 * W)), sous_face=C("enduit"), hb_rive=2.0)
                 # pignon chidori (triangle de toit tourné vers la pelouse, bordé de rive)
                 wg = (0.42 if k % 2 == 0 else 0.3) * W
                 hg = rj * 1.35
@@ -465,8 +478,8 @@ def donjon(b, variant=0, hauteur=160.0, diametre=48.0, etages=4, neige=False, co
                 zb_ = -D2 / 2 + 0.8
                 b.wedge((-wg / 2, ye + 0.15, zf_), (0.0, ye + hg, zb_), st["jupe"], down="-x", studs="top",
                         name="Chidori")
-                b.wedge((0.0, ye + 0.15, zf_), (wg / 2, ye + hg, zb_), st["jupe"], down="+x", studs="top",
-                        name="Chidori")
+                b.wedge((0.0, ye + 0.15, zf_ + 0.03), (wg / 2, ye + hg, zb_ - 0.03), st["jupe"], down="+x",
+                        studs="top", name="Chidori")
                 for sx in (-1, 1):
                     b.bloc_entre((sx * (wg / 2 + 0.6), ye + 0.0, zf_ - 0.2), (0.0, ye + hg + 0.45, zf_ - 0.2),
                                  0.7 + 0.05 * (sx > 0), 0.5 + 0.04 * (sx > 0), st["rive"], haut=(0, 0, -1),
@@ -484,18 +497,18 @@ def donjon(b, variant=0, hauteur=160.0, diametre=48.0, etages=4, neige=False, co
                     b.boxc((sx * e2, yg - 0.8, -f2), (0.7, 1.6, 0.7), C("laque_rouge"), name="Garde_corps", **PETIT)
                 # toit irimoya du sommet, épis dorés
                 tt = _toit(b, -W / 2 - ov - 0.6, W / 2 + ov + 0.6, -D / 2 - ov - 0.6, D / 2 + ov + 0.6, ye,
-                           hr_top, st, lod="rue", cornes=0, rive=("av", "g", "d"), releve=0.32, oni=False)
+                           hr_top, st, lod="rue", cornes=0, rive=("av", "g", "d"), releve=0.32, oni=False, sous_face=C("enduit"), hb_rive=2.0)
                 xi0, xi1, zi0, zi1 = tt["interieur"]
                 zm = (zi0 + zi1) / 2
                 for sx in (-1, 1):
                     _epi(b, sx * ((xi1 - xi0) / 2 + 0.6), tt["sommet"] - 0.1, zm, k=2.0 if n >= 5 else 1.7)
                 # pignon (chidori) sur l'avant du toit du sommet, bordé de rive
                 wg, hg = 0.5 * W, hr_top * 0.62
-                zf_, zb_ = -D / 2 - ov + 0.2, zm
+                zf_, zb_ = -D / 2 - ov + 0.2, zm - 0.06
                 b.wedge((-wg / 2, ye + 0.2, zf_), (0.0, ye + hg, zb_), st["pente"], down="-x", studs="top",
                         name="Chidori")
-                b.wedge((0.0, ye + 0.2, zf_), (wg / 2, ye + hg, zb_), st["pente"], down="+x", studs="top",
-                        name="Chidori")
+                b.wedge((0.0, ye + 0.2, zf_ + 0.03), (wg / 2, ye + hg, zb_ - 0.03), st["pente"], down="+x",
+                        studs="top", name="Chidori")
                 for sx in (-1, 1):
                     b.bloc_entre((sx * (wg / 2 + 0.6), ye + 0.05, zf_ - 0.2), (0.0, ye + hg + 0.5, zf_ - 0.2),
                                  0.8 + 0.05 * (sx > 0), 0.5 + 0.04 * (sx > 0), st["rive"], haut=(0, 0, -1),
@@ -563,7 +576,7 @@ def yagura(b, variant=0, hauteur=125.0, diametre=40.0, schema=0, neige=False, la
             _fenetre(b, 0, cyf, -Wb / 2, 3.2, min(5.0, hbas * 0.22), barres=2)
         ov = 3.2
         _toit(b, -Wb / 2 - ov, Wb / 2 + ov, -Wb / 2 - ov, Wb / 2 + ov, y1, max(3.5, 0.045 * H), st, pans=False,
-              a=ov + 3.0, lod="rue" if v == 0 else "loin", rive=("av",), cornes=2, releve=0.3)
+              a=ov + 3.0, lod="rue" if v == 0 else "loin", rive=("av",), cornes=2, releve=0.3, sous_face=C("bois"))
         # cadre ouvert en fruit : 4 poteaux contreventés en X tous les 12-16
         Bf = 0.8 * Wb
         def demi(y_):
@@ -617,7 +630,7 @@ def yagura(b, variant=0, hauteur=125.0, diametre=40.0, schema=0, neige=False, la
         for (sx, sz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
             b.boxc((sx * (Wc / 2 - 0.3), (yc + 1.0 + yr) / 2, sz * (Wc / 2 - 0.3)), (0.9, yr - yc - 1.06, 0.9),
                    C(s["poteaux"]), name="Poteau_cabine")
-        tt = _toit(b, -t, t, -t, t, yr, hr, st, lod="rue", releve=0.32, oni=False)
+        tt = _toit(b, -t, t, -t, t, yr, hr, st, lod="rue", releve=0.32, oni=False, sous_face=C("bois"))
         _epi(b, 0, tt["sommet"] - 0.1, (tt["interieur"][2] + tt["interieur"][3]) / 2, k=1.1)
         # grand chōchin sous l'avant-toit (la lumière de la pièce, v0)
         rch = 2.0 if v == 0 else 1.3
@@ -686,7 +699,7 @@ def temple_pilotis(b, variant=0, hauteur=70.0, diametre=48.0, neige=False, **par
         ym = hp + h1
         ov = 3.0
         _toit(b, -W / 2 - ov, W / 2 + ov, z0 - 6.0, z1 + ov, ym, 0.07 * H, st, pans=False, a=ov + 3.0,
-              lod="rue", rive=("av", "g", "d"), cornes=2, seg=2, releve=0.3, taille_corne=2.6)
+              lod="rue", rive=("av", "g", "d"), cornes=2, seg=2, releve=0.3, taille_corne=2.6, sous_face=C("laque_rouge_ombre"))
         for sx in (-1, 1):
             _chochin(b, (sx * W * 0.28, ym - 0.1, z0 - 3.6), r=1.1, corps="n_lanterne")
         W2, z2a, z2b = W - 6.0, z0 + 3.0, z1 - 3.0
@@ -698,7 +711,7 @@ def temple_pilotis(b, variant=0, hauteur=70.0, diametre=48.0, neige=False, **par
         if v == 1:
             # un étage de plus (silhouette en deux toits)
             _toit(b, -W2 / 2 - 2.5, W2 / 2 + 2.5, z2a - 2.5, z2b + 2.5, yy, 0.06 * H, st, pans=False, a=5.0,
-                  lod="loin", rive=("av",), cornes=2, seg=1, releve=0.3)
+                  lod="loin", rive=("av",), cornes=2, seg=1, releve=0.3, sous_face=C("laque_rouge_ombre"))
             W3 = W2 - 8.0
             b.box((-W3 / 2, yy + 0.05, z2a + 3.0), (W3 / 2, yy + 0.09 * H, z2b - 3.0), C(mur), name="Salle_haute")
             _fenetre(b, 0, yy + 0.06 * H, z2a + 3.0, 4.0, 3.6, barres=2)
@@ -708,7 +721,7 @@ def temple_pilotis(b, variant=0, hauteur=70.0, diametre=48.0, neige=False, **par
         ht = max(8.0, H - yy - 2.6)
         ht = min(ht, 0.62 * (z2b - z2a + 9.0))
         tt = _toit(b, -W2 / 2 - 4.5, W2 / 2 + 4.5, z2a - 4.5, z2b + 4.5, yy, ht, st, lod="rue",
-                   rive=("av", "g", "d"), cornes=4, seg=2, releve=0.32, oni=True, oni_couleur=C("or"))
+                   rive=("av", "g", "d"), cornes=4, seg=2, releve=0.32, oni=True, oni_couleur=C("or"), sous_face=C("laque_rouge_ombre"))
         sommet = tt["sommet"]
         # escalier de pierre sur le côté, du plateau au plancher
         b.wedge((Wd / 2 - 0.2, 0.0, zb - 7.0), (Wd / 2 + 3.2, hp - 1.05, zb - 2.0), C("pierre_sombre"), down="+x",
@@ -769,7 +782,8 @@ def sanctuaire(b, variant=0, largeur=100.0, profondeur=60.0, hauteur=70.0, **par
         ov = (min(84.0, Wh + 14.0) - Wh) / 2
         ht = 22.0
         tt = _toit(b, -Wh / 2 - ov, Wh / 2 + ov, zh0 - 6.0, zh1 + 6.0, hp + hw, ht, st, lod="complet", releve=0.32,
-                   taille_corne=4.2, oni=True, oni_couleur=C("or"))
+                   taille_corne=4.2, oni=True, oni_couleur=C("or"), hb_rive=2.0,
+                   sous_face=C("laque_rouge_ombre"))
         xi0, xi1, zi0, zi1 = tt["interieur"]
         zm = (zi0 + zi1) / 2
         faite = (0.0, round(tt["sommet"] - 1.0, 2), round(zm, 2))
@@ -791,7 +805,7 @@ def sanctuaire(b, variant=0, largeur=100.0, profondeur=60.0, hauteur=70.0, **par
             b.bloc_entre((xa - 0.15, ya_, zc_), (xb + 0.15, yb_, zc_), prof_k + 0.04 * (i % 2), 1.2 + 0.05 * (i % 2),
                          st["jupe"], studs="top", name="Karahafu")
             b.bloc_entre((xa - 0.2, ya_ - 0.25, zk0 - 1.25), (xb + 0.2, yb_ - 0.25, zk0 - 1.25), 1.0 + 0.04 * (i % 2),
-                         0.6, C("rive"), haut=(0, 0, -1), studs="none", name="Rive", **PETIT)
+                         0.6 + 0.05 * (i % 2), C("rive"), haut=(0, 0, -1), studs="none", name="Rive", **PETIT)
         b.box((-6.6, yk - 0.6, zk0 - 0.2), (6.6, yk + 1.2, zk0 + 1.2), C("bois_sombre"), name="Pignon")
         # corde tressée unie et papiers blancs (sans inscription), tronc à offrandes, lampions
         yc_ = hp + 14.0
@@ -805,7 +819,9 @@ def sanctuaire(b, variant=0, largeur=100.0, profondeur=60.0, hauteur=70.0, **par
               **PETIT)
         for sx in (-1, 1):
             _chochin(b, (sx * 4.2, yk - 0.7, zk0 + 2.5), r=1.2)
-            _chochin(b, (sx * 20.0, hp + hw - 0.1, zh0 - 3.2), r=1.0, corps="n_coeur")
+            _chochin(b, (sx * 20.0, hp + hw - 0.4, zh0 - 3.2), r=1.3, corps="n_coeur")
+            for x_ in (11.0, 29.0):      # rangée de lampions sous l'avant-toit (réf. 1 et 3)
+                _chochin(b, (sx * x_, hp + hw - 0.4, zh0 - 3.2), r=1.5, corps="n_lanterne")
     with b.group("Honden"):
         # sanctuaire intérieur derrière, plus haut : la silhouette pointe vers le crâne
         Wn, zn0, zn1 = 26.0, zh1 + 1.0, min(P / 2 - 2.5, zh1 + 12.0)

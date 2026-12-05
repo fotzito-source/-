@@ -270,7 +270,8 @@ def stand_vente(b, variant=0, **params):
         for k, deg in enumerate((20, 70, 110, 160)):
             a = math.radians(deg)
             x, z = zx + (rz + 0.55) * math.cos(a), zz - (rz + 0.55) * math.sin(a)
-            _poteau_lampion(b, x, z, y0=0.25, hauteur=6.6, bras=1.2, sens=(-math.cos(a), math.sin(a)))
+            _poteau_lampion(b, x, z, y0=0.25, hauteur=7.4, bras=1.35, sens=(-math.cos(a), math.sin(a)), r=0.88,
+                            h=2.0)
     # -- dalle sombre sous la charrette (derrière le diamètre du demi-disque)
     zc0, zc1 = zz + 0.1, min(D / 2 - 0.7, zz + 10.8)          # arrière hors des joints de la pelouse (z 256)
     with b.group("Socle"):
@@ -312,7 +313,7 @@ def stand_vente(b, variant=0, **params):
         b.box((-xp - 0.3, y_toit - 0.55, zp0 - 0.3), (xp + 0.3, y_toit + 0.05, zp0 + 0.3), bois_s, name="Traverse")
     x0t, x1t = -xc - 2.4, xc + 2.4
     z0t, z1t = zf - 2.4, zb + 1.6
-    haut = _toit_r1(b, x0t, x1t, z0t, z1t, y_toit + 0.05, 4.4)
+    haut = _toit_r1(b, x0t, x1t, z0t, z1t, y_toit + 0.05, 4.4, faitage=c("rive"))   # faîtage clair : silhouette
     with b.group("Noren"):
         for k in range(3):
             xa = -xp + 0.35 + k * (2 * xp - 0.7) / 3
@@ -351,7 +352,7 @@ def machine(b, variant=0, **params):
         b.box((-xp - 1.1, y_haut - 0.02, zp - 0.75), (xp + 1.1, y_haut + 0.5, zp + 0.75), noir, name="Poutre")
     _auvent_r2(b, -5.6, 5.6, -1.9, 4.3, y_haut + 0.5, 1.6, dessous=c("laque_rouge_ombre"), releve=0.45)
     with b.group("Auvent"):
-        b.box((-5.75, y_haut + 1.95, 3.75), (5.75, y_haut + 2.45, 4.45), c("faitage"), studs="top", name="Faitage")
+        b.box((-5.75, y_haut + 1.95, 3.75), (5.75, y_haut + 2.45, 4.45), c("rive"), studs="top", name="Faitage")
     # -- cloche (bronze) pendue sous l'auvent, corde torsadée rouge et blanche, gland
     zc = -0.6
     with b.group("Cloche"):
@@ -514,8 +515,8 @@ def monument(b, variant=0, hauteur=19.0, **params):
             b.cyl_entre(pts[i], pts[i + 1], 0.28, corde, name="Corde", **PETIT)
         for x in (-3.6, 0.0, 3.6):
             yb = 2.62 if x == 0 else 2.7
-            b.box((x - 0.28, yb - 0.32, -5.1), (x + 0.28, yb + 0.02, -4.96), c("papier"), name="Shide", **PETIT)
-            b.box((x + 0.02, yb - 0.62, -5.12), (x + 0.56, yb - 0.3, -4.98), c("papier"), name="Shide", **PETIT)
+            b.box((x - 0.42, yb - 0.5, -5.1), (x + 0.42, yb + 0.02, -4.96), c("papier"), name="Shide", **PETIT)
+            b.box((x + 0.02, yb - 1.0, -5.12), (x + 0.84, yb - 0.48, -4.98), c("papier"), name="Shide", **PETIT)
     return {"emprise": (22.0, 22.0), "hauteur": round(Y(16.05) + S(0.22), 2)}
 
 
@@ -531,17 +532,17 @@ def panneau_quetes(b, variant=0, **params):
         for sx in (-1, 1):
             b.box((sx * 5.4 - 0.65, 0.0, -0.8), (sx * 5.4 + 0.65, 0.7, 0.8), c("pierre_sombre"), studs="top",
                   name="De")
-            b.box((sx * 5.4 - 0.3, 0.7, -0.3), (sx * 5.4 + 0.3, 9.25, 0.3), bs_, name="Poteau")
-        b.box((-5.1, 2.6, 0.12), (5.1, 8.7, 0.42), shade(bs_, 0.9), name="Fond")
+            b.box((sx * 5.4 - 0.3, 0.7, -0.3), (sx * 5.4 + 0.3, 9.25, 0.3), c("laque_rouge"), name="Poteau")
+        b.box((-5.1, 2.6, 0.12), (5.1, 8.7, 0.42), c("bois"), name="Fond")
         for y in (5.25, 7.95):
-            b.box((-5.25, y, -0.32), (5.25, y + 0.32, 0.12), c("bois"), name="Lisse")
+            b.box((-5.25, y, -0.32), (5.25, y + 0.32, 0.12), c("laque_rouge"), name="Lisse")
     rng = np.random.default_rng(int(params.get("graine", 5)) + variant)
     with b.group("Plaquettes"):
         for row, y_haut in enumerate((8.15, 5.45)):          # haut des plaquettes : au milieu de la lisse
             for i in range(6):
                 x = -4.1 + i * 1.64
                 ang = float(rng.uniform(-6, 6))
-                col = bc if (i + row) % 2 == 0 else shade(bc, 1.12)
+                col = c("papier") if (i + row) % 2 == 0 else shade(bc, 1.2)       # clairs : lisibles de nuit
                 b.part("block", (1.32, 1.05, 0.16), (x, y_haut - 0.525, -0.42), rot_z(ang), col, name="Ema", **PETIT)
     _auvent_r2(b, -6.4, 6.4, -1.7, 1.3, 9.25, 1.2, dessous=shade(bs_, 0.9), releve=0.8)
     return {"emprise": (12.8, 3.0), "hauteur": round(9.25 + 1.2 + 0.05, 2)}
@@ -562,6 +563,15 @@ def podium(b, variant=0, diametre=38.0, **params):
     with b.group("Gradins"):
         _boite_octogone(b, A, 0.0, 1.0, c("pierre_sombre"), name="Gradin")
         _boite_octogone(b, A2, 0.98, 2.0, c("pierre"), name="Plateau")
+    # bandeau de laque rouge sur le chant du plateau (8 barres, 0,03 hors du chant) : l'anneau rouge se lit de loin
+    with b.group("Bandeau"):
+        Rb = (A2 + 0.16) / math.cos(math.pi / 8)
+        cb = [(Rb * math.cos(math.radians(22.5 + 45 * i)), -Rb * math.sin(math.radians(22.5 + 45 * i)))
+              for i in range(8)]
+        for i in range(8):
+            (xa, za), (xb, zb) = cb[i], cb[(i + 1) % 8]
+            b.bloc_entre((xa, 1.5 + 0.02 * (i % 2), za), (xb, 1.5 + 0.02 * (i % 2), zb), 0.26, 0.62,
+                         c("laque_rouge"), haut=(0, 1, 0), name="Bandeau", **PETIT)
     # liseré octogonal de pierre claire (bord du plateau, hors du centre libre) : 8 barres, dessus alternés
     with b.group("Lisere"):
         Rl = (A2 - 1.3) / math.cos(math.pi / 8)
@@ -580,11 +590,11 @@ def podium(b, variant=0, diametre=38.0, **params):
             a = math.radians(22.5 + 45 * i)
             x, z = Rp * math.cos(a), -Rp * math.sin(a)
             pts.append((x, z))
-            b.box((x - 0.4, 2.0, z - 0.4), (x + 0.4, 4.3, z + 0.4), c("laque_rouge"), name="Poteau")
-            b.box((x - 0.45, 4.3, z - 0.45), (x + 0.45, 5.15, z + 0.45), c("n_papier"), name="Lanterne", **NEON)
-            b.box((x - 0.68, 5.15, z - 0.68), (x + 0.68, 5.45, z + 0.68), c("noir_kasagi"), studs="top",
+            b.box((x - 0.45, 2.0, z - 0.45), (x + 0.45, 4.3, z + 0.45), c("laque_rouge"), name="Poteau")
+            b.box((x - 0.62, 4.3, z - 0.62), (x + 0.62, 5.75, z + 0.62), c("n_papier"), name="Lanterne", **NEON)
+            b.box((x - 0.9, 5.75, z - 0.9), (x + 0.9, 6.1, z + 0.9), c("noir_kasagi"), studs="top",
                   name="Chapeau", **PETIT)
-            b.ball((x, 5.72, z), 0.32, c("or"), name="Giboshi", **PETIT)
+            b.ball((x, 6.4, z), 0.36, c("or"), name="Giboshi", **PETIT)
         for i in range(8):
             if i in (1, 5):                      # côtés nord et sud (normales -Z et +Z) : passages
                 continue
@@ -595,7 +605,7 @@ def podium(b, variant=0, diametre=38.0, **params):
             pb = np.array([xb, 3.35, zb]) - ua * 0.4
             b.bloc_entre(pa, pb, 0.35, 0.35, c("laque_rouge"), name="Lisse", **PETIT)
     assert Rl - 0.35 > libre
-    return {"emprise": (2 * A, 2 * A), "hauteur": 2.0, "hauteur_poteaux": 6.04, "rayon_libre": libre}
+    return {"emprise": (2 * A, 2 * A), "hauteur": 2.0, "hauteur_poteaux": 6.76, "rayon_libre": libre}
 
 
 # =====================================================================================================================
@@ -694,12 +704,13 @@ def portail(b, variant=0, hauteur=26.0, ecart=14.0, lumiere=True, **params):
                       c("papier"), name="Shide", **PETIT)
     if lampions:
         with b.group("Lampions"):
-            ht = min(7.5, 0.28 * H + 0.4)
+            ech = max(1.0, H / 30.0)                 # lampions à l'échelle du torii (grand torii : × 1,5)
+            ht = min(8.2 * ech, 0.3 * H + 0.4)
             for sx in (-1, 1):
-                xl = sx * (S / 2 + 1.28 * r + 1.3)
+                xl = sx * (S / 2 + 1.28 * r + 1.4 * ech)
                 lum = lumiere_lanterne_centre(18, 1.4) if lum_ok else None
-                _poteau_lampion(b, xl, 0.4, y0=-0.03, hauteur=ht, bras=1.25, sens=(0.0, -1.0), r=0.75, h=1.6,
-                                lum=lum, poteau=c("bois_sombre"))
+                _poteau_lampion(b, xl, 0.4, y0=-0.03, hauteur=ht, bras=1.35 * ech, sens=(0.0, -1.0), r=0.9 * ech,
+                                h=1.95 * ech, lum=lum, poteau=c("bois_sombre"))
     return {"emprise": (S + 6.0, 4.0), "hauteur": round(yk + ek + 0.065 * H + 0.03, 2), "ecart": S}
 
 
@@ -755,7 +766,8 @@ def kiosque(b, variant=0, largeur=20.0, hauteur=24.0, **params):
             pente = (A - (I0 + I1) / 2) / np.linalg.norm(A - (I0 + I1) / 2)
             for j, Q in enumerate((I0, I1)):           # seconde moitié décalée de 0,03 (aucun plan commun)
                 _tri_droit(b, M + (m + pente) * 0.03 * j, Q - (I0 + I1) / 2, float(np.linalg.norm(Q - (I0 + I1) / 2)), A - (I0 + I1) / 2,
-                           float(np.linalg.norm(A - (I0 + I1) / 2)), m, t, pyr, name="Pyramide")
+                           float(np.linalg.norm(A - (I0 + I1) / 2)), m, t, pyr,
+                           name="Pyramide")
             # rive claire le long de l'avant-toit (dessus alternés de 0,03), cornes d'ivoire aux coins
             h_out = np.array([n[0], 0, n[2]])
             h_out /= np.linalg.norm(h_out)

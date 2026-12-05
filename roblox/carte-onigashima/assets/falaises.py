@@ -132,7 +132,7 @@ def _colonne(b, blocs, cx, cz, y0, y1, rho0, rho1, n, rng, sch, *, liseres=True,
     out = []
     for i in range(n):
         t = i / max(1, n - 1)
-        rho = rho0 + (rho1 - rho0) * t
+        rho = rho0 + (rho1 - rho0) * t ** 0.75       # profil concave : pied de montagne, pas une tour
         ya, yb = float(hs[i]), float(hs[i + 1])
         if pointe and i == n - 1:
             # pic : 2 coins dos à dos (arête le long de Z local tourné), plus étroit que la tranche
@@ -171,7 +171,7 @@ def _colonne(b, blocs, cx, cz, y0, y1, rho0, rho1, n, rng, sch, *, liseres=True,
             blocs.append((cx + ox, cz + oz, yaw, w, dd, ya - 0.02 * k, yb + 0.02 * k))
             if k == 0 and liseres and i < n - 1:
                 # liseré du ressaut : dalle claire épaisse sur le dessus du bloc 0 (dépasse de 0,15 sur les côtés)
-                e = min(1.4, (yb - ya) * 0.35)
+                e = min(1.9, (yb - ya) * 0.35)
                 b.boxc((cx + ox, yb + 0.06 - e / 2, cz + oz), (w + 0.9, e, dd + 0.9), sch[liseré], yaw=yaw,
                        studs="top", name="Lisere")
             if k == 1 and i in mousse and i < n - 1:
@@ -374,7 +374,7 @@ def piton(b, variant=0, hauteur=100.0, diametre=50.0, plateau=30.0, lumiere=True
     blocs: list = []
     n = 6 if H >= 90 else 5
     rho0 = R * 0.925
-    rho1 = min(rho0, max(0.7 * rho0, 0.62 * pl))
+    rho1 = min(rho0, max(0.62 * rho0, 0.58 * pl))     # le plateau déborde un peu : chapeau, pied évasé
     y_haut = H - 1.48                       # dessus des tranches : sous le liseré du plateau
     with b.group("Roche"):
         # âme pleine (rayon 0,3 D) : cachée dans les tranches, les guirlandes s'y accrochent
@@ -386,7 +386,7 @@ def piton(b, variant=0, hauteur=100.0, diametre=50.0, plateau=30.0, lumiere=True
         rng.shuffle(angles)
         for k, a in enumerate(angles[:4]):
             ux, uz = math.sin(math.radians(a)), -math.cos(math.radians(a))
-            hr = H * float(rng.uniform(0.28, 0.5))
+            hr = H * float(rng.uniform(0.34, 0.6))     # contreforts : pied évasé, silhouette de montagne
             rr = _portee(blocs, 0, 0, ux, uz, 0.5, hr * 0.5)
             w = float(rng.uniform(3.2, 4.8))
             rc = min(rr - 0.6, R - w * 0.75)
@@ -424,6 +424,12 @@ def piton(b, variant=0, hauteur=100.0, diametre=50.0, plateau=30.0, lumiere=True
                      cordon=0.6)
             b.box((xn - 2.6, 0.03, zf - 1.6), (xn + 2.6, 0.5, zf + 0.2), C("pierre_sombre"), studs="top",
                   name="Marche")
+    if lumiere and H >= 80 and int(cascades) <= 2 and int(variant) % 3 != 2:
+        with b.group("Niches"):
+            # fenêtre chaude taillée à mi-hauteur côté pelouse (un ermitage dans la roche) : de nuit, le piton n'est
+            # plus une masse noire entre le pied et l'édifice
+            xn = float(rng.choice([-1.0, 1.0])) * 0.22 * R
+            _niche(b, blocs, 0.0, 0.0, xn, tr[2][1] + 4.0, R + 8.0)
     if cascades:
         with b.group("Cascades"):
             for k, a in enumerate((-58.0, 62.0, -122.0)[:max(0, min(3, int(cascades)))]):
@@ -673,6 +679,13 @@ def repere_parasol(b, variant=0, hauteur=205.0, diametre=50.0, rayon_ombrelle=30
             ux, uz = math.cos(a), math.sin(a)
             r_l = Rc - 2.2
             _chochin(b, (ux * r_l, y_r - 0.43, zc + uz * r_l), r=2.0, h=4.2, cordon=1.62)
+        for i in range(4):            # grappe intérieure plus basse : profondeur sous l'ombrelle, vue de la rue
+            a = math.radians(67.5 + 90 * i)                             # pendu à une tige
+            ux, uz = math.cos(a), math.sin(a)
+            r_l = Rc * 0.5
+            f = (r_l - 1.8) / (Rc * 0.56 - 1.8)
+            y_t = (y_cou + 1.0) + f * (y_r - 0.62 - y_cou - 1.0) - 0.3
+            _chochin(b, (ux * r_l, y_t, zc + uz * r_l), r=1.6, h=3.4, cordon=4.0)
     with b.group("Pied"):
         _toro(b, 5.0, -R + 4.4, y0=0.03, k=1.3, lum=_lumiere(LUMIERES["lanterne"], 24.0, 1.8))
         _toro(b, -5.0, -R + 4.4, y0=0.03, k=1.3)

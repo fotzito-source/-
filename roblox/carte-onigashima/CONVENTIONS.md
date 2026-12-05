@@ -75,7 +75,7 @@ def tour_galettes(b, variant=0, hauteur=200, diametre=54, quai=None, **params):
   `Apparition`, `Kiosque_Ouest`, `Kiosque_Est`, `Portail`), `Tours` (un sous-modèle par emplacement, nommé par son
   id de `CEINTURE` : `E-T-320`, `N-R1-05`, `Coin_NE`… ; le piton d'une pièce haute dans `Tours/<id>/Socle` ; plus
   `Tours/MurDeFond`, `Tours/Limites` (barrière invisible des façades), `Tours/FondsDeBaie` et `Tours/MursDAngle` ;
-  le sanctuaire de l'esplanade est `F-R1-04`), `Ciel` (`Onigashima`, `Nuages`, `Brumes`, `Lanternes`,
+  le sanctuaire de l'esplanade est `F-R1-04`), `Ciel` (`Ile`, `Nuages`, `Brumes`, `Lanternes`,
   `Guirlandes`, `CouronneLointaine` ; modèle `Persistent` dans Roblox), `Mobilier` (un sous-modèle par pose, nommé
   par son id), `Reperes` (dossier), `TracesParcelles` (facultatif, supprimable).
 - Dans un asset, des sous-groupes parlants (`Socle`, `Fut`, `Galettes`, `Dome`, `Hublots`, `Neon`…) aident la

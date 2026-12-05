@@ -125,7 +125,7 @@ def _rive(b, face: str, u0: float, u1: float, y: float, plan_: float, dy: float,
 
 def _toit(b, x0, x1, z0, z1, y, h, t: dict, *, rives=("av",), n_rive=3, cornes=("av",), seg=2, boules=True,
           taille=None, oni=False, releve=0.22, jupe=0.45, arriere=True, pentes=True, epis=None,
-          a0_cornes=34.0, ep_rive=0.42, larg_rive=0.5) -> float:
+          a0_cornes=34.0, ep_rive=0.42, larg_rive=0.5, cornes_avant=False) -> float:
     """Toit R1 en croupe à profil creux et coins relevés (STYLE § 4.0) ; faîtage parallèle à X (la rue).
 
     (x0..x1, z0..z1) = bord de l'avant-toit, y = niveau du bord, h = hauteur. Versions : R1-rue = rive avant seule,
@@ -172,7 +172,10 @@ def _toit(b, x0, x1, z0, z1, y, h, t: dict, *, rives=("av",), n_rive=3, cornes=(
     ta = taille or max(1.4, h * 0.45)
     coins = []
     if "av" in cornes:
-        coins += [(x0, z0, -1, -0.35), (x1, z0, 1, -0.35)]
+        if cornes_avant:                  # cornes qui sortent vers l'avant (toits mitoyens)
+            coins += [(x0 + 0.7, z0, -0.35, -1.0), (x1 - 0.7, z0, 0.35, -1.0)]
+        else:
+            coins += [(x0, z0, -1, -0.35), (x1, z0, 1, -0.35)]
     if "ar" in cornes:
         coins += [(x0, z1, -1, 0.35), (x1, z1, 1, 0.35)]
     for (cx, cz, sx, sz) in coins:
@@ -199,7 +202,7 @@ def _chochin(b, x, y, z, r=0.8, h=1.85, lum=None, corps="n_lanterne") -> float:
     """Lampion de papier (chōchin) compact : un cylindre noir traversant (cordon, chapeau et culot d'une pièce) et le
     corps Neon. 2 pièces, 1 Neon (+ la lumière éventuelle). y = point d'accroche ; renvoie le y du bas."""
     yb = y - 0.22 - h
-    yh = y + 0.05
+    yh = y + 0.09                       # (+0,09 : pas de face confondue avec le haut d'un poteau)
     b.cyl((x, (yh + yb - 0.2) / 2, z), r * 0.62, yh - (yb - 0.2), _c("noir_lanterne"), name="Chochin_cadre",
           **PETIT)
     if palette.est_neon(corps):
@@ -259,7 +262,9 @@ def machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0,
     budget = _budget("machiya", {"largeur": L}, v)
 
     def construire(niv):
-        n_l = (4 if L >= 26 else 3) - (1 if niv >= 3 else 0)
+        # étage bas (hauteur 16) allumé : son Neon est pris sur le 4e lampion (une bande chaude à l'étage se lit
+        # mieux de loin qu'un point de plus)
+        n_l = (4 if (L >= 26 and haut) else 3) - (1 if niv >= 3 else 0)
         n_k = 4 if (L / n_trav) >= 7 else 3
         n_k -= 1 if niv >= 2 else 0
         n_fen = 2 if (haut and L >= 26) else 1
@@ -301,7 +306,7 @@ def machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0,
             im = int(np.argmin(np.abs(xl)))
             for i, x in enumerate(xl):
                 lum = kit.lumiere(LUM_LANTERNE, 16, 1.3) if (lumiere and i == im) else None
-                _chochin(b, float(x), y_des, zl + 1.35, lum=lum)
+                _chochin(b, float(x), y_des, zl + 1.22, r=1.0, lum=lum)
             # étage : fenêtres mushiko (étage haut : garde-corps laqué devant des fenêtres plus hautes)
             if haut:
                 yw0, yw1 = y_au + 2.5, ye - 0.6
@@ -309,9 +314,8 @@ def machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0,
                       name="Garde_corps")
             else:
                 yw0, yw1 = y_au + 1.25, ye - 0.3
-            # étage bas (hauteur 16) : shoji de papier éteint derrière les barreaux (le Neon du module va aux
-            # lampions) ; étage haut : fenêtres allumées
-            neon_f = "n_shoji" if haut else None
+            # fenêtres d'étage allumées derrière leurs barreaux (étage bas comme étage haut)
+            neon_f = "n_shoji"
             if n_fen == 1:
                 w = min(11.0, L - 7.0)
                 _fenetre(b, 0.0, yw0, yw1, w, zf, max(4, int(round(w / 1.55))) - (1 if niv >= 2 else 0), bois,
@@ -320,9 +324,11 @@ def machiya(b, variant=0, largeur=16.0, profondeur=14.0, hauteur=16.0, schema=0,
                 w = min(6.0, L / 2 - 4.2)
                 for xc in (-L / 4, L / 4):
                     _fenetre(b, xc, yw0, yw1, w, zf, 4 if niv < 2 else 3, bois)
-            xr = hw - 2.1
+            # toit sur presque toute la largeur (les toits voisins se touchent presque : pas d'« épaules »
+            # d'enduit entre deux maisons) ; cornes tournées vers la rue pour rester dans l'emprise
+            xr = hw - 0.5
             top = _toit(b, -xr, xr, zl + 1.7, zb - 0.15, ye, ht, t, rives=("av",), cornes=("av",), seg=2,
-                        boules=boules, releve=0.28, taille=ht * 0.52)
+                        boules=boules, releve=0.28, taille=ht * 0.52, a0_cornes=50.0, cornes_avant=True)
         return top
 
     top = _essais(b, construire, budget, 5)
@@ -812,9 +818,9 @@ def romon(b, variant=0, largeur=44.0, profondeur=40.0, hauteur=150.0, **params):
         with b.group("Toit_bas"):
             # auvent tournant (jupe R1) autour du niveau haut, rangée de chōchin sous son bord avant
             yj = ytb + 4.0
-            hj = 10.0 * k
-            x0, x1, z0, z1 = -hw + 2.0, hw - 2.0, zl + 1.9, zb - 1.9
-            a = 8.5 * k
+            hj = 13.0 * k                       # jupe lourde : la porte se lit « coiffée », pas comme une tour
+            x0, x1, z0, z1 = -hw + 0.9, hw - 0.9, zl + 1.6, zb - 1.6
+            a = 9.5 * k
             t_j = dict(t)
             b.wedge((x0, yj, z0), (x1, yj + hj, z0 + a), t_j["jupe"], down="-z", studs="top", name="Jupe")
             b.wedge((x0, yj, z1 - a), (x1, yj + hj, z1), t_j["jupe"], down="+z", studs="top", name="Jupe")
@@ -832,7 +838,7 @@ def romon(b, variant=0, largeur=44.0, profondeur=40.0, hauteur=150.0, **params):
                     _rive(b, f, z0, z1, yj, (x0 - 0.3) if f == "g" else (x1 + 0.3), hj * 0.42, t_j["rive"], n=3,
                           ep=0.8, larg=1.4)
             for (cx, cz, sx, sz) in ((x0, z0, -1, -0.4), (x1, z0, 1, -0.4), (x0, z1, -1, 0.4), (x1, z1, 1, 0.4)):
-                _corne(b, (cx + 0.1 * sx, yj + hj * 0.42 + 0.6, cz), sx, sz, 5.0 * k, t_j["corne"],
+                _corne(b, (cx - 0.9 * sx, yj + hj * 0.42 + 0.6, cz - 0.6 * sz), sx, sz, 5.0 * k, t_j["corne"],
                        seg=3 if sz < 0 else 2, boules=True, a0=40, da=34)
             for x in (-12.5 * k, 12.5 * k):
                 _chochin(b, float(x), yj - 0.6, zl + 2.1, r=0.95, h=2.4)
@@ -849,7 +855,7 @@ def romon(b, variant=0, largeur=44.0, profondeur=40.0, hauteur=150.0, **params):
             b.box((-xh - 2.4, yh0 + 2.38, zh0 - 2.45), (xh + 2.4, yh0 + 2.9, zh0 - 1.75), kit.shade(rouge, 0.8),
                   studs="top", name="Main_courante")
             yh1 = 0.733 * H                     # haut du niveau haut (110)
-            b.box((-xh, yh0 + 0.5, zh0), (xh, yh1 + 0.05, zh1), _c("enduit"), name="Niveau_haut")
+            b.box((-xh, yh0 + 0.5, zh0), (xh, yh1 + 0.05, zh1), rouge_o, name="Niveau_haut")
             for sx in (-1, 1):
                 b.box((sx * xh - 0.6, yh0 + 0.55, zh0 - 0.4), (sx * xh + 0.6, yh1 + 0.02, zh0 + 0.8), bois_s,
                       name="Poteau")

@@ -141,7 +141,7 @@ def sakura(b, variant=0, hauteur=14.0, rayon=7.0, **params):
         b.ball((q[0] + 0.9 * rb2, q[1] + 0.25 * rb2, q[2] - 0.4 * rb2), rb2 * 0.85,
                varier(c("sakura_ombre"), rng, 0.03), name="Fleurs", **FEUILLE)
     # Tapis de pétales tombés (disque mince, sans collision)
-    b.cyl((dec[0] * 0.5, 0.06, dec[1] * 0.5), 0.38 * R, 0.12, shade(c("sakura"), 0.78), name="Petales",
+    b.cyl((dec[0] * 0.5, 0.06, dec[1] * 0.5), 0.36 * R, 0.12, shade(c("sakura_claire"), 0.92), name="Petales",
           **PETIT)
     htop = max(p[1] + r for p, r in centres)
     return _bilan(b, n0, (2 * R, 2 * R), htop)
@@ -181,7 +181,7 @@ def erable(b, variant=0, hauteur=12.0, rayon=5.0, **params):
 # =====================================================================================================================
 # (niveau 0-1 de la hauteur, angle°, distance relative au rayon, rayon relatif du plateau, bosse de neige)
 _PLATEAUX_PIN = {
-    0: [(0.40, 200, 0.30, 0.64, True), (0.55, 20, 0.30, 0.62, True), (0.70, 125, 0.24, 0.56, True)],
+    0: [(0.36, 200, 0.32, 0.66, True), (0.54, 20, 0.32, 0.58, True), (0.70, 120, 0.26, 0.50, True)],
     1: [(0.34, 0, 0.38, 0.60, True), (0.50, 180, 0.24, 0.46, True), (0.65, 20, 0.36, 0.58, True)],
     2: [(0.38, 90, 0.30, 0.56, True), (0.54, 270, 0.30, 0.54, True), (0.70, 30, 0.26, 0.50, True)],
 }
@@ -189,21 +189,23 @@ _SOMMET_PIN = {0: (0.0, 0.0, 0.52), 1: (0.24, 0.0, 0.44), 2: (0.0, 0.0, 0.44)}  
 
 
 def _plateau_pin(b, rng, centre, rp, dirx, dirz, neige: bool, bosse: bool, clair: bool):
-    """Un plateau : dessous `pin_ombre` (ellipsoïde aplati), dessus plat `pin` à studs, calotte `neige` à studs et
-    une bosse de neige qui déborde du bord extérieur. 2 à 4 pièces."""
+    """Un plateau en coussin : dessous `pin_ombre` (ellipsoïde plus large que le plateau, qui fait la silhouette en
+    nuage), dessus plat `pin` / `pin_clair` à studs, calotte `neige` à studs décalée vers l'extérieur (un liseré vert
+    reste visible côté tronc et sur les flancs) et une grosse bosse de neige qui déborde et retombe du bord
+    extérieur. 2 à 4 pièces."""
     x, y, z = centre
     yaw = math.degrees(math.atan2(-dirx, -dirz)) if (dirx or dirz) else rng.uniform(0, 180)
-    b.ellipsoid((x, y - 0.95, z), (2.0 * rp, 2.6, 1.8 * rp), varier(c("pin_ombre"), rng, 0.03), rot=yaw,
+    b.ellipsoid((x, y - 0.45, z), (2.3 * rp, 2.4, 2.0 * rp), varier(c("pin_ombre"), rng, 0.03), rot=yaw,
                 name="Aiguilles", **FEUILLE)
-    b.cyl((x, y, z), 0.92 * rp, 0.9, varier(c("pin_clair" if clair else "pin"), rng, 0.03), studs="top",
+    b.cyl((x, y, z), 0.95 * rp, 1.1, varier(c("pin_clair" if clair else "pin"), rng, 0.03), studs="top",
           name="Plateau", **FEUILLE)
     if neige:
-        ox, oz = 0.08 * rp * dirx, 0.08 * rp * dirz
-        b.cyl((x + ox, y + 0.45 + 0.3, z + oz), 0.8 * rp, 0.6, c("neige"), studs="top", name="Neige", **FEUILLE)
+        ex, ez = (dirx, dirz) if (dirx or dirz) else _pol(rng.uniform(0, 360), 1.0)
+        ox, oz = 0.2 * rp * ex, 0.2 * rp * ez
+        b.cyl((x + ox, y + 0.55 + 0.25, z + oz), 0.74 * rp, 0.5, c("neige"), studs="top", name="Neige", **FEUILLE)
         if bosse:
-            ex, ez = (dirx, dirz) if (dirx or dirz) else _pol(rng.uniform(0, 360), 1.0)
-            b.ellipsoid((x + 0.62 * rp * ex, y + 0.5, z + 0.62 * rp * ez), (0.86 * rp, 1.25, 0.66 * rp),
-                        c("neige"), rot=math.degrees(math.atan2(-ex, -ez)), name="Neige", **PETIT)
+            b.ellipsoid((x + 0.58 * rp * ex, y + 0.15, z + 0.58 * rp * ez), (0.95 * rp, 1.8, 0.82 * rp),
+                        c("neige"), rot=math.degrees(math.atan2(-ex, -ez)) + 90, name="Neige", **PETIT)
 
 
 def pin(b, variant=0, hauteur=16.0, rayon=6.0, neige=True, **params):
@@ -218,7 +220,7 @@ def pin(b, variant=0, hauteur=16.0, rayon=6.0, neige=True, **params):
     tr = c("tronc")
     sx, sz, sf = _SOMMET_PIN[v]
     rp_top = sf * R
-    y_top = h - (1.05 if neige else 0.45)
+    y_top = h - (1.05 if neige else 0.55)
     top = (sx * R, y_top, sz * R)
     # Tronc en S (trois tronçons) jusqu'au plateau du sommet
     s = 1 if v != 1 else 0.6
@@ -323,17 +325,21 @@ def bambou(b, variant=0, largeur=8.0, profondeur=4.0, hauteur=14.0, **params):
           name="Bac")
     b.box((-L / 2 + 0.45, 0.05, -P / 2 + 0.45), (L / 2 - 0.45, hb + 0.12, P / 2 - 0.45),
           shade(c("tronc"), 0.7), studs="top", name="Terre")
-    n = max(4, min(6, int(round(L / 1.45))))
+    n = max(4, min(6, int(round(L / 1.6))))
     if L < 7:
         n = 5
-    # le bac compte 2 pièces : n cannes × 2 + n feuilles + supplémentaires ≤ 20
-    extra = max(0, 18 - 3 * n)
-    xs = np.linspace(-L / 2 + 1.0, L / 2 - 1.0, n)
+    # budget : bac 2 + n cannes × 2 + touffes (ellipsoïdes de feuillage au sommet, la masse verte qui fait le
+    # bosquet de loin) + feuilles en coins (les pointes qui dessinent la silhouette de près) ≤ 20
+    reste = 18 - 2 * n
+    n_touffes = min(3, max(2, reste // 2))
+    n_feuilles = reste - n_touffes
+    xs = np.linspace(-L / 2 + 1.1, L / 2 - 1.1, n)
     vert = (c("bambou"), c("bambou_clair"))
     htop = 0.0
+    bouts = []
     for i, x in enumerate(xs):
         z = rng.uniform(-0.25, 0.25) * (P - 1.6)
-        hc = H * (0.78 + 0.22 * ((i * 37 + 11 * v) % 5) / 4) - 1.0 * (i % 2)
+        hc = H * (0.74 + 0.26 * ((i * 37 + 11 * v) % 5) / 4) - 1.0 * (i % 2)
         if i == int(n * 0.5):
             hc = H - 0.6
         hc = min(hc, H - 0.6)
@@ -344,27 +350,40 @@ def bambou(b, variant=0, largeur=8.0, profondeur=4.0, hauteur=14.0, **params):
         else:
             pente = (0.12 * x / max(1.0, L / 2), rng.uniform(-0.04, 0.04))
         # la pente ne sort pas de l'emprise
-        dx = max(-L / 2 + 0.7 - x, min(L / 2 - 0.7 - x, pente[0] * hc))
-        dz = max(-P / 2 + 0.7 - z, min(P / 2 - 0.7 - z, pente[1] * hc))
-        r = 0.4 - 0.05 * (i % 2)
+        dx = max(-L / 2 + 0.8 - x, min(L / 2 - 0.8 - x, pente[0] * hc))
+        dz = max(-P / 2 + 0.8 - z, min(P / 2 - 0.8 - z, pente[1] * hc))
+        r = 0.5 - 0.06 * (i % 2)
         p0 = np.array([x, 0.3, z])
         p1 = np.array([x + dx * 0.5, 0.3 + hc * 0.52, z + dz * 0.5])
         p2 = np.array([x + dx, 0.3 + hc, z + dz])
         b.cyl_entre(p0, p1, r, vert[i % 2], name="Canne")
         b.cyl_entre(p1, p2, r * 0.86, vert[(i + 1) % 2], name="Canne", collide=False)
-        nf = 1 + (1 if extra > 0 and i % 2 == 0 else 0)
-        extra -= nf - 1
-        for j in range(nf):
-            sens = (-1 if (i + j) % 2 else 1)
-            lf = 3.0 + 0.4 * j
-            if abs(p2[0] + sens * 0.95 * lf) > L / 2 - 0.1:
-                sens = -sens
-            # feuille : coin mince, pointe vers le bas et l'extérieur, accrochée au bout de la canne
-            centre = p2 + np.array([sens * lf * 0.4, -0.45 - 1.0 * j, 0.15 * sens])
-            rot = rot_y(rng.uniform(-25, 25) + (0 if sens > 0 else 180)) @ rot_z(-22) @ rot_y(90)
-            b.part("wedge", (0.22, 1.25, lf), centre, rot, c("pin_clair") if j else c("bambou_clair"),
-                   name="Feuille", **PETIT)
+        bouts.append(p2)
         htop = max(htop, p2[1] + r)
+    # Touffes : ellipsoïdes allongés, penchés, posés sur les bouts des cannes (gauche, milieu, droite), sous le sommet
+    ordre = sorted(range(n), key=lambda i: -bouts[i][1])
+    choix = sorted(ordre[:n_touffes], key=lambda i: bouts[i][0])
+    for j, i in enumerate(choix):
+        p = bouts[i]
+        lt = min(0.42 * L, 4.2)
+        cx = max(-L / 2 + lt / 2 + 0.1, min(L / 2 - lt / 2 - 0.1, p[0] + (j - (n_touffes - 1) / 2) * 0.6))
+        cz = max(-P / 2 + 1.3, min(P / 2 - 1.3, p[2]))
+        yt = p[1] - 3.4
+        b.ellipsoid((cx, yt, cz), (0.85 * lt, 5.6, min(P - 0.3, 2.8)), varier(c("bambou_clair" if j % 2 else "bambou"),
+                    rng, 0.04), rot=rot_z((-1) ** j * 12), name="Feuillage", **PETIT)
+        htop = max(htop, yt + 2.8)
+    # Feuilles en coins aux bouts des autres cannes : pointes vers le bas et l'extérieur
+    autres = [i for i in range(n) if i not in choix] + choix
+    for j in range(n_feuilles):
+        p2 = bouts[autres[j % n]]
+        sens = (-1 if j % 2 else 1)
+        lf = 3.0 + 0.4 * (j % 2)
+        if abs(p2[0] + sens * 0.95 * lf) > L / 2 - 0.1:
+            sens = -sens
+        centre = p2 + np.array([sens * lf * 0.4, -0.45 - 0.9 * (j // n), 0.15 * sens])
+        rot = rot_y(rng.uniform(-25, 25) + (0 if sens > 0 else 180)) @ rot_z(-22) @ rot_y(90)
+        b.part("wedge", (0.26, 1.4, lf), centre, rot, c("pin_clair") if j % 3 == 2 else c("bambou_clair"),
+               name="Feuille", **PETIT)
     return _bilan(b, n0, (L, P), max(htop, hb + 0.12))
 
 

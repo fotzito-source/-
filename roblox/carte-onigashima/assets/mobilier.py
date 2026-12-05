@@ -165,13 +165,13 @@ def poteau_chochin(b, variant=0, hauteur=8.0, **params):
         b.boxc((0, (0.5 + H) / 2, 0), (0.36, H - 0.5 + 0.04, 0.36), bs, name="Poteau")
         b.box((-0.14, H - 0.62, -1.75), (0.14, H - 0.36, 0.0), bs, name="Potence", **PETIT)
         b.boxc((0, H + 0.1, 0), (0.56, 0.2, 0.56), c("noir_kasagi"), studs="top", name="Chapeau", **PETIT)
-        _chochin(b, 0.0, H - 0.62, -1.45, r=0.62, h=1.55)
-        return _bilan(b, n0, (1.3, 2.6))
+        _chochin(b, 0.0, H - 0.62, -1.45, r=0.8, h=1.95)
+        return _bilan(b, n0, (1.6, 2.6))
     b.boxc((0, H / 2, 0), (0.36, H, 0.36), bs, name="Poteau")
     b.box((-1.7, H - 0.62, -0.14), (1.7, H - 0.36, 0.14), bs, name="Traverse", **PETIT)
     for sx in (-1, 1):
-        _chochin(b, sx * 1.4, H - 0.62, 0.0, r=0.55, h=1.4)
-    return _bilan(b, n0, (3.9, 1.1))
+        _chochin(b, sx * 1.4, H - 0.62, 0.0, r=0.7, h=1.75)
+    return _bilan(b, n0, (4.2, 1.4))
 
 
 # =====================================================================================================================
@@ -314,7 +314,7 @@ def cloture(b, variant=0, longueur=16.0, **params):
 # =====================================================================================================================
 def komainu(b, variant=0, echelle=1.0, **params):
     """Chien-lion de pierre (komainu) assis sur un piédestal à 2 gradins, grosse tête à yeux dorés, crinière en blocs
-    (derrière la tête, sur le crâne, boucles des joues), queue en flamme. v0 gueule ouverte (« a », intérieur rouge
+    (disque rond derrière la tête, trois boucles en boules sur le crâne), queue en flamme. v0 gueule ouverte (« a », intérieur rouge
     sombre), v1 gueule fermée (« un ») : une paire = v0 + v1.
     Emprise ≈ 3 × 4, hauteur ≈ 5 × echelle. ≤ 18 pièces. Gardien générique."""
     n0 = len(b.parts)
@@ -337,10 +337,10 @@ def komainu(b, variant=0, echelle=1.0, **params):
     for sx in (-1, 1):
         bx(sx * 0.55, y0 + 0.85, -0.6, 0.55, 1.7, 0.62, ps, name="Patte")
     bx(0, y0 + 2.75, -0.5, 1.9, 1.4, 1.4, ps, name="Tete")
-    bx(0, y0 + 2.8, 0.3, 2.7, 2.3, 0.7, pc, name="Criniere")                      # crinière derrière la tête
-    bx(0, y0 + 3.62, -0.35, 1.7, 0.5, 1.3, pc, name="Criniere", collide=False)     # boucles sur le crâne
-    for sx in (-1, 1):
-        bx(sx * 1.02, y0 + 2.25, -0.32, 0.66, 0.66, 0.9, pc, rot=rot_z(45), name="Criniere", collide=False)
+    # crinière ronde derrière la tête (disque, axe Z local) et trois boucles en boules sur le crâne et les joues
+    b.cyl((0, (y0 + 2.8) * k, 0.3 * k), 1.38 * k, 0.7 * k, pc, axis="z", name="Criniere")
+    for (x, y, z, r) in ((-0.9, 3.5, -0.45, 0.42), (0.9, 3.5, -0.45, 0.42), (0.0, 3.62, -0.25, 0.46)):
+        b.ball((x * k, (y0 + y) * k, z * k), r * k, pc, name="Boucle", collide=False)
     yeux = c("or")
     for sx in (-1, 1):
         bx(sx * 0.45, y0 + 3.08, -1.24, 0.46, 0.32, 0.1, yeux, name="Oeil", **PETIT)

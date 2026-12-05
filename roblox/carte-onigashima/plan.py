@@ -86,16 +86,13 @@ NIVEAU_ROUTE = 0.0
 NIVEAU_TROTTOIR = 0.4      # trottoirs intérieur et extérieur : marche de 0,4 depuis la pelouse et la route
 NIVEAU_COURONNE = 0.4      # sol de la couronne (prolonge le trottoir extérieur) : y de pose des bâtiments
 NIVEAU_MARQUAGE = 0.1      # dessus des marquages de la route (épaisseur 0,1 posée sur la route)
-EPAISSEUR_DALLE = 2.0      # toutes les dalles de sol descendent jusqu'à y = -2
+EPAISSEUR_DALLE = 2.0      # les dalles de sol descendent jusqu'à y = -2 (dessous abaissés de 0 à 0,09 : carte._fond)
 
-# Grille de la pelouse (marqueur n° 1 de l'île) : lignes d'1 stud au pas de 8, chacune sur [8k, 8k + 1]
-GRILLE_PAS = 8
-GRILLE_LARGEUR = 1
-GRILLE_HAUT_LIGNES_Z = 0.15   # lignes le long de Z (x fixe) : dessus à 0,15
-GRILLE_HAUT_LIGNES_X = 0.20   # lignes le long de X (z fixe) : dessus à 0,20 (elles passent dessus aux croisements)
+# Sol : pelouse en damier de cases de 32 et dalles de 8 (carte.py, STYLE § 4.F) ; les grandes dalles (route,
+# planches, couronne, esplanade) sont coupées aux multiples de 64 et le groupe Sol est rangé en blocs de 64 × 64
 DALLE_SOL = 64                # dalles de 64 × 64 alignées sur les multiples de 64 (bandes de bord pour compléter)
 
-# Route : deux voies de 18, ligne médiane en tirets, lignes de rive, flèches, passages piétons
+# Route pavée : deux voies de 18, tirets de pierre sur l'axe, passages de pierre (ni flèches ni lignes de rive)
 ROUTE_AXE_X = (TROTTOIR_INT_X + ROUTE_X) / 2     # 235 : axe des routes est / ouest (tirets sur [235, 236])
 ROUTE_AXE_Z_SUD = (TROTTOIR_INT_Z_SUD + ROUTE_Z_SUD) / 2      # 331 : route sud (tirets sur [331, 332])
 ROUTE_AXE_Z_NORD = (TROTTOIR_INT_Z_NORD + ROUTE_Z_NORD) / 2   # 366 : route nord (tirets sur [-367, -366])
@@ -104,22 +101,12 @@ TIRET_LARGEUR = 1                                 # tirets sur [235, 236] (coins
 TIRET_LONGUEUR = 6
 TIRET_PAS = 16                                    # 6 de trait, 10 de vide
 TIRET_ARRET_COIN = 4                              # les tirets s'arrêtent à 4 studs des carrés d'angle
-LIGNE_RIVE_LARGEUR = 1
-LIGNE_RIVE_RETRAIT = 2                            # ligne de rive à 2 du bord : [219, 220] et [250, 251] (de même en Z)
-LIGNES_DE_RIVE = False                            # finition : chaussée unie jusqu'aux bordures, comme refEH2
-FLECHE_PAS = 83                                   # flèches par paires (voie intérieure et extérieure au même s) tous les 83
-FLECHE_PHASE = 45                                 # une paire en s = 45 (route sud : x ≈ 45, rétroprojection de refEH2)
-FLECHE_LONGUEUR = 9                               # hampe 1,4 × 6 + tête en chevron de 3
-BORDURE_LARGEUR = 1                               # bordure rayée rouge et blanc côté route des deux trottoirs
+BORDURE_LARGEUR = 1                               # bordure côté route des deux trottoirs (4 rouges, 4 de pierre)
 BORDURE_DESSUS = NIVEAU_TROTTOIR + 0.2            # 0,6 : la bordure dépasse le trottoir de 0,2
-BORDURE_RAYURE = 4                                # 4 rouges, 4 blancs (bloc rouge en saillie de 0,1)
+BORDURE_RAYURE = 4                                # 4 rouges, 4 de pierre sombre (bloc rouge en saillie de 0,1)
 
-# Sens de circulation (flèches) : voie intérieure dans le sens antihoraire vu du dessus (sud : vers +X, est :
-# vers -Z, nord : vers -X, ouest : vers +Z), voie extérieure en sens inverse (mesuré sur la route sud).
-SENS_VOIE_INTERIEURE = "antihoraire"
-
-# Passages piétons (zébras de 2 × 10, 9 bandes) : sur la route est en z ≈ 137 (mesuré, juge), en miroir sur la
-# route ouest (juge) ; les deux du nord ont été retirés à la finition (absents de la référence)
+# Passages (9 bandes de pierre de 2 × 10) : sur la route est en z ≈ 137 (mesuré, juge), en miroir sur la route
+# ouest (juge) ; aucun au nord (absents de la référence)
 PASSAGE_LARGEUR = 10
 PASSAGE_BANDE = 2
 PASSAGE_ECART = 2
@@ -1001,8 +988,8 @@ def _mobilier() -> list[dict]:
             pose(f"Arbre_Angle_{i + 1}", "nature.pin", x, z, _yaw_vers(x, z, 0, 0), variante=i % 3, y=yt,
                  hauteur=20, rayon=7, neige=True)
     # 6. Dans le U : deux lanternes de neige au nord du podium ; bancs à ombrelle rouge
-    for i, x in enumerate((-30, 30)):
-        pose(f"Yukimi_U_{i + 1}", "mobilier.toro", x, -20, 180, variante=1, echelle=1.4)
+    for i, x in enumerate((-30, 30)):      # allumées : flaques chaudes entre le podium et le torii du centre
+        pose(f"Yukimi_U_{i + 1}", "mobilier.toro", x, -20, 180, variante=1, echelle=1.4, lumiere=True)
     for i, (x, z, yaw) in enumerate(((-30, 180, 90), (30, 180, 270), (-30, 80, 90), (30, 80, 270))):
         pose(f"Banc_U_{i + 1}", "mobilier.banc_parasol", x, z, yaw, variante=0)
     # 7. Bancs du trottoir intérieur (sans ombrelle), face à la pelouse, au droit du centre de chaque rangée
@@ -1196,7 +1183,8 @@ VUES = {
     "centre": ((32.0, 34.0, 292.0), (-4.0, 6.0, 170.0), 60.0),
     # vues d'ensemble : la couronne illuminée dans la couronne de falaises, l'île et ses rubans au nord
     "aerienne_sud": ((595.0, 978.0, 980.0), (0.0, 130.0, -300.0), 52.0),
-    "aerienne": ((-500.0, 520.0, 720.0), (0.0, 160.0, -420.0), 54.0),
+    # (caméra au-dessus de la couronne lointaine, pas au milieu : ses mesas restent au bas du cadre)
+    "aerienne": ((-640.0, 820.0, 1000.0), (0.0, 140.0, -380.0), 52.0),
     # dessus quasi orthographique de la carte seule, esplanade et couronne du fond comprises (z -572 → 447 ; le haut
     # de l'image = nord) ; rendre en 1200 × 1500 (plan.RESOLUTIONS)
     "plan_carte": ((0.0, 4500.0, -62.5), (0.0, 0.0, -62.55), 13.4),
