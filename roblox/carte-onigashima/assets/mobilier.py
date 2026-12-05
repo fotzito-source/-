@@ -166,7 +166,7 @@ def poteau_chochin(b, variant=0, hauteur=8.0, **params):
         b.box((-0.14, H - 0.62, -1.75), (0.14, H - 0.36, 0.0), bs, name="Potence", **PETIT)
         b.boxc((0, H + 0.1, 0), (0.56, 0.2, 0.56), c("noir_kasagi"), studs="top", name="Chapeau", **PETIT)
         _chochin(b, 0.0, H - 0.62, -1.45, r=0.8, h=1.95)
-        return _bilan(b, n0, (1.6, 2.6))
+        return _bilan(b, n0, (1.6, 2.8))
     b.boxc((0, H / 2, 0), (0.36, H, 0.36), bs, name="Poteau")
     b.box((-1.7, H - 0.62, -0.14), (1.7, H - 0.36, 0.14), bs, name="Traverse", **PETIT)
     for sx in (-1, 1):

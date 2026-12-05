@@ -181,7 +181,7 @@ def erable(b, variant=0, hauteur=12.0, rayon=5.0, **params):
 # =====================================================================================================================
 # (niveau 0-1 de la hauteur, angle°, distance relative au rayon, rayon relatif du plateau, bosse de neige)
 _PLATEAUX_PIN = {
-    0: [(0.36, 200, 0.32, 0.66, True), (0.54, 20, 0.32, 0.58, True), (0.70, 120, 0.26, 0.50, True)],
+    0: [(0.36, 200, 0.29, 0.66, True), (0.54, 20, 0.30, 0.58, True), (0.70, 120, 0.26, 0.50, True)],
     1: [(0.34, 0, 0.38, 0.60, True), (0.50, 180, 0.24, 0.46, True), (0.65, 20, 0.36, 0.58, True)],
     2: [(0.38, 90, 0.30, 0.56, True), (0.54, 270, 0.30, 0.54, True), (0.70, 30, 0.26, 0.50, True)],
 }
@@ -194,8 +194,7 @@ def _plateau_pin(b, rng, centre, rp, dirx, dirz, neige: bool, bosse: bool, clair
     reste visible côté tronc et sur les flancs) et une grosse bosse de neige qui déborde et retombe du bord
     extérieur. 2 à 4 pièces."""
     x, y, z = centre
-    yaw = math.degrees(math.atan2(-dirx, -dirz)) if (dirx or dirz) else rng.uniform(0, 180)
-    b.ellipsoid((x, y - 0.45, z), (2.3 * rp, 2.4, 2.0 * rp), varier(c("pin_ombre"), rng, 0.03), rot=yaw,
+    b.ellipsoid((x, y - 0.45, z), (2.1 * rp, 2.4, 2.1 * rp), varier(c("pin_ombre"), rng, 0.03),
                 name="Aiguilles", **FEUILLE)
     b.cyl((x, y, z), 0.95 * rp, 1.1, varier(c("pin_clair" if clair else "pin"), rng, 0.03), studs="top",
           name="Plateau", **FEUILLE)
@@ -366,7 +365,8 @@ def bambou(b, variant=0, largeur=8.0, profondeur=4.0, hauteur=14.0, **params):
     for j, i in enumerate(choix):
         p = bouts[i]
         lt = min(0.42 * L, 4.2)
-        cx = max(-L / 2 + lt / 2 + 0.1, min(L / 2 - lt / 2 - 0.1, p[0] + (j - (n_touffes - 1) / 2) * 0.6))
+        mx = 0.49 * 0.85 * lt + 0.62                    # demi-largeur de la boîte de l'ellipsoïde penché de 12°
+        cx = max(-L / 2 + mx, min(L / 2 - mx, p[0] + (j - (n_touffes - 1) / 2) * 0.6))
         cz = max(-P / 2 + 1.3, min(P / 2 - 1.3, p[2]))
         yt = p[1] - 3.4
         b.ellipsoid((cx, yt, cz), (0.85 * lt, 5.6, min(P - 0.3, 2.8)), varier(c("bambou_clair" if j % 2 else "bambou"),
