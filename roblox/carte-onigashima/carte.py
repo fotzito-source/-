@@ -519,11 +519,6 @@ def _tapis_provisoire(b: Builder) -> None:
 
 def tapis_et_centre(b: Builder, suivi: Suivi) -> None:
     poser(b, suivi, "Tapis", "tapis.tapis", 0, {}, (0, 0, 0), 0, "Tapis", _tapis_provisoire)
-    for p in plan.PORTAILS:
-        params = {"largeur": plan.PORTAIL_LARGEUR, "profondeur": plan.PORTAIL_PROFONDEUR,
-                  "hauteur": plan.PORTAIL_HAUTEUR}
-        poser(b, suivi, p["id"], "tapis.portail", p["variante"], params, (p["x"], 0, p["z"]), p["yaw"],
-              f"Tapis/{p['id']}", ("rect", plan.PORTAIL_LARGEUR, plan.PORTAIL_PROFONDEUR, plan.PORTAIL_HAUTEUR, 0))
     for nom, e in plan.CENTRE.items():
         lx, lz = e["emprise"]
         poser(b, suivi, nom, e["fonction"], e["variante"], dict(e.get("params", {})), (e["x"], 0, e["z"]),

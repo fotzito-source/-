@@ -6,7 +6,7 @@ de joueurs et un tapis roulant au centre. La **forme et la taille** sont celles 
 carte « île du futur » (`roblox/carte-egghead`) qu'elle remplace ; seul l'habillage change. C'est maintenant une
 **ville japonaise traditionnelle de nuit**, un peu plus effrayante, sous une **île de roche flottante couronnée d'un
 crâne d'oni cornu** aux yeux ardents, prise dans des rubans de flammes violettes (inspirée d'Onigashima et du pays de
-Wano, à la demande de l'utilisateur ; la carte elle-même ne contient aucun nom, emblème ni personnage). C'est du
+Wano, comme demandé ; la carte elle-même ne contient aucun nom, emblème ni personnage). C'est du
 décor : aucun script de jeu. **Tout le sol est en studs.** Les **8 parcelles restent vides** : vous y construirez
 les bases ; des repères invisibles les marquent.
 
@@ -183,37 +183,37 @@ sur la plaque de pierre, face au nord, au sanctuaire et à l'île au crâne.
 
 | Groupe | Pièces |
 |---|---|
-| `Tours` (couronne : front de rue, pièces hautes et leurs pitons, angles, mur de fond, murs d'angle, fonds de baie, barrière invisible) | 11 446 |
-| `Mobilier` (lanternes, bancs, gardiens, arbres, étang de l'esplanade, grand torii) | 2743 |
-| `Ciel` (l'île, nuages, brumes, lanternes volantes, guirlandes, falaises lointaines) | 1548 |
-| `Trottoirs` (dalles, planches, bordures) | 1016 |
+| `Tours` (couronne : front de rue, pièces hautes et leurs pitons, angles, mur de fond, murs d'angle, fonds de baie, barrière invisible) | 11 434 |
+| `Mobilier` (lanternes, bancs, gardiens, arbres, étang de l'esplanade, grand torii) | 2 743 |
+| `Ciel` (l'île, nuages, brumes, lanternes volantes, guirlandes, falaises lointaines) | 1 457 |
+| `Trottoirs` (dalles, planches, bordures) | 1 016 |
 | `Centre` (pièces du U) | 466 |
 | `Sol` (rangé en blocs de 64 × 64) | 430 |
 | `Tapis` | 383 |
 | `Routes` | 200 |
 | `TracesParcelles` (facultatif) | 88 |
 | `Reperes` (invisibles) | 41 |
-| **Total** | **18 361** |
+| **Total** | **18 258** |
 
 | Module (fichier) | Pièces | Neon | Transparentes | Lumières | Plafonds (pièces / Neon / transp. / lumières) |
 |---|---|---|---|---|---|
-| `carte.py` (sol, murs, limites, repères) | 1833 | 0 | 0 | 0 | 2800 / 20 / 60 / 0 |
+| `carte.py` (sol, murs, limites, repères) | 1 833 | 0 | 0 | 0 | 2 800 / 20 / 60 / 0 |
 | `assets/onigashima.py` | 738 | 157 | 5 | 5 | 900 / 180 / 6 / 5 |
-| `assets/ciel.py` | 810 | 289 | 0 | 0 | 1200 / 300 / 60 / 0 |
-| `assets/falaises.py` | 1997 | 99 | 5 | 27 | 2800 / 110 / 20 / 28 |
-| `assets/edifices.py` | 5223 | 262 | 0 | 17 | 5400 / 270 / 20 / 20 |
-| `assets/maisons.py` | 4333 | 330 | 0 | 47 | 4600 / 330 / 10 / 48 |
-| `assets/tapis.py`, `assets/centre.py` | 885 | 48 | 0 | 9 | 1400 / 110 / 12 / 9 |
-| `assets/nature.py` | 918 | 0 | 0 | 0 | 1300 / 10 / 10 / 0 |
-| `assets/mobilier.py` | 1624 | 106 | 0 | 21 | 1700 / 120 / 20 / 22 |
+| `assets/ciel.py` | 719 | 292 | 0 | 0 | 1 200 / 300 / 60 / 0 |
+| `assets/falaises.py` | 1 997 | 99 | 5 | 27 | 2 800 / 110 / 20 / 28 |
+| `assets/edifices.py` | 5 211 | 262 | 0 | 17 | 5 400 / 270 / 20 / 20 |
+| `assets/maisons.py` | 4 333 | 330 | 0 | 47 | 4 600 / 330 / 10 / 48 |
+| `assets/tapis.py`, `assets/centre.py` | 885 | 48 | 0 | 9 | 1 400 / 110 / 12 / 9 |
+| `assets/nature.py` | 918 | 0 | 0 | 0 | 1 300 / 10 / 10 / 0 |
+| `assets/mobilier.py` | 1 624 | 106 | 0 | 21 | 1 700 / 120 / 20 / 22 |
 
-- 1291 pièces Neon, 10 transparentes (5 en verre), 335 ellipsoïdes (une `Part` + un
+- 1 294 pièces Neon, 10 transparentes (5 en verre), 380 ellipsoïdes (une `Part` + un
   `SpecialMesh` Sphere chacun) ; plafonds de la carte : 24 000 pièces, 1 500 Neon, 400 transparentes.
 - **126 lumières** (`PointLight`, sans ombres) sur 160 permises : lanternes des boutiques, lanternes de pierre
   (une sur deux le long du trottoir intérieur), fenêtres basses des pièces hautes, lanternes au pied des pitons,
   pièces du centre, sanctuaire, fontaine de l'étang, feux follets du coin hanté, yeux et bouche du crâne. Le Neon
   brille sans éclairer ; les lumières font les flaques chaudes au sol et sur les façades.
-- 10 212 pièces sans collision (décor fin, Neon, hauteurs, tout le ciel) : moins de calcul physique. Ce que
+- 10 109 pièces sans collision (décor fin, Neon, hauteurs, tout le ciel) : moins de calcul physique. Ce que
   les joueurs touchent (socles, marches, troncs, murs du front de rue, ponts) a une collision franche.
 - Aucune face confondue (pas de scintillement), aucune pièce de moins de 0,1 stud, rien qui flotte par erreur : ce
   qui est en l'air (l'île, les nuages, les brumes, les lanternes volantes, les guirlandes) l'est exprès.
@@ -223,7 +223,7 @@ sur la plaque de pierre, face au nord, au sanctuaire et à l'île au crâne.
 
 ## Contrôles
 
-- `python carte.py --stats` : 18 361 pièces, aucun bloc provisoire, liste `problemes` vide : parcelles et bandes
+- `python carte.py --stats` : 18 258 pièces, aucun bloc provisoire, liste `problemes` vide : parcelles et bandes
   d'entrée vides, allées libres, hauteur libre de 40 au-dessus des zones de marche, rien devant la ligne des façades
   (1,5 de saillie au plus entre 8 et 40 de haut), repères des parcelles conformes au plan, sol entièrement à studs,
   aucune face confondue (le sol vérifié même entre pièces de même teinte), budgets par appel, par module et pour la
