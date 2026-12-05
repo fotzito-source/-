@@ -833,8 +833,10 @@ GUIRLANDES = [
     {"id": "Guirlande_E4", "de": "E-T160", "vers": "E-T240", "y": 75.0, "fleche": 0.11},
     {"id": "Guirlande_S1", "de": "S-T80", "vers": "S-T160", "y": 60.0, "fleche": 0.10},
     {"id": "Guirlande_O1", "de": "O-T80", "vers": "O-T160", "y": 62.0, "fleche": 0.10},
-    # esplanade : du linteau du grand torii au faîtage avant du sanctuaire (points monde ; 44 au plus bas)
-    {"id": "Guirlande_Esplanade", "de": (0.0, 47.0, -414.0), "vers": (0.0, 60.0, -505.0), "fleche": 0.08},
+    # esplanade : du kasagi du grand torii (bouts dans la poutre, y 40,2-43,2) au faîtage du sanctuaire du fond
+    # (honden : faîtage y 59,5-61,1 en z -542) ; elle passe 6 au-dessus du faîtage de la salle de culte ; flèche
+    # faible : 40 au plus bas
+    {"id": "Guirlande_Esplanade", "de": (0.0, 41.7, -414.0), "vers": (0.0, 60.3, -542.0), "fleche": 0.045},
 ]
 
 

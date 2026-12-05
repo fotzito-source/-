@@ -678,13 +678,27 @@ def _guirlande_provisoire(p0, p1, fleche):
     return f
 
 
-def _bout_guirlande(suivi: Suivi, ref, y: float, vers) -> tuple:
-    """Bout d'une guirlande : point monde donné, ou point sur l'âme d'une pièce de la couronne (rayon « ame » du
-    résultat de l'asset, sinon 0,35 × diamètre), du côté de l'autre bout, à y au-dessus du sol de la couronne."""
+def _dedans(p, pts: np.ndarray) -> np.ndarray:
+    """Masque des points (monde) à l'intérieur de la pièce p (bloc et coin : leur boîte ; cylindre : axe X local,
+    comme dans Roblox ; boule et ellipsoïde : l'ellipsoïde inscrit)."""
+    R = np.asarray(p.rot, float).reshape(3, 3)
+    loc = (pts - np.asarray(p.pos, float)) @ R / (np.asarray(p.size, float) / 2)
+    if p.shape in ("ball", "ellipsoid"):
+        return (loc ** 2).sum(axis=1) <= 1.0
+    if p.shape == "cyl":
+        return (np.abs(loc[:, 0]) <= 1.0) & (loc[:, 1] ** 2 + loc[:, 2] ** 2 <= 1.0)
+    return np.all(np.abs(loc) <= 1.0, axis=1)
+
+
+def _bout_guirlande(b: Builder, suivi: Suivi, ref, y: float, vers) -> tuple:
+    """Bout d'une guirlande : point monde donné, ou point accroché dans le corps d'une pièce de la couronne, du côté
+    de l'autre bout. On cherche, à y au-dessus du sol de la couronne (puis jusqu'à ±12 plus haut ou plus bas), le point
+    le plus extérieur de la ligne axe → autre bout qui est encore dans une pièce pleine de l'emplacement (piton
+    compris), à 0,4 en retrait de la surface : le cordon sort du bâtiment, jamais du vide. Faute de mieux : âme du
+    résultat de l'asset (rayon « ame », sinon 0,35 × diamètre)."""
     if not isinstance(ref, str):
         return tuple(float(v) for v in ref)
     e = plan.CEINTURE_PAR_ID[ref]
-    ame = _ame(suivi, e)
     if isinstance(vers, str):
         o = plan.CEINTURE_PAR_ID[vers]
         vx, vz = o["x"], o["z"]
@@ -692,6 +706,27 @@ def _bout_guirlande(suivi: Suivi, ref, y: float, vers) -> tuple:
         vx, vz = vers[0], vers[2]
     d = np.array([vx - e["x"], vz - e["z"]], float)
     d /= max(float(np.linalg.norm(d)), 1e-6)
+    rmax = 0.5 * (e.get("diametre_sol") or e["largeur"]) + 6.0
+    pieces = [p for p in b.parts if (p.group == f"Tours/{ref}" or p.group.startswith(f"Tours/{ref}/"))
+              and p.material != "Neon" and p.transparency < 0.5]
+    rs = np.arange(0.0, rmax, 0.25)
+    for dy in (0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10, 12, -12):
+        yy = plan.NIVEAU_COURONNE + y + dy
+        pts = np.stack([e["x"] + d[0] * rs, np.full(len(rs), yy), e["z"] + d[1] * rs], axis=1)
+        m = np.zeros(len(rs), bool)
+        for p in pieces:
+            lo = np.asarray(p.pos) - 0.5 * np.abs(np.asarray(p.rot, float).reshape(3, 3)) @ np.asarray(p.size)
+            hi = 2 * np.asarray(p.pos) - lo
+            if lo[1] > yy or hi[1] < yy:
+                continue
+            m |= _dedans(p, pts)
+        if m.any():
+            k = int(np.flatnonzero(m).max())
+            r = max(0.0, float(rs[k]) - 0.4)
+            if not m[min(int(r / 0.25), len(m) - 1)]:     # le retrait doit rester dans la matière
+                r = float(rs[k])
+            return (round(e["x"] + d[0] * r, 3), round(yy, 3), round(e["z"] + d[1] * r, 3))
+    ame = _ame(suivi, e)
     return (round(e["x"] + d[0] * ame, 3), plan.NIVEAU_COURONNE + y, round(e["z"] + d[1] * ame, 3))
 
 
@@ -720,8 +755,8 @@ def ciel(b: Builder, suivi: Suivi) -> None:
               lambda bb: bb.ball((0, 0, 0), 2.0, coul("n_coeur"), material="Neon", collide=False, name="Provisoire"))
     for gl in plan.GUIRLANDES:
         y_de = gl.get("y", 0.0)
-        p0 = _bout_guirlande(suivi, gl["de"], y_de, gl["vers"])
-        p1 = _bout_guirlande(suivi, gl["vers"], y_de, gl["de"])
+        p0 = _bout_guirlande(b, suivi, gl["de"], y_de, gl["vers"])
+        p1 = _bout_guirlande(b, suivi, gl["vers"], y_de, gl["de"])
         poser(b, suivi, gl["id"], "ciel.guirlande", 0, {"depart": p0, "arrivee": p1, "fleche": gl["fleche"]},
               (0, 0, 0), 0, f"Ciel/Guirlandes/{gl['id']}", _guirlande_provisoire(p0, p1, gl["fleche"]))
     poser(b, suivi, "CouronneLointaine", "ciel.couronne_lointaine", 0, {"massifs": plan.COURONNE_LOINTAINE},
@@ -830,16 +865,6 @@ def _points_forme(p, pas: float = 1.0, nmax: int = 48) -> np.ndarray:
     loc = np.stack([u[m], v[m], w[m]], axis=1) * (size / 2)
     R = np.asarray(p.rot, float).reshape(3, 3)
     return loc @ R.T + np.asarray(p.pos, float)
-
-
-def _aire_praticable(pts: np.ndarray, ymin: float = -1e9, ymax: float = 1e9) -> int:
-    """Aire (studs², cases de 1 × 1) de la projection au sol des points dont y ∈ [ymin, ymax], au-dessus d'une zone
-    praticable (pelouse, trottoirs, route : en deçà de la ligne des façades)."""
-    m = (pts[:, 1] >= ymin) & (pts[:, 1] <= ymax) & (_profondeur_praticable(pts) > 0)
-    if not m.any():
-        return 0
-    cases = np.unique(np.floor(pts[m][:, [0, 2]]).astype(np.int64), axis=0)
-    return int(len(cases))
 
 
 def _cases_praticables(pts: np.ndarray) -> np.ndarray:
