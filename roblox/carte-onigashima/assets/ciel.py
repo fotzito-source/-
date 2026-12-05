@@ -16,9 +16,9 @@ Neon. Tout est `collide=False` et sans ombre (la carte met aussi `shadow=False` 
 nuages, ni brume, ni falaises lointaines : STYLE § 6.1). Rien de tout cela ne passe devant le visage du crâne vu de
 l'apparition ou de l'esplanade : les poses (plan.NUAGES, BRUMES, LANTERNES_VOLANTES, GUIRLANDES) en tiennent compte.
 
-Astuce du liseré (1 seul Neon par contour) : un disque ou un ellipsoïde Neon un peu plus grand est pris « en
-sandwich » dans le corps sombre ; de face comme de dos, on n'en voit que le bord, net et lisse, quelle que soit sa
-taille (un anneau Neon de 9 segments coûterait 9 Neon).
+Astuce du liseré (1 seul Neon par contour) : un disque Neon est pris sous un disque sombre un peu plus petit et
+décalé : on n'en voit qu'un croissant lisse ; deux croissants emboîtés dont les côtés épais tournent font la spirale
+de la volute (estampe). Talus bas et larges au pied des massifs lointains : silhouettes de montagnes, pas de tours.
 
 N'importe que kit, palette, plan, numpy, math (et `random.Random(graine)`, déterministe, pour les lanternes).
 """
@@ -260,22 +260,22 @@ def bande_brume(b, variant: int = 0, longueur: float = 120.0, hauteur: float = 6
             up = np.array([0.0, 1.0, 0.0])
             nrm = np.cross(d, up)
             h0 = haut_de(s_end)
-            r0 = 2.4 * H                                          # rayon de départ (2-4 hauteurs)
+            r0 = (1.8 if Rc > 0 else 2.2) * H                     # rayon de départ (≈ 2 hauteurs : une boucle, pas un « C »)
             Cc = E + up * r0
             m = 6 if Rc > 0 else 7                               # crochet des bandes de taille : 6 segments
-            tour = math.radians(300.0 if Rc > 0 else 340.0)
+            tour = math.radians(340.0 if Rc > 0 else 360.0)
             pts = []
             for j in range(m + 1):
                 f = j / m
                 th = -math.pi / 2 + tour * f
-                r = r0 * (1 - 0.48 * f)                           # spirale qui se resserre (volute, pas un « C »)
+                r = r0 * (1 - 0.58 * f)                           # spirale qui se resserre (volute, pas un « C »)
                 pts.append(Cc + r * (math.cos(th) * d + math.sin(th) * up))
             for j in range(m):
                 q0, q1 = pts[j], pts[j + 1]
                 dd = (q1 - q0) / np.linalg.norm(q1 - q0)
                 q0 = q0 - dd * (0.35 * h0 if j > 0 else 0.4)    # joints recouverts : coins pleins
                 q1 = q1 + dd * (0.35 * h0 if j < m - 1 else 0.0)
-                lg = h0 * (0.92 - 0.42 * j / max(1, m - 1))     # s'effile
+                lg = h0 * (0.85 - 0.45 * j / max(1, m - 1))     # s'effile
                 ep = 1.03 + 0.05 * (j % 2)
                 b.bloc_entre(q0, q1, max(0.6, lg), ep, c("brume_claire"), haut=tuple(nrm), name="Crochet", **NEON)
     parts = b.parts[n0:]
@@ -389,9 +389,9 @@ def _mesa(b, W, D, h, col, neige, cascades, rng):
         hh = rng.uniform(0.62, 0.78) * h
         _epaule(b, sx * rng.uniform(0.38, 0.42) * W, rng.uniform(0.0, 0.15) * D, rng.uniform(0.26, 0.34) * W,
                 rng.uniform(0.7, 0.9) * D, hh, shade(col, rng.uniform(0.74, 0.9)), sx, yaw=yaw0 + rng.uniform(-10, 10))
-    for j in range(int(cascades)):
-        w = max(4.0, 0.05 * W)
-        x = (-0.12 + 0.24 * j) * W if cascades > 1 else rng.uniform(-0.12, 0.12) * W
+    for j in range(min(1, int(cascades))):      # 1 filet par mesa (marge de Neon du module)
+        w = max(5.0, 0.06 * W)
+        x = rng.uniform(-0.12, 0.12) * W
         with b.at((0, 0, 0), yaw=yaw0):
             b.box((x - w / 2, -4.0, -D / 2 - 0.9), (x + w / 2, 0.78 * h, -D / 2 + 0.4), c("n_cascade_lune"),
                   name="Cascade", **NEON)
