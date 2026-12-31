@@ -37,6 +37,12 @@ Motion design de 26 s inspiré du spot Duolingo, en 9:16 et 16:9. Ici, et seulem
 - **Charte de l'app** (`DESIGN.md` de nuraq-app) : pas de néon violet. Le fil lumineux reste une lueur douce.
 - **Voix off** : Solène (Cartesia), `son/voix-off-solene.wav`. Placement réplique par réplique dans `son/voix-placement.json` (calé sur les légendes) ; `python3 mix-voix.py --plan son/voix-placement.json` → `nuraq-spot-*-voix.mp4`. Si un texte change, changer aussi la légende (`CAPTIONS` dans `spot.js`) et le placement.
 
+## Mascotte 3D incrustée dans une vidéo filmée (`videos/incrustation-mascotte/`)
+Plan iPhone de 9,5 s (9:16, 4K) où la mascotte de l'app est ajoutée en 3D avec Blender. Méthode, contrôles et conseils de tournage dans `README.md` ; analyse de la vidéo d'inspiration dans `analyse-reference.md`.
+- **Le dépôt est public** : ne jamais y mettre la vidéo filmée, ses images, le rendu final ni les fichiers sources de la mascotte. Seuls les programmes (`scripts/`) et les documents y sont.
+- **Programmes** : ils lisent un dossier de travail privé, donné par la variable `PROJET`.
+- **Export** : toujours sans métadonnées (la vidéo d'un téléphone contient la position GPS).
+
 ## Voix off avec Cartesia (vidéo 01)
 La clé API se lit **uniquement** dans la variable d'environnement `CARTESIA_API_KEY`. Ne jamais l'écrire dans un fichier du dépôt ni la committer.
 
