@@ -1,7 +1,7 @@
 # Vidéos TikTok : découvrir l'islam, style « Nuraq pixel »
 
 Ce dépôt réunit des scripts et des prototypes de vidéos courtes, verticales (9:16), sur des notions de l'islam. Le style visuel est en pixel art, aux couleurs de Nuraq.
-Ce ne sont **pas** des publicités : aucune démonstration de l'application, aucun appel à l'installer.
+Ce ne sont **pas** des publicités : aucune démonstration de l'application, aucun appel à l'installer. Les deux vidéos promotionnelles (`promo-nuraq` et `pov-lire-arabe`) sont à part.
 
 | Fichier | Contenu |
 |---|---|
@@ -14,6 +14,7 @@ Ce ne sont **pas** des publicités : aucune démonstration de l'application, auc
 | `videos/01-heures-de-priere/animatic/voix.py` | Génération de la voix off avec Cartesia (clé dans `CARTESIA_API_KEY`), puis `render.py --voix voix` |
 | `videos/01-heures-de-priere/images/` | Images clés du storyboard |
 | [`videos/promo-nuraq/`](videos/promo-nuraq/README.md) | Spot promotionnel de l'app (motion design, 26 s), en 9:16 et 16:9 |
+| [`videos/pov-lire-arabe/`](videos/pov-lire-arabe/README.md) | Vidéo promo « POV : tu veux lire l'arabe, mais… » (3D Blender + motion design, 43 s), maquette complète avec plan de tournage |
 
 Régénérer l'animatic :
 

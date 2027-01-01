@@ -289,7 +289,7 @@ class Studio:
         elif nom == "m-ecoute":                                               # main à l'oreille
             cl = 1.0 if not 0.70 < u < 0.82 else abs(2 * (u - 0.70) / 0.12 - 1) ** 1.5
             self.m.pose(loc=(0, 0, 0.012 * s), rot=(0, 0, -0.06), yeux="ouvert", ouverture=cl, regard=(0.05, 0.02), tete=(0.02, -0.13 + 0.03 * s, 0.02),
-                        bras_d=(0.10, 2.60 + 0.04 * s, 0), coude_d=0.45, bras_g=(-0.25, -0.30, 0), coude_g=0.55)
+                        bras_d=(-0.62, 2.72 + 0.03 * s, -0.20), coude_d=0.34, bras_g=(-0.25, -0.30, 0), coude_g=0.55)
         elif nom == "m-joie":                                                 # les bras en l'air
             h = 4 * u * (1 - u)
             ec = 1 + 0.12 * math.sin(math.pi * u) - 0.20 * max(math.exp(-16 * u), math.exp(-16 * (1 - u)))

@@ -40,6 +40,8 @@
     (parent || scene).appendChild(e);
     return e;
   }
+  /** Espaces insécables de la ponctuation française : « Livre ! » ne se coupe jamais avant le signe. */
+  const typo = (x) => x.replace(/ ([!?:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
   const css = (e, o) => Object.assign(e.style, o);
   const vis = (e, oui) => (e.style.display = oui ? "" : "none");
   const PICTOS = {
@@ -168,17 +170,13 @@
   }
 
   // ------------------------------------------------------------------ textes
-  const accroche = h("div", "accroche", textes, SC.textes.accroche.map((l, i) => `<div class="l${i + 1}">${l}</div>`).join(""));
+  const accroche = h("div", "accroche", textes, SC.textes.accroche.map((l, i) => `<div class="l${i + 1}">${typo(l)}</div>`).join(""));
+  /** Sous-titres en pastilles. « | » : deux lignes, une pastille chacune. Sinon, la pastille s'allonge mot après mot. */
   const sousTitres = SC.voix.filter((v) => v.sous_titre).map((v) => {
-    const box = h("div", `st ${v.qui}`, textes);
-    const bulle = h("div", "bulle", box);
-    let morceaux;
-    if (v.id === "moi-1-begaie") {                    // les syllabes s'affichent au fil du bégaiement
-      morceaux = v.sous_titre.split(" ").map((m) => h("span", "", bulle, `${m} `));
-    } else if (v.id === "moi-3-relit") {
-      morceaux = v.sous_titre.split(" ").map((m) => h("span", "", bulle, `${m} `));
-    } else morceaux = v.sous_titre.split(" | ").map((m) => h("div", "", bulle, m));
-    return { v, box, bulle, morceaux, cales: v.cales || [v.debut] };
+    const box = h("div", `st ${v.qui}`, textes), lignes = typo(v.sous_titre).split(" | "), seule = lignes.length === 1;
+    const bulles = lignes.map((l) => h("div", "bulle", box, seule ? "" : l));
+    const mots = seule ? lignes[0].split(" ").map((m) => h("span", "", bulles[0], `${m} `)) : [];
+    return { v, box, bulles, mots, cales: v.cales || [v.debut] };
   });
   const FIN_ST = { "moi-1-begaie": 6.0, "moi-2-soupir": 8.98, "masc-1-viens": 12.72, "masc-2-hop": 13.62, "moi-3-relit": 38.72 };
   function majSousTitres(t) {
@@ -187,14 +185,27 @@
       const oui = t >= a && t < b;
       vis(s.box, oui);
       if (!oui) continue;
-      const k = spring(t - a, 2.1, 11), f = smooth(ramp(t, b - 0.12, b));
-      css(s.box, { top: `${s.v.id === "masc-2-hop" ? 1392 : 1340}px`, opacity: Math.min(1, ramp(t, a, a + 0.08)) * (1 - f), transform: `scale(${lerp(0.86, 1, k)})` });
-      s.morceaux.forEach((m, i) => (m.style.opacity = ramp(t, (s.cales[i] ?? a) - 0.06, (s.cales[i] ?? a) + 0.05)));
+      const f = smooth(ramp(t, b - 0.12, b));
+      css(s.box, { top: `${s.v.id === "masc-2-hop" ? 1372 : 1330}px`, opacity: 1 - f });
+      s.bulles.forEach((e, i) => {
+        const c = s.cales[i] - 0.06, k = spring(t - c, 2.1, 11);
+        css(e, { opacity: ramp(t, c, c + 0.08), transform: `scale(${lerp(0.86, 1, k)})` });
+      });
+      if (s.mots.length > 1) {                          // le texte ne bouge pas : c'est la pastille qui s'ouvre
+        const l = s.bulles[0].offsetWidth, marge = s.mots[0].offsetLeft;
+        let w = 0;
+        s.mots.forEach((m, i) => {
+          const c = (s.cales[i] ?? a) - 0.06, d = i === s.mots.length - 1 ? l : m.offsetLeft + m.offsetWidth + marge * 0.58;
+          m.style.opacity = ramp(t, c, c + 0.10);
+          w = lerp(w, Math.min(l, d), i ? E.out(ramp(t, c, c + 0.16)) : 1);
+        });
+        s.bulles[0].style.clipPath = `inset(0 ${Math.max(0, l - w).toFixed(1)}px 0 0 round 34px)`;
+      }
     }
   }
   const titres = SC.voix.filter((v) => v.titre).map((v) => {
     const box = h("div", "titre", textes);
-    return { v, box, lignes: v.titre.split(" | ").map((l) => h("div", "", box, l)), cales: v.cales || [v.debut] };
+    return { v, box, lignes: typo(v.titre).split(" | ").map((l) => h("div", "", box, l)), cales: v.cales || [v.debut] };
   });
   const FIN_TITRE = { "masc-3-lettres": 19.45, "masc-4-assemble": 22.45, "masc-5-lecons": 25.0, "masc-6-exercice": 28.45, "masc-7-voix-haute": 31.45, "masc-8-serie": 34.45 };
   function majTitres(t) {
@@ -324,7 +335,7 @@
       // cette fois les lettres s'allument d'un trait, de droite à gauche
       const d = [37.03, 37.15, 37.24, 37.36];
       const rang = { 0: 0, 2: 1, 4: 2, 5: 3 };
-      eclaire(mot, (p) => ramp(t, d[rang[p.rang]], d[rang[p.rang]] + 0.10) * (1 - 0.35 * smooth(ramp(t, 37.9, 38.6))), "#9C93FF");
+      eclaire(mot, (p) => ramp(t, d[rang[p.rang]], d[rang[p.rang]] + 0.10) * (1 - 0.35 * smooth(ramp(t, 37.9, 38.6))), "#BDB5FF");
       css(mot.box, { transform: `scale(${1 + 0.09 * smooth(ramp(t, 37.0, 37.5)) + 0.05 * Math.exp(-6 * Math.max(0, t - 37.77)) * (t > 37.77 ? 1 : 0)})` });
     }
     css(filUi, { transform: `translateY(${-y}px)`, filter: flou > 0.4 ? `blur(${flou.toFixed(1)}px)` : "none" });
@@ -426,13 +437,13 @@
 
   const P6 = (() => {   // exercice de la leçon 2 (question, réponses et explication de l'app)
     const e = porte(440), c = h("div", "carte", e);
-    css(c, { height: "1062px" });
+    css(c, { height: "1090px" });
     const pi = h("div", "piste", c, "<i></i>").firstChild;
     h("div", "question", c, `Quel signe distingue <span class="ar">بَ</span> de <span class="ar">بِ</span> ?`);
     const tu = h("div", "tuiles", c);
     const tuile = (cle, son, i) => {
-      const q = h("div", "tuile", tu), ech = 0.226, m = motArabe(cle, q, G[cle].boite[2] * ech);
-      css(m.box, { left: "30px", top: `${243 + G[cle].boite[1] * ech}px` });      // même ligne d'écriture dans les deux tuiles
+      const q = h("div", "tuile", tu), ech = 0.204, m = motArabe(cle, q, G[cle].boite[2] * ech);
+      css(m.box, { left: "30px", top: `${236 + G[cle].boite[1] * ech}px` });      // même ligne d'écriture dans les deux tuiles
       const s = h("div", "son", q, son);
       return { q, m, s };
     };
@@ -511,28 +522,19 @@
 
   const P8 = (() => {   // série de jours
     const e = porte(446), c = h("div", "carte", e);
-    css(c, { height: "800px" });
+    css(c, { height: "836px" });
     const f = flamme(232);
     const ha = h("div", "s-haut", c, `<div class="s-f" style="position:relative;width:232px;height:232px">${f}</div><div><div class="s-num">0</div><div class="s-lib">jours de série</div></div>`);
     const fl = ha.querySelector(".s-f"), num = ha.querySelector(".s-num");
     h("div", "s-sep", c); h("div", "s-titre", c, "Tes 7 derniers jours");
     const jo = h("div", "s-jours", c), L = ["S", "D", "L", "M", "M", "J", "V"];
     const cel = L.map((l) => { const d = h("div", "s-jour", jo, `${l}<div class="s-rond"></div>`), r = d.querySelector(".s-rond"); return { r, k: h("div", "", r, icone("check", 54, "#F7F5FA", 3)) }; });
-    const puces = [["zap", "+45 XP", 214, 1316, 33.72], ["gemme", "+5 gemmes", 812, 1316, 33.88]].map(([ic, x, px_, py, a]) => {
-      const q = h("div", "puce", cine, `${ic === "gemme" ? gemme(58) : icone(ic, 54, "#FFD98A", 2, "#FFD98A")}<span>${x}</span>`);
-      return { q, x: px_, y: py, a };
-    });
+    const gains = h("div", "s-gains", c);
+    const puces = [["zap", "+45 XP", 33.72], ["gemme", "+5 gemmes", 33.88]].map(([ic, x, a]) => ({ a, q: h("div", "puce", gains, `${ic === "gemme" ? gemme(50) : icone(ic, 46, "#FFD98A", 2, "#FFD98A")}<span>${x}</span>`) }));
     const T0 = 32.0;
     return (t) => {
-      const la = glisse(e, t, 31.46, 34.52);
-      puces.forEach((p) => {
-        const oui = la && t > p.a;
-        vis(p.q, oui);
-        if (!oui) return;
-        const k = spring(t - p.a, 2.0, 8), s = E.in(ramp(t, 34.26, 34.5));
-        css(p.q, { left: `${p.x}px`, top: `${p.y}px`, opacity: 1 - s, transform: `translate(-50%,0) translateY(${-400 * s}px) scale(${k})` });
-      });
-      if (!la) return;
+      if (!glisse(e, t, 31.46, 34.52)) return;
+      puces.forEach((p) => { const k = spring(t - p.a, 2.0, 8); css(p.q, { opacity: clamp(k * 1.6), transform: `scale(${t > p.a ? k : 0})` }); });
       let n = 0;
       cel.forEach((q, i) => {
         const a = T0 + 0.25 * i, fait = t >= a, k = spring(t - a, 2.3, 8.5);
@@ -583,7 +585,7 @@
     ["m-explique", 24.98, 28.50, 838, 1862, 430, 25.0],
     ["m-ecoute", 28.46, 30.74, 838, 1850, 440, 28.5],
     ["m-joie", 30.74, 31.54, 838, 1850, 440, 30.75],
-    ["m-joie", 31.48, 34.52, 510, 1716, 560, 31.5],
+    ["m-joie", 31.48, 34.52, 510, 1846, 500, 31.5],
     ["m-salut", 34.50, 36.0, 540, 1800, 620, 34.5],
   ];
   async function majActeur(t) {
@@ -606,7 +608,7 @@
   // ------------------------------------------------------------------ appel à l'action
   const appel = h("div", "appel", textes);
   const am = trace("mark", 150, appel), an = trace("wordmark", 84, appel), pil = h("div", "pilule", appel, SC.textes.appel);
-  { const l = am.l + 34 + an.l; css(am.b, { left: `${460 - l / 2}px`, top: "0px" }); css(an.b, { left: `${460 - l / 2 + am.l + 34}px`, top: "33px" }); }
+  css(am.b, { left: "0px", top: "0px" }); css(an.b, { left: `${am.l + 30}px`, top: "33px" });
 
   // ------------------------------------------------------------------ une image
   const planA = (t) => SC.plans.find((p) => t >= p.de - 1e-6 && t < p.a - 1e-6) || SC.plans[SC.plans.length - 1];
@@ -692,8 +694,8 @@
       const k = spring(t - 39.46, 1.7, 9), q = spring(t - 40.34, 1.9, 8), s = E.in(ramp(t, 42.36, 42.64));
       css(appel, { opacity: 1 - s, transform: `translateY(${-40 * s}px)` });
       for (const b of [am.b, an.b]) css(b, { opacity: clamp(k * 1.4), transform: `translateY(${(1 - k) * 50}px)` });
-      css(pil, { opacity: clamp(q * 1.6), transform: `translateX(-50%) scale(${t > 40.34 ? lerp(0.5, 1, q) * (1 + 0.025 * Math.sin((t - 40.34) * 6.283) * ramp(t, 41, 41.3)) : 0})` });
-      if (t > 40.34) gerbe(510, 500, t, 40.34, { n: 16, r: 560, graine: 71, taille: 22, duree: 0.8 });
+      css(pil, { opacity: clamp(q * 1.6), transform: `scale(${t > 40.34 ? lerp(0.5, 1, q) * (1 + 0.025 * Math.sin((t - 40.34) * 6.283) * ramp(t, 41, 41.3)) : 0})` });
+      if (t > 40.34) gerbe(330, 492, t, 40.34, { n: 16, r: 460, graine: 71, taille: 22, duree: 0.8 });
     }
     // --- raccords lumineux : entrée et sortie du téléphone
     const fl = t < 16 ? 0.92 * E.in(ramp(t, 15.72, 16.0)) : t < 17 ? 0.92 * (1 - E.out(ramp(t, 16.0, 16.5))) : t < 36 ? 0.92 * E.in(ramp(t, 35.74, 36.0)) : t < 37 ? 0.92 * (1 - E.out(ramp(t, 36.0, 36.42))) : 0;

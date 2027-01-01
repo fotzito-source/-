@@ -30,7 +30,7 @@ svg { overflow: visible; display: block; }
 .accroche { position: absolute; left: 60px; top: 236px; font-weight: 800; font-size: 98px; line-height: 1.07; letter-spacing: -0.025em;
   color: var(--ivoire); text-shadow: 0 4px 26px rgba(12, 8, 26, 0.75), 0 2px 5px rgba(12, 8, 26, 0.6); transform-origin: 0 0; white-space: nowrap; }
 .accroche .l3 { color: var(--lavande); }
-.st { position: absolute; left: 40px; width: 920px; display: flex; justify-content: center; }
+.st { position: absolute; left: 40px; width: 920px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .st .bulle { border-radius: 34px; padding: 20px 38px 22px; font-weight: 700; font-size: 62px; line-height: 1.16; letter-spacing: -0.02em; text-align: center;
   white-space: nowrap; background: rgba(22, 19, 30, 0.80); box-shadow: 0 14px 40px rgba(6, 4, 14, 0.35); }
 .st.mascotte .bulle { background: rgba(97, 87, 248, 0.96); }
@@ -64,13 +64,13 @@ svg { overflow: visible; display: block; }
 .question .ar { font-size: 72px; line-height: 50px; padding: 0 4px; }
 .tuiles { display: flex; gap: 28px; margin-top: 22px; }
 .tuile { position: relative; flex: 1; height: 366px; border-radius: 36px; background: rgba(20, 17, 28, 0.55); border: 2px solid var(--bord); }
-.tuile .son { position: absolute; right: 24px; top: 150px; font-weight: 700; font-size: 54px; color: var(--lavande); }
+.tuile .son { position: absolute; right: 22px; top: 148px; font-weight: 700; font-size: 47px; line-height: 70px; transform-origin: 50% 50%; color: var(--lavande); }
 .choix { position: relative; display: flex; align-items: center; gap: 24px; min-height: 108px; margin-top: 16px; padding: 14px 28px; border-radius: 30px;
   border: 2px solid var(--bord); background: rgba(31, 29, 39, 0.9); font-size: 35px; line-height: 45px; font-weight: 500; }
 .choix .rond { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--bord2); display: grid; place-items: center; }
 .explication { position: absolute; left: 24px; right: 24px; border-radius: 40px; padding: 28px 34px 32px; background: #23382F; border: 2px solid rgba(85, 201, 138, 0.42); box-shadow: 0 24px 50px rgba(6, 4, 14, 0.45); }
 .explication b { display: flex; align-items: center; gap: 16px; font-weight: 700; font-size: 46px; color: var(--succes); }
-.explication p { font-size: 36px; line-height: 52px; margin-top: 8px; color: var(--ivoire); }
+.explication p { font-size: 37px; line-height: 52px; margin-top: 26px; color: var(--ivoire); }
 .explication .ar { font-size: 56px; line-height: 40px; }
 
 /* micro */
@@ -90,7 +90,8 @@ svg { overflow: visible; display: block; }
 .s-jours { display: flex; justify-content: space-between; margin-top: 26px; }
 .s-jour { text-align: center; font-weight: 600; font-size: 32px; color: var(--sourd); }
 .s-rond { position: relative; width: 96px; height: 96px; border-radius: 50%; margin-top: 14px; display: grid; place-items: center; background: rgba(247, 245, 250, 0.08); }
-.puce { position: absolute; display: flex; align-items: center; gap: 16px; padding: 16px 34px 16px 22px; border-radius: 99px; background: #332D49; border: 2px solid rgba(187, 183, 253, 0.35);
+.s-gains { display: flex; gap: 24px; margin-top: 38px; }
+.puce { display: flex; align-items: center; gap: 14px; padding: 14px 32px 14px 22px; border-radius: 99px; background: #332D49; border: 2px solid rgba(187, 183, 253, 0.35);
   font-weight: 700; font-size: 50px; box-shadow: 0 20px 44px rgba(6, 4, 14, 0.5); white-space: nowrap; }
 
 /* ---------- interface du téléphone (540 × 1175) ---------- */
@@ -107,6 +108,6 @@ svg { overflow: visible; display: block; }
 .inter { position: absolute; font-weight: 800; color: var(--lavande); line-height: 1; }
 
 /* ---------- appel à l'action ---------- */
-.appel { position: absolute; left: 50px; width: 920px; top: 250px; }
-.appel .pilule { position: absolute; left: 50%; top: 190px; white-space: nowrap; border-radius: 99px; padding: 24px 62px 27px; background: var(--violet); font-weight: 800; font-size: 78px; line-height: 1; letter-spacing: -0.02em;
+.appel { position: absolute; left: 62px; width: 800px; top: 246px; }
+.appel .pilule { position: absolute; left: 0; top: 190px; transform-origin: 40% 50%; white-space: nowrap; border-radius: 99px; padding: 24px 62px 27px; background: var(--violet); font-weight: 800; font-size: 78px; line-height: 1; letter-spacing: -0.02em;
   box-shadow: 0 22px 60px rgba(40, 28, 130, 0.55); }

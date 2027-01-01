@@ -37,12 +37,17 @@ const BOUCLES = { "m-saute": 15, "m-explique": 30, "m-ecoute": 30, "m-joie": 15,
 const attendus = { ...Object.fromEntries(SC.plans.filter((p) => p.cadre !== "motion").map((p) => [p.id, Math.round((p.a - p.de) * FPS)])), "5-lettres": Math.round(6.5 * FPS), ...BOUCLES };
 const images = (d) => (existsSync(d) ? readdirSync(d).filter((f) => /^f\d{5}\.(jpg|png)$/.test(f)).sort() : []);
 
+// sans ces options, ffmpeg tronque au lieu d'arrondir et l'image s'assombrit un peu à chaque conversion
+const EXACT = ":flags=accurate_rnd+full_chroma_int+full_chroma_inp+bicubic";
+
 function extrait(fichier, id, reel) {
   const d = join(CACHE, "extrait", id);
   rmSync(d, { recursive: true, force: true });
   mkdirSync(d, { recursive: true });
   const alpha = extname(fichier) === ".webm";
-  const filtre = reel ? `fps=${FPS},scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920` : `fps=${FPS}`;
+  // le navigateur lit les JPEG en BT.601 pleine échelle : on convertit, sinon les couleurs glissent
+  const coul = "scale=in_color_matrix=bt709:in_range=tv" + (alpha ? "" : ":out_color_matrix=bt601:out_range=pc") + EXACT;
+  const filtre = reel ? `fps=${FPS},scale=1080:1920:force_original_aspect_ratio=increase:out_color_matrix=bt601:out_range=pc${EXACT},crop=1080:1920` : `fps=${FPS},${coul}`;
   execFileSync("ffmpeg", ["-v", "error", ...(alpha ? ["-c:v", "libvpx-vp9"] : []), "-i", fichier, "-vf", filtre, "-start_number", "0", ...(alpha ? ["-pix_fmt", "rgba"] : ["-q:v", "2"]), join(d, `f%05d.${alpha ? "png" : "jpg"}`)]);
   return d;
 }
@@ -82,7 +87,8 @@ for (const [id, n] of Object.entries(attendus)) {
   else if (images(rendu).length >= n || (images(rendu).length && !fourni && !(prov && images(prov).length))) { s = complete(rendu, id, n); d = "rendu Blender"; }
   else if (fourni) { s = complete(extrait(fourni, id, false), id, n); d = "plan fourni"; }
   else if (prov && images(prov).length) { s = complete(prov, id, n); d = "provisoire"; }
-  const q = pistes([join(PROJET, "plans", `${id}.json`), rendu]);
+  // avec de vraies images, les lumières suivies ne sont dessinées que si leurs positions ont été relevées (reel/<plan>.json)
+  const q = pistes(reel ? [join(PROJET, "plans", "reel", `${id}.json`)] : [join(PROJET, "plans", `${id}.json`), rendu]);
   if (s) SOURCES[id] = s;
   if (q) PISTES[id] = q;
   console.log(`${id.padEnd(16)} ${s ? `${d}${s.trous ? ` (${s.trous} images manquantes, comblées)` : ""}` : "AUCUNE IMAGE"}`);
@@ -144,7 +150,7 @@ if (stills) {
   await nav.close();
   const ffmpeg = (l) => new Promise((ok, non) => spawn("ffmpeg", ["-y", "-v", "error", ...l], { stdio: "inherit" }).on("exit", (c) => (c ? non(new Error(`ffmpeg ${c}`)) : ok())));
   const sortie = (wav, mp4) => ffmpeg(["-framerate", String(FPS), "-i", join(d, "f%05d.jpg"), ...(existsSync(wav) ? ["-ss", String(de / FPS), "-i", wav, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-shortest"] : []),
-    "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-movflags", "+faststart", mp4]);
+    "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-vf", "scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv" + EXACT, "-movflags", "+faststart", mp4]);
   const S = join(PROJET, "son");
   if (entier) {
     await sortie(join(S, "mixage.wav"), join(PROJET, "nuraq-pov.mp4"));
