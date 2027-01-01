@@ -8,6 +8,7 @@ Vidéo promotionnelle verticale de 43 s pour Nuraq. Il bute sur un mot arabe, la
 | `nuraq-pov-sans-musique.mp4` | La même, avec les voix et les effets seulement |
 | `scenario.json` | Textes, temps, mot arabe : **le fichier à modifier en premier** |
 | `plans/` | Les plans 3D déjà calculés, réutilisés par le montage |
+| `images/` | La planche du découpage et les cadres à tourner |
 | `blender/fichiers/` | Les scènes à ouvrir dans Blender 5, avec toute l'animation en images clés |
 
 ## Ce qui est provisoire
@@ -32,6 +33,8 @@ Le découpage, les textes, la cinématique de l'app et la bande-son sont prêts 
 
 ## Découpage
 
+![Planche du découpage](images/planche.jpg)
+
 | Temps | Plan | Cadre | Ce qu'on voit |
 |---|---|---|---|
 | 0 – 3 s | `1-accroche` | A | Affalé, il fait défiler. « POV : tu veux lire l'arabe, mais… » |
@@ -47,6 +50,8 @@ Le découpage, les textes, la cinématique de l'app et la bande-son sont prêts 
 La cinématique suit une musique à 120 BPM : chaque lettre, chaque leçon validée et chaque jour de série tombe sur un temps.
 
 ## Tournage
+
+![Les quatre cadres](images/cadres.jpg)
 
 Filme en vertical, en 4K si possible : les zooms pourront se faire au montage. Bloque l'exposition et la mise au point. Lumière du soir, avec une lampe violette ou l'écran du PC comme source visible.
 
