@@ -15,7 +15,6 @@
   const VOL = window.VOLUMES || {};
   const G = window.GLYPHES;
   const W = 1080, H = 1920, FPS = SC.fps, FIN = SC.duree;
-  const PLAN = Object.fromEntries(SC.plans.map((p) => [p.id, p]));
   const VOIX = Object.fromEntries(SC.voix.map((v) => [v.id, v]));
 
   // ------------------------------------------------------------------ outils
@@ -186,7 +185,7 @@
       vis(s.box, oui);
       if (!oui) continue;
       const f = smooth(ramp(t, b - 0.12, b));
-      css(s.box, { top: `${s.v.id === "masc-2-hop" ? 1372 : 1330}px`, opacity: 1 - f });
+      css(s.box, { top: `${s.bulles.length > 1 ? 1292 : s.v.id === "masc-2-hop" ? 1372 : 1330}px`, opacity: 1 - f });
       s.bulles.forEach((e, i) => {
         const c = s.cales[i] - 0.06, k = spring(t - c, 2.1, 11);
         css(e, { opacity: ramp(t, c, c + 0.08), transform: `scale(${lerp(0.86, 1, k)})` });

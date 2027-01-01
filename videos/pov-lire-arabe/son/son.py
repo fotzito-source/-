@@ -480,16 +480,16 @@ coups = [16 + 0.5 * k for k in range(9)] + [21 + 0.5 * k for k in range(14)] + [
 for c in coups:
     rythme.pose(c, caisse(), np.interp(c, [16, 20, 21, 28, 28.1, 31, 32], [-15, -11.5, -9.5, -9.5, -17, -14, -8.5]))
 for k in range(7):
-    rythme.pose(21.5 + k, mains(), -17)
+    rythme.pose(21.5 + k, mains(), -15.5)
 for c in (32.5, 33.5, 34.5):
     rythme.pose(c, mains(), -15.5)
 for k in range(int((28 - 18) * 4)):                     # charleston à contretemps, puis en continu
     t = 18 + 0.25 * k
     if not 20.5 <= t < 21 and (k % 2 or t >= 22):
-        rythme.pose(t, charley(), -25 if k % 2 else -31, 0.25)
+        rythme.pose(t, charley(), (-25 if t < 21 else -20.5) - (0 if k % 2 else 6), 0.25)
 for k in range(28):
     t = 32 + 0.125 * k
-    rythme.pose(t, charley(k % 4 == 2), -24 if k % 4 == 2 else -30 + (k % 2 == 0), 0.3 if k % 2 else -0.15)
+    rythme.pose(t, charley(k % 4 == 2), -21 if k % 4 == 2 else -27 + (k % 2 == 0), 0.3 if k % 2 else -0.15)
 for k in range(12):                                     # roulement qui relance la fin
     t = 31 + (0.125 * k if k < 4 else 0.5 + 0.0625 * (k - 4))
     rythme.pose(t, mains(), -31 + 1.0 * k)
