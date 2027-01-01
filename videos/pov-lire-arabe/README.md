@@ -4,24 +4,32 @@ Vidéo promotionnelle verticale de 43 s pour Nuraq. Il bute sur un mot arabe, la
 
 | Fichier | Contenu |
 |---|---|
-| `nuraq-pov.mp4` | La vidéo, 1080 × 1920, 30 i/s, avec musique |
-| `nuraq-pov-sans-musique.mp4` | La même, avec les voix et les effets seulement |
+| `nuraq-pov.mp4` | La vidéo à publier, 1080 × 1920, 30 i/s |
+| `nuraq-pov-sans-choeur.mp4` | La même, avec les voix et les bruitages seulement : pour poser un autre anachid dessus |
 | `scenario.json` | Textes, temps, mot arabe : **le fichier à modifier en premier** |
 | `plans/` | Les plans 3D déjà calculés, réutilisés par le montage |
 | `images/` | La planche du découpage et les cadres à tourner |
 | `blender/fichiers/` | Les scènes à ouvrir dans Blender 5, avec toute l'animation en images clés |
 
-## Ce qui est provisoire
+## Bande-son
 
-| Élément | Aujourd'hui | À remplacer par |
-|---|---|---|
-| Chambre et personnage | 3D simple | Tes vraies images (voir « Tournage ») |
-| Mascotte | Modèle 3D fait d'après l'illustration officielle | Ton vrai modèle 3D |
-| Voix | Cartesia : Marc (toi), Solène (la mascotte), Rania (l'arabe) | Ta voix pour les répliques `moi-*`, au minimum |
+Il n'y a **aucune musique et aucun instrument**. Ce qui porte la vidéo est un anachid original : quatorze voix d'hommes, sans paroles.
 
-Le découpage, les textes, la cinématique de l'app et la bande-son sont prêts pour la version finale.
+| Élément | Ce que c'est |
+|---|---|
+| L'homme | Erwan (Cartesia), accent parisien |
+| La mascotte | Solène (Cartesia), la voix du spot Nuraq |
+| Les lettres et le mot arabes | Rania (Cartesia) |
+| Le chœur | Voyelles tenues par des voix de synthèse, reposées sur une mélodie écrite pour la vidéo (`son/choeur.py`) |
+| Les bruitages | Souffles, bulles et gouttes, sans note tenue : ni clochette, ni carillon, ni percussion |
 
-## Choix faits, à valider
+Le chœur n'a pas de paroles : il n'y a donc aucun texte religieux à vérifier.
+
+- **Plus ou moins de chœur** : dans `son/son.py`, `C_DB` règle son niveau général et `MARGE` la distance qu'il garde sous la voix pendant une réplique (en décibels).
+- **Un autre anachid** : pose-le sur `nuraq-pov-sans-choeur.mp4`, à condition d'en avoir les droits et qu'il soit sans instrument.
+- **Une autre voix** : voir l'en-tête de `voix/voix.py`. Les lèvres du plan `2b-soupir` suivent la voix : si cette réplique change, recalculer le plan.
+
+## Choix faits
 
 | Question du brief | Choix | Pourquoi |
 |---|---|---|
@@ -47,9 +55,11 @@ Le découpage, les textes, la cinématique de l'app et la bande-son sont prêts 
 | 36 – 38,8 s | `6a-relit` | B | Retour au même mot : « Kitâb… livre ! » |
 | 38,8 – 43 s | `6b-appel` | A | Il sourit, « Nuraq, lien en bio », puis reprend la pose du début |
 
-La cinématique suit une musique à 120 BPM : chaque lettre, chaque leçon validée et chaque jour de série tombe sur un temps.
+La cinématique est réglée sur 120 battements par minute, comme le chœur : chaque lettre, chaque leçon validée et chaque jour de série tombe sur un temps.
 
-## Tournage
+## Si tu veux tourner de vraies images un jour
+
+La vidéo est finie telle quelle. Ce plan de tournage ne sert que pour remplacer la 3D par de vraies prises.
 
 ![Les quatre cadres](images/cadres.jpg)
 
@@ -77,18 +87,19 @@ Ce qu'il faut jouer :
 
 Enregistre les répliques `moi-*` à part, dans le calme, en plus du son des prises.
 
-## Passer à la version finale
+## Remplacer un élément
 
 **Une vraie prise à la place d'un plan.** Dépose-la dans `plans/reel/` sous le nom du plan, par exemple `plans/reel/1-accroche.mp4`, calée au début de l'action. Elle est recadrée en 9:16 et remplace la 3D au montage suivant. Dans les plans 3, 4a et 4b, la mascotte devra être incrustée dans la prise.
 
 **Une vraie voix.** Remplace le fichier du même nom dans `voix/` (WAV mono, 48 kHz), puis mets-le au niveau des autres avec `python3 voix/voix.py --niveau moi-2-soupir`.
 
-**La vraie mascotte.** Le plus simple est un fichier `.blend`, `.glb` ou `.fbx` dont la tête, le corps, les bras et les yeux sont des objets séparés, ou animés par un squelette. Elle s'accroche dans `blender/mascotte.py` (méthode `pose`), ou à la main dans `blender/fichiers/pov-chambre.blend`, sur les objets vides `Mascotte.racine`, `.corps`, `.tete`, `.yeux`, `.bras_d`, `.coude_d`…, qui portent déjà tous ses mouvements.
+**Un autre modèle de la mascotte.** Le plus simple est un fichier `.blend`, `.glb` ou `.fbx` dont la tête, le corps, les bras et les yeux sont des objets séparés, ou animés par un squelette. Il s'accroche dans `blender/mascotte.py` (méthode `pose`), ou à la main dans `blender/fichiers/pov-chambre.blend`, sur les objets vides `Mascotte.racine`, `.corps`, `.tete`, `.yeux`, `.bras_d`, `.coude_d`…, qui portent déjà tous ses mouvements.
 
 ## Refaire la vidéo
 
 ```bash
-python3 son/son.py && node montage/monte.mjs    # son, puis montage → nuraq-pov*.mp4
+python3 son/son.py && node montage/monte.mjs    # son, puis montage → nuraq-pov*.mp4 (environ 4 minutes)
+python3 son/son.py && node montage/monte.mjs --son   # seulement le son, sans recalculer l'image
 node montage/monte.mjs --stills 1.5,10.4,21.2   # images de contrôle
 ```
 
@@ -103,7 +114,7 @@ python emballe.py 3-apparition    # le range dans plans/
 python exporte_blend.py           # met à jour les fichiers .blend
 ```
 
-`python son/son.py --pistes` exporte aussi la voix, les effets, la musique et l'ambiance séparément, pour CapCut ou Premiere.
+`python son/son.py --pistes` exporte aussi la voix, les effets, le chœur et l'ambiance séparément, pour CapCut ou Premiere.
 
 ## Contenus affichés
 
@@ -126,5 +137,5 @@ Le fil d'actualité du téléphone est fictif : aucune marque, aucun contenu ré
 | Logo, île, icônes de ressources, dessin de la mascotte | `nuraq-app` | Propriété de Nuraq |
 | Poppins, Amiri | Google Fonts | SIL OFL |
 | Icônes Feather | `feather-icons` | MIT |
-| Modèles 3D, musique, effets | Créés pour cette vidéo | Aucun élément tiers |
-| Voix | Cartesia | Selon les conditions de ton abonnement |
+| Modèles 3D, mélodie du chœur, bruitages | Créés pour cette vidéo | Aucun élément tiers |
+| Voix, et voyelles du chœur | Cartesia | Usage commercial réservé aux abonnements payants, à partir de Pro ([tarifs](https://www.cartesia.ai/pricing), vus le 1er janvier 2027) |

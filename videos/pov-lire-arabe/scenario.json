@@ -32,7 +32,7 @@
 
   "voix": [
     { "id": "moi-1-begaie",      "qui": "moi",      "debut": 3.25,  "sous_titre": "Ki… ka… kit… euh…", "cales": [3.3, 4.18, 4.93, 5.33] },
-    { "id": "moi-2-soupir",      "qui": "moi",      "debut": 6.15,  "sous_titre": "Ah… j’aimerais trop | apprendre à lire l’arabe.", "cales": [6.18, 7.55] },
+    { "id": "moi-2-soupir",      "qui": "moi",      "debut": 6.15,  "sous_titre": "Ah… j’aimerais trop | apprendre à lire l’arabe.", "cales": [6.18, 7.47] },
     { "id": "masc-1-viens",      "qui": "mascotte", "debut": 10.55, "sous_titre": "Tu veux apprendre ? | Viens, je te montre !", "cales": [10.58, 11.5] },
     { "id": "masc-2-hop",        "qui": "mascotte", "debut": 12.95, "sous_titre": "Hop !" },
     { "id": "masc-3-lettres",    "qui": "mascotte", "debut": 16.15, "titre": "D’abord, les lettres" },

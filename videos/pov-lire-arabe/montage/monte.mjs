@@ -2,9 +2,10 @@
 /**
  * Assemble la vidéo POV : plans 3D (ou vraies images), textes, cinématique et son.
  *
- *   node monte.mjs                        # vidéo complète → ../nuraq-pov.mp4 et ../nuraq-pov-sans-musique.mp4
+ *   node monte.mjs                        # vidéo complète → ../nuraq-pov.mp4 et ../nuraq-pov-sans-choeur.mp4
  *   node monte.mjs --stills 1.5,10.4,21.2 # images de contrôle dans montage/cache/controle/
  *   node monte.mjs --de 9 --a 16          # un extrait → montage/cache/extrait.mp4
+ *   node monte.mjs --son                  # remet seulement le son dans les deux vidéos (quelques secondes)
  *
  * Pour chaque plan, la source est cherchée dans cet ordre :
  *   1. ../plans/reel/<plan>.mp4|mov   vraies images (recadrées en 9:16, ramenées à 30 i/s)
@@ -14,7 +15,7 @@
  * Variables : JOBS (pages en parallèle), PLAYWRIGHT_MODULE, PROVISOIRE (dossier d'images de secours).
  */
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync } from "node:fs";
 import { dirname, join, extname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
@@ -31,6 +32,18 @@ const FPS = SC.fps;
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
 const jobs = Number(process.env.JOBS || Math.max(1, Math.min(4, os.cpus().length)));
+
+// ---------------------------------------------------------------- --son : l'image est déjà montée, on ne change que la bande-son
+if (args.includes("--son")) {
+  mkdirSync(CACHE, { recursive: true });
+  for (const [wav, mp4] of [["mixage", "nuraq-pov"], ["mixage-sans-choeur", "nuraq-pov-sans-choeur"]]) {
+    const neuf = join(CACHE, `${mp4}.mp4`);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", join(PROJET, "nuraq-pov.mp4"), "-i", join(PROJET, "son", `${wav}.wav`), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", neuf]);
+    renameSync(neuf, join(PROJET, `${mp4}.mp4`));
+    console.log(`${mp4}.mp4 : son remplacé`);
+  }
+  process.exit(0);
+}
 
 // ---------------------------------------------------------------- sources d'images
 const BOUCLES = { "m-saute": 15, "m-explique": 30, "m-ecoute": 30, "m-joie": 15, "m-salut": 30 };
@@ -154,8 +167,8 @@ if (stills) {
   const S = join(PROJET, "son");
   if (entier) {
     await sortie(join(S, "mixage.wav"), join(PROJET, "nuraq-pov.mp4"));
-    if (existsSync(join(S, "mixage-sans-musique.wav"))) {
-      await ffmpeg(["-i", join(PROJET, "nuraq-pov.mp4"), "-i", join(S, "mixage-sans-musique.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", join(PROJET, "nuraq-pov-sans-musique.mp4")]);
+    if (existsSync(join(S, "mixage-sans-choeur.wav"))) {
+      await ffmpeg(["-i", join(PROJET, "nuraq-pov.mp4"), "-i", join(S, "mixage-sans-choeur.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", join(PROJET, "nuraq-pov-sans-choeur.mp4")]);
     }
   } else await sortie(join(S, "mixage.wav"), join(CACHE, "extrait.mp4"));
   console.log("terminé", Math.round((Date.now() - t0) / 1000), "s");

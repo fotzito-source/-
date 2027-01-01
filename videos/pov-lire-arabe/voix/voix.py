@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Voix provisoires de la vidéo POV, générées avec Cartesia puis mises au même niveau.
+"""Voix de la vidéo POV, générées avec Cartesia puis mises au même niveau.
 
     export CARTESIA_API_KEY=…                # jamais écrite dans un fichier du dépôt
     python3 voix/voix.py --liste             # textes, voix et réglages
@@ -9,6 +9,9 @@
 Pour remplacer une voix par un vrai enregistrement : déposer le fichier sous le même nom dans ce dossier
 (WAV mono, 48 kHz), puis l'ajuster avec  python3 voix/voix.py --niveau moi-2-soupir
 Le moment où chaque réplique démarre se règle dans scenario.json (« debut », « cales »).
+
+Choix d'une voix : le catalogue de Cartesia mélange les accents. Vérifier le champ « accents » de la voix
+(« parisian », « canadian-french »…) avant de s'en servir ; son nom et sa description n'en disent rien.
 """
 import json
 import os
@@ -24,14 +27,14 @@ ICI = Path(__file__).resolve().parent
 SR, NIVEAU = 48000, -18.0                              # niveau commun : −18 dBFS efficace
 MODELE, VERSION = "sonic-3.6", "2025-04-16"
 VOIX = {
-    "moi": ("ce74c4da-4aee-435d-bc6d-81d1a9367e12", "fr"),       # Marc : le personnage, en attendant ta vraie voix
+    "moi": ("ab636c8b-9960-4fb3-bb0c-b7b655fb9745", "fr"),       # Erwan : le personnage, accent parisien
     "mascotte": ("c9f95851-235c-458c-acfb-67cdb2558538", "fr"),  # Solène : la voix déjà choisie pour le spot Nuraq
     "arabe": ("98bf39ce-b44a-49d7-9794-fb9a9329fd11", "ar"),     # Rania : nom des lettres et mot en arabe
 }
 # identifiant : (voix, texte prononcé, vitesse, émotion). Le texte prononcé peut différer du texte affiché.
 TEXTES = {
     "moi-1-begaie": ("moi", "Ki… ka… kit… euh…", 0.9, "hesitant"),
-    "moi-2-soupir": ("moi", "Aaah… j'aimerais trop apprendre à lire l'arabe.", 1.0, "resigned"),
+    "moi-2-soupir": ("moi", "Aaah… j'aimerais trop apprendre à lire l'arabe.", 1.15, "wistful"),
     "masc-1-viens": ("mascotte", "Tu veux apprendre ? Viens, je te montre !", 1.0, "enthusiastic"),
     "masc-2-hop": ("mascotte", "Hop !", 1.0, "excited"),
     "masc-3-lettres": ("mascotte", "D'abord, les lettres.", 1.05, "enthusiastic"),
@@ -49,6 +52,8 @@ LETTRES = ("arabe", "كَافْ. تَاءْ. أَلِفْ. بَاءْ. كِتَ�
 MORCEAUX = ["ar-kaf", "ar-ta", "ar-alif", "ar-ba", "ar-kitab"]
 # sauf « tâ' » : dans la série, son « t » est trop mou. On le dit quatre fois et on garde l'attaque la plus nette
 REPETES = {"ar-ta": ("arabe", "تَاءْ. تَاءْ. تَاءْ. تَاءْ.", 0.95, None)}
+# répliques dont chaque syllabe répond à un geste de l'image : (instants des attaques, fin au plus tard), en secondes
+SYLLABES = {"moi-1-begaie": ((0.05, 0.93, 1.68, 2.08), 2.70), "moi-3-relit": ((0.05, 0.79), 1.50)}
 
 
 def genere(voix, texte, vitesse, emotion):
@@ -114,6 +119,33 @@ def plus_nette(x):
     return x[max(0, d - 4800):f + 7200]
 
 
+def cale(x, attaques, fin):
+    """Déplace les syllabes, séparées par des silences, pour que chacune commence à l'instant voulu. None s'il en manque une."""
+    b = np.nonzero(np.diff(np.concatenate([[0], actif(x, 0.05).astype(int), [0]])))[0]
+    zones = [[b[0], b[1]]]
+    for d, f in zip(b[2::2], b[3::2]):
+        if d - zones[-1][1] < 4320:                     # moins de 90 ms de silence : même syllabe
+            zones[-1][1] = f
+        elif f - d > 1900:
+            zones.append([d, f])
+    while len(zones) > len(attaques):                   # trop de morceaux : les silences les plus courts sont à l'intérieur d'un mot
+        i = min(range(len(zones) - 1), key=lambda k: zones[k + 1][0] - zones[k][1])
+        zones[i:i + 2] = [[zones[i][0], zones[i + 1][1]]]
+    if len(zones) < len(attaques):
+        return None
+    y = np.zeros(int(fin * SR))
+    for k, ((d, f), a) in enumerate(zip(zones, attaques)):
+        suite = int((attaques[k + 1] if k + 1 < len(attaques) else fin) * SR) - int(a * SR)
+        libre = d + suite - 4800                        # on garde au moins 100 ms de silence avant la suivante
+        q = x[max(0, d - 1200):min(f + 2400, libre)].copy()
+        q[:240] *= np.linspace(0, 1, 240)
+        n = min(len(q), 9600 if libre < f else 1200)    # syllabe raccourcie : elle s'éteint doucement
+        q[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+        i = max(0, int(a * SR) - min(1200, d))
+        y[i:i + len(q)] += q[:len(y) - i]
+    return y
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if not args or "--liste" in args:
@@ -127,7 +159,14 @@ if __name__ == "__main__":
     else:
         noms = [*TEXTES, *MORCEAUX] if "--tout" in args else args
         for nom in (n for n in noms if n in TEXTES):
-            ecrit(nom, genere(*TEXTES[nom]))
+            for _ in range(5):                          # chaque prise est différente : si une syllabe manque, on recommence
+                x = genere(*TEXTES[nom])
+                x = cale(x, *SYLLABES[nom]) if nom in SYLLABES else x
+                if x is not None:
+                    break
+            else:
+                sys.exit(f"{nom} : syllabes mal séparées après 5 prises, relancer")
+            ecrit(nom, x)
         for nom in (n for n in noms if n in REPETES):
             ecrit(nom, plus_nette(genere(*REPETES[nom])))
         if set(noms) & set(MORCEAUX) - set(REPETES):

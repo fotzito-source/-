@@ -1,0 +1,143 @@
+{
+  "source": "Voix de synthèse Cartesia (sonic-3.6, langue ar, vitesse 0.7). Chaque fichier est la partie tenue d'une seule voyelle.",
+  "prises": {
+    "hassan-m": {
+      "voix": "Hassan - Authoritative Narrator",
+      "id": "664aec8a-64a4-4437-8a0b-a61aa4f51fe6",
+      "texte": "مممممممممممم…",
+      "hauteur_hz": 134
+    },
+    "khaled-m": {
+      "voix": "Khaled - Keen Problem-Solver",
+      "id": "b068aef8-2c18-4a1d-bafb-e8f6d2239d60",
+      "texte": "مممممممممممم…",
+      "hauteur_hz": 182
+    },
+    "khalid-a": {
+      "voix": "Khalid - Bright Energy",
+      "id": "b0aa4612-81d2-4df3-9730-3fc064754b1f",
+      "texte": "آآآآآآآآآآه…",
+      "hauteur_hz": 110
+    },
+    "khalid-m": {
+      "voix": "Khalid - Bright Energy",
+      "id": "b0aa4612-81d2-4df3-9730-3fc064754b1f",
+      "texte": "مممممممممممم…",
+      "hauteur_hz": 99
+    },
+    "majed-aa": {
+      "voix": "Majed - Diligent Facilitator",
+      "id": "76ba442e-bf66-49b9-8387-bf4e3695d5b0",
+      "texte": "طآآآآآآآآآآه…",
+      "hauteur_hz": 107
+    },
+    "majid-aa": {
+      "voix": "Majid - Workflow Clarifier",
+      "id": "cb88df49-5c12-440b-b282-87ccb9b49245",
+      "texte": "طآآآآآآآآآآه…",
+      "hauteur_hz": 140
+    },
+    "majid-o": {
+      "voix": "Majid - Workflow Clarifier",
+      "id": "cb88df49-5c12-440b-b282-87ccb9b49245",
+      "texte": "أووووووووووه…",
+      "hauteur_hz": 133
+    },
+    "omar-m": {
+      "voix": "Omar - High-Energy Presenter",
+      "id": "e3087ad8-7018-4154-9a87-11577f916cd4",
+      "texte": "مممممممممممم…",
+      "hauteur_hz": 140
+    },
+    "omar-o": {
+      "voix": "Omar - High-Energy Presenter",
+      "id": "e3087ad8-7018-4154-9a87-11577f916cd4",
+      "texte": "أووووووووووه…",
+      "hauteur_hz": 125
+    },
+    "raed-aa": {
+      "voix": "Raed - Workflow Analyst",
+      "id": "f9f9f472-6247-4403-9abe-616f7c407c63",
+      "texte": "طآآآآآآآآآآه…",
+      "hauteur_hz": 142
+    },
+    "raed-a": {
+      "voix": "Raed - Workflow Analyst",
+      "id": "f9f9f472-6247-4403-9abe-616f7c407c63",
+      "texte": "آآآآآآآآآآه…",
+      "hauteur_hz": 140
+    },
+    "raed-m": {
+      "voix": "Raed - Workflow Analyst",
+      "id": "f9f9f472-6247-4403-9abe-616f7c407c63",
+      "texte": "مممممممممممم…",
+      "hauteur_hz": 141
+    },
+    "raed-o": {
+      "voix": "Raed - Workflow Analyst",
+      "id": "f9f9f472-6247-4403-9abe-616f7c407c63",
+      "texte": "أووووووووووه…",
+      "hauteur_hz": 148
+    },
+    "rashid-aa": {
+      "voix": "Rashid - Attentive Liaison",
+      "id": "210a5bea-42fb-4542-858f-e451fd5e8957",
+      "texte": "طآآآآآآآآآآه…",
+      "hauteur_hz": 139
+    },
+    "rashid-m": {
+      "voix": "Rashid - Attentive Liaison",
+      "id": "210a5bea-42fb-4542-858f-e451fd5e8957",
+      "texte": "مممممممممممم…",
+      "hauteur_hz": 159
+    },
+    "tariq-aa": {
+      "voix": "Tariq - Wise Advisor",
+      "id": "db873303-3a70-4d9d-867a-0d70a6377195",
+      "texte": "طآآآآآآآآآآه…",
+      "hauteur_hz": 93
+    },
+    "tariq-o": {
+      "voix": "Tariq - Wise Advisor",
+      "id": "db873303-3a70-4d9d-867a-0d70a6377195",
+      "texte": "أووووووووووه…",
+      "hauteur_hz": 101
+    },
+    "walid-aa": {
+      "voix": "Walid - Steady Presence",
+      "id": "f1cdfb4a-bf7d-4e83-916e-8f0802278315",
+      "texte": "طآآآآآآآآآآه…",
+      "hauteur_hz": 133
+    },
+    "walid-m": {
+      "voix": "Walid - Steady Presence",
+      "id": "f1cdfb4a-bf7d-4e83-916e-8f0802278315",
+      "texte": "مممممممممممم…",
+      "hauteur_hz": 112
+    },
+    "walid-o": {
+      "voix": "Walid - Steady Presence",
+      "id": "f1cdfb4a-bf7d-4e83-916e-8f0802278315",
+      "texte": "أووووووووووه…",
+      "hauteur_hz": 97
+    },
+    "youssef-aa": {
+      "voix": "Youssef - Clear Communicator",
+      "id": "9cbad5f7-fbf6-4416-a22f-1ecc75ad40a2",
+      "texte": "طآآآآآآآآآآه…",
+      "hauteur_hz": 96
+    },
+    "youssef-o": {
+      "voix": "Youssef - Clear Communicator",
+      "id": "9cbad5f7-fbf6-4416-a22f-1ecc75ad40a2",
+      "texte": "أووووووووووه…",
+      "hauteur_hz": 124
+    },
+    "zain-m": {
+      "voix": "Zain - Dynamic Presenter",
+      "id": "40f9b5d1-bc79-43a6-b5cc-1c692b3b40d2",
+      "texte": "مممممممممممم…",
+      "hauteur_hz": 92
+    }
+  }
+}

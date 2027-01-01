@@ -38,12 +38,13 @@ Motion design de 26 s inspiré du spot Duolingo, en 9:16 et 16:9. Ici, et seulem
 - **Voix off** : Solène (Cartesia), `son/voix-off-solene.wav`. Placement réplique par réplique dans `son/voix-placement.json` (calé sur les légendes) ; `python3 mix-voix.py --plan son/voix-placement.json` → `nuraq-spot-*-voix.mp4`. Si un texte change, changer aussi la légende (`CAPTIONS` dans `spot.js`) et le placement.
 
 ## Vidéo promo « POV : tu veux lire l'arabe » (`videos/pov-lire-arabe/`)
-43 s en 9:16 : plans 3D Blender, cinématique en motion design, voix, musique. C'est aussi une pub (appel à l'action « Lien en bio »). Détails, choix et plan de tournage dans son `README.md`.
-- **État** : maquette complète. La chambre, le personnage, la mascotte 3D et les voix sont provisoires, à remplacer par les vraies prises, le vrai modèle et la voix de l'utilisateur.
+43 s en 9:16 : plans 3D Blender, cinématique en motion design, voix, anachid. C'est aussi une pub (appel à l'action « Lien en bio »). Détails, choix et plan de tournage dans son `README.md`.
+- **État** : version finale. L'utilisateur la publie telle quelle : garder la chambre, le personnage, la mascotte 3D et le style.
 - **Une seule source de vérité** : `scenario.json` (textes, temps des plans et des répliques, mot arabe). L'image, les sous-titres et le son le lisent.
 - **Montage** : `node montage/monte.mjs` (`--stills t1,t2` pour contrôler). Pour chaque plan, il prend `plans/reel/<plan>.mp4` (vraie prise), sinon `rendu/` (Blender), sinon `plans/` (plan 3D déjà encodé). Blender n'est donc nécessaire que si un plan 3D change.
 - **3D** : pas d'images clés, tout est calculé par `regle(plan, t)` dans `blender/scenes.py` et `blender/cinematique.py`. Après un changement de cadre ou de mouvement : `rendre_tout.sh <plan>`, `pistes.py`, puis `emballe.py <plan>`.
-- **Son** : `python3 son/son.py`, tout est synthétisé. La musique est là parce que le brief la demande ; garder aussi la version sans musique.
+- **Son** : `python3 son/son.py`. **Pas de musique** (demande de l'utilisateur) : un chœur d'hommes sans paroles ni instrument (`son/choeur.py`), et des bruitages sans note tenue. Garder aussi la version sans chœur.
+- **Voix de l'homme** : accent parisien (Erwan, Cartesia), pas québécois. Lire le champ `accents` du catalogue avant de choisir une voix.
 - **Textes de l'app** : même règle que le spot, ils doivent exister dans `nuraq-app`.
 
 ## Voix off avec Cartesia (vidéo 01)
