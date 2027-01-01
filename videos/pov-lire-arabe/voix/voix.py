@@ -47,6 +47,8 @@ TEXTES = {
 # les lettres sont dites d'un seul tenant, puis découpées aux silences : isolées, elles étaient mal prononcées
 LETTRES = ("arabe", "كَافْ. تَاءْ. أَلِفْ. بَاءْ. كِتَابْ.", 0.95, None)
 MORCEAUX = ["ar-kaf", "ar-ta", "ar-alif", "ar-ba", "ar-kitab"]
+# sauf « tâ' » : dans la série, son « t » est trop mou. On le dit quatre fois et on garde l'attaque la plus nette
+REPETES = {"ar-ta": ("arabe", "تَاءْ. تَاءْ. تَاءْ. تَاءْ.", 0.95, None)}
 
 
 def genere(voix, texte, vitesse, emotion):
@@ -91,10 +93,31 @@ def decoupe(x):
     return [x[c[i]:c[i + 1]] for i in range(5)]
 
 
+def plus_nette(x):
+    """Parmi les répétitions d'un même son, celle dont la consonne ressort le plus avant la voyelle."""
+    b = np.nonzero(np.diff(actif(x).astype(int)))[0]
+    zones = [[b[0], b[1]]]
+    for d, f in zip(b[2::2], b[3::2]):
+        if d - zones[-1][1] < 5760:                     # moins de 120 ms de silence : même son
+            zones[-1][1] = f
+        else:
+            zones.append([d, f])
+
+    def attaque(d, f):
+        q = x[max(0, d - 4800):f]
+        rms = lambda s: np.sqrt((s[:len(s) // 240 * 240].reshape(-1, 240) ** 2).mean(1))
+        aigu, tout = rms(np.diff(q, 2, prepend=[0, 0])), rms(q)
+        voyelle = int(np.argmax(tout > tout.max() * 0.35))
+        return aigu[max(0, voyelle - 12):voyelle].max() / tout.max()
+
+    d, f = max((z for z in zones if z[1] - z[0] > 4800), key=lambda z: attaque(*z))
+    return x[max(0, d - 4800):f + 7200]
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if not args or "--liste" in args:
-        for k, (v, t, s, e) in {**TEXTES, "ar-*": LETTRES}.items():
+        for k, (v, t, s, e) in {**TEXTES, "ar-*": LETTRES, **REPETES}.items():
             print(f"{k:18s} {v:9s} ×{s:<5} {e or '—':13s} {t}")
     elif args[0] == "--niveau":
         for nom in args[1:]:
@@ -105,7 +128,9 @@ if __name__ == "__main__":
         noms = [*TEXTES, *MORCEAUX] if "--tout" in args else args
         for nom in (n for n in noms if n in TEXTES):
             ecrit(nom, genere(*TEXTES[nom]))
-        if set(noms) & set(MORCEAUX):
+        for nom in (n for n in noms if n in REPETES):
+            ecrit(nom, plus_nette(genere(*REPETES[nom])))
+        if set(noms) & set(MORCEAUX) - set(REPETES):
             for nom, x in zip(MORCEAUX, decoupe(genere(*LETTRES))):
-                if nom in noms:
+                if nom in noms and nom not in REPETES:
                     ecrit(nom, x)

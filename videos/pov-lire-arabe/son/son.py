@@ -529,11 +529,21 @@ musique.x = resonne(tenus.x * creux, plaque, -15) + graves.x * creux + resonne((
 musique.x *= np.interp(np.arange(musique.x.shape[1]) / SR, [0, 42.1, 42.8], [1, 1, 0])
 
 # ------------------------------------------------------------------ voix
+def consonnes(x, plus=6.0):
+    """Remonte les sons brefs et faibles (le « t » de tâ', le « b » de bâ') sans toucher aux voyelles ni au silence."""
+    r = np.sqrt(np.convolve(x ** 2, np.ones(192) / 192, "same"))
+    n = 20 * np.log10(r + 1e-9)
+    g = np.clip((-22 - n) * 0.7, 0, plus) * np.clip((n + 58) / 8, 0, 1)
+    return x * 10 ** (np.convolve(g, np.hanning(240) / np.hanning(240).sum(), "same") / 20)
+
+
 voix = Piste()
 for v in SC["voix"]:
     with wave.open(str(PROJET / "voix" / f"{v['id']}.wav")) as w:
         x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float) / 32768
     x = bande(np.concatenate([x, np.zeros(2048)]), 85, 15000)
+    if v["qui"] == "arabe":
+        x = consonnes(x)
     voix.pose(v["debut"], x, {"moi": -3.0, "mascotte": -3.0, "arabe": -3.5}[v["qui"]])      # la pose au centre ajoute 3 dB
 seche = voix.x.copy()
 t_ = np.arange(seche.shape[1]) / SR

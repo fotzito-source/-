@@ -78,7 +78,7 @@ Enregistre les répliques `moi-*` à part, dans le calme, en plus du son des pri
 
 **Une vraie voix.** Remplace le fichier du même nom dans `voix/` (WAV mono, 48 kHz), puis mets-le au niveau des autres avec `python3 voix/voix.py --niveau moi-2-soupir`.
 
-**La vraie mascotte.** Le plus simple est un fichier `.blend`, `.glb` ou `.fbx` dont la tête, le corps, les bras et les yeux sont des objets séparés, ou animés par un squelette. Elle s'accroche dans `blender/mascotte.py` (méthode `pose`), ou à la main dans `blender/fichiers/pov-chambre.blend`.
+**La vraie mascotte.** Le plus simple est un fichier `.blend`, `.glb` ou `.fbx` dont la tête, le corps, les bras et les yeux sont des objets séparés, ou animés par un squelette. Elle s'accroche dans `blender/mascotte.py` (méthode `pose`), ou à la main dans `blender/fichiers/pov-chambre.blend`, sur les objets vides `Mascotte.racine`, `.corps`, `.tete`, `.yeux`, `.bras_d`, `.coude_d`…, qui portent déjà tous ses mouvements.
 
 ## Refaire la vidéo
 

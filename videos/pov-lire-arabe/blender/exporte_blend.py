@@ -5,7 +5,8 @@
 
 Dans ce projet, l'animation est calculée image par image par du code (scenes.py, cinematique.py). Ici on la fige
 en images clés : on peut ouvrir la scène, tourner autour, retoucher, ou accrocher le vrai modèle de la mascotte
-aux objets vides « masc… » (racine, corps, tete, yeux, bras, coude, livre), qui portent tous ses mouvements.
+aux objets vides « Mascotte.… » (racine, corps, tete, yeux, bras_d, bras_g, coude_d, coude_g, livre), qui portent
+tous ses mouvements.
 L'image n correspond au temps n / 30 s du montage. Chaque plan est repéré par un marqueur.
 """
 import sys
