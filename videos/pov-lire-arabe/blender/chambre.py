@@ -61,7 +61,13 @@ class Chambre:
         gris = mat("c_gris", "#34303F", rough=0.6)
         # murs, sol, plinthe, tapis
         boite("mur_fond", (5.0, 0.05, 3.4), mur, None, c, (0, 1.16, 1.6), biseau=0)
-        boite("sol", (5.0, 5.0, 0.04), sol, None, c, (0, -0.9, -0.02), biseau=0)
+        boite("sol", (5.0, 6.4, 0.04), sol, None, c, (0, -1.9, -0.02), biseau=0)
+        # mur derrière la caméra : on le voit dans les plans subjectifs, flou, au-dessus du téléphone
+        boite("mur_face", (5.0, 0.05, 3.4), mur, None, c, (0, -4.6, 1.6), biseau=0)
+        for x in (-2.5, 2.5):
+            boite(f"mur_{x}", (0.05, 6.0, 3.4), mur, None, c, (x, -1.8, 1.6), biseau=0)
+        # bandeau lumineux au pied du mur du fond : il donne un joli flou dans les plans subjectifs
+        boite("led_sol", (4.6, 0.02, 0.05), mat_lumiere("c_led", "#C77DFF", 5.0), None, c, (0, -4.52, 0.07), biseau=0)
         boite("plinthe", (5.0, 0.03, 0.09), mat("c_plinthe", "#6B6488", rough=0.8), None, c, (0, 1.125, 0.045), biseau=0.006)
         cylindre("tapis", 0.95, 0.02, mat("c_tapis", "#6E5FA8", rough=1.0), None, c, (0.15, -0.35, 0.01), biseau=0.008, seg=72)
         cylindre("tapis_bord", 0.80, 0.022, mat("c_tapis2", "#7F70BC", rough=1.0), None, c, (0.15, -0.35, 0.0112), biseau=0.006, seg=72)
@@ -70,8 +76,8 @@ class Chambre:
         objet("ciel", [(-0.33, -0.01, -0.42), (0.33, -0.01, -0.42), (0.33, -0.01, 0.42), (-0.33, -0.01, 0.42)], [(0, 1, 2, 3)], self._ciel(), f, c, lisse=False)
         cad = mat("c_cadre", "#D8D2E8", rough=0.6)
         for n, t, l in (("h", (0.74, 0.05, 0.045), (0, -0.02, 0.44)), ("b", (0.78, 0.09, 0.045), (0, -0.035, -0.44)),
-                        ("g", (0.045, 0.05, 0.9), (-0.35, -0.02, 0)), ("d", (0.045, 0.05, 0.9), (0.35, -0.02, 0)),
-                        ("m", (0.026, 0.035, 0.88), (0, -0.02, 0)), ("t", (0.70, 0.035, 0.026), (0, -0.02, 0.06))):
+                        ("g", (0.045, 0.046, 0.86), (-0.35, -0.02, 0)), ("d", (0.045, 0.046, 0.86), (0.35, -0.02, 0)),
+                        ("m", (0.026, 0.038, 0.86), (0, -0.02, 0)), ("t", (0.68, 0.034, 0.026), (0, -0.02, 0.06))):
             boite(f"cadre_{n}", t, cad, f, c, l, biseau=0.006)
         # bureau
         boite("plateau", (1.32, 0.62, 0.036), bois, None, c, (-0.55, 0.60, BUREAU_Z - 0.018), biseau=0.008)
@@ -106,14 +112,6 @@ class Chambre:
             z += h
         self._plante((-0.03, 0.78, BUREAU_Z), c)
         self._lampe((-0.99, 0.49, BUREAU_Z + 0.0), c)
-        # étagère murale
-        boite("etagere", (0.62, 0.17, 0.026), bois, None, c, (-0.62, 1.05, 1.62), biseau=0.006)
-        x = -0.89
-        for n, (l, h, coul) in enumerate(((0.034, 0.20, "#8179FB"), (0.028, 0.23, "#E8917C"), (0.040, 0.18, "#F4C77E"), (0.030, 0.215, "#3BAFAD"), (0.034, 0.195, "#D8D2E8"))):
-            boite(f"et_livre{n}", (l, 0.13, h), mat(f"c_et{n}", coul, rough=0.75), None, c, (x + l / 2, 1.05, 1.633 + h / 2), (0, 0.16 if n == 4 else 0, 0), biseau=0.003)
-            x += l + (0.018 if n == 3 else 0.003)
-        cylindre("et_pot", 0.045, 0.075, mat("c_pot", "#D8D2E8", rough=0.6), None, c, (-0.40, 1.05, 1.67), biseau=0.01)
-        self._feuilles((-0.40, 1.05, 1.70), 0.10, 9, c, "et")
         self._chaise(c)
         self._lumieres(c)
 
@@ -156,7 +154,7 @@ class Chambre:
         x, z = L / 2, H / 2
         V = [(-x, 0, -z), (x, 0, -z), (x, 0, z), (-x, 0, z), (-x, P, -z), (x, P, -z), (x, P, z), (-x, P, z)]
         F = [(4, 5, 6, 7), (0, 1, 5, 4), (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
-        m = _vu_de_dedans("c_scene_pc", "#2A2158", 1.0)
+        m = _vu_de_dedans("c_scene_pc", "#33205E", 1.0)
         # quadrillage fin pour un dégradé propre (teinte portée par les sommets)
         VV, FF, CC = [], [], []
         n = 14
@@ -197,7 +195,7 @@ class Chambre:
             ellipsoide(f"luciole_{i}", (0.0026 + 0.002 * rng.random(),) * 3, lu, pc, c, seg=10, rings=6,
                        loc=(rng.uniform(-x * .9, x * .9), rng.uniform(P * .45, P * .92), rng.uniform(-z * .5, z * .9))).visible_shadow = False
         # estrade sur laquelle se tient la mascotte
-        cylindre("pc_estrade", 0.115, 0.022, mat("c_estrade", "#5B49C9", rough=0.4, coat=0.3), pc, c, (0, 0.15, -z + 0.011), biseau=0.006, seg=56)
+        cylindre("pc_estrade", 0.115, 0.022, mat("c_estrade", "#6E4BD0", rough=0.4, coat=0.3), pc, c, (0, 0.15, -z + 0.011), biseau=0.006, seg=56)
         tore("pc_estrade_bord", 0.113, 0.0028, mat_lumiere("c_estrade_l", "#B9A2FF", 3.5), pc, c, (0, 0.15, -z + 0.022))
         # onde quand la mascotte traverse la dalle
         self.ondes = []
@@ -223,7 +221,7 @@ class Chambre:
     @staticmethod
     def _teinte(p, x, z, P):
         """Dégradé violet de la scène du PC : plus clair au fond et près du sol."""
-        a, b, c = np.array(srgb("#1B1440")), np.array(srgb("#4A35B8")), np.array(srgb("#9A86FF"))
+        a, b, c = np.array(srgb("#26123F")), np.array(srgb("#7A35C9")), np.array(srgb("#C79BFF"))
         prof = p[1] / P
         d = math.hypot(p[0] / x * 0.8, (p[2] + z * 0.35) / z)
         k = max(0.0, 1 - d * 0.75) * prof ** 1.5
@@ -298,22 +296,23 @@ class Chambre:
             w.use_nodes = True
         bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
         bg.inputs[0].default_value = (*srgb("#6A5F9E"), 1)
-        bg.inputs[1].default_value = 0.30
+        bg.inputs[1].default_value = 0.42
         self.l = {
-            "cle": lumiere("cle_chaude", "AREA", (1.35, -2.0, 2.35), (0.15, 0.0, 0.85), 46, "#FFE0B8", 1.1, col=c),
-            "douce": lumiere("douce_violette", "AREA", (-1.7, -1.5, 1.7), (0.1, 0.0, 0.9), 16, "#A99BFF", 1.4, col=c),
+            "cle": lumiere("cle_chaude", "AREA", (1.35, -2.0, 2.35), (0.15, 0.0, 0.85), 62, "#FFE0B8", 1.1, col=c),
+            "douce": lumiere("douce_violette", "AREA", (-1.7, -1.5, 1.7), (0.1, 0.0, 0.9), 26, "#B5A4FF", 1.4, col=c),
             "lampe": lumiere("lampe_bureau", "POINT", (-0.905, 0.455, 1.05), None, 3.2, "#FFCB8A", 0.03, col=c),
             "mur": lumiere("bandeau_mur", "AREA", (-0.45, 0.93, 0.95), (-0.45, 1.16, 1.25), 7, "#8F5BFF", 0.9, col=c),
         }
         # lumière de la dalle : éclaire le bureau et le personnage
-        pc = lumiere("lueur_pc", "AREA", (0, -0.03, 0), None, 5.0, "#9A86FF", 0.5, parent=self.pc, col=c)
+        pc = lumiere("lueur_pc", "AREA", (0, -0.03, 0), None, 5.0, "#A98BFF", 0.5, parent=self.pc, col=c)
         pc.rotation_euler = (-math.pi / 2, 0, 0)
         pc.data.shape, pc.data.size, pc.data.size_y = "RECTANGLE", PC_L, PC_H
         pc.visible_camera = False
         self.l["pc"] = pc
         dedans = lumiere("scene_pc", "POINT", (0.06, 0.05, 0.13), None, 1.1, "#E6DCFF", 0.04, parent=self.pc, col=c)
         self.l["scene"] = dedans
-        for k in ("cle", "douce", "mur"):
+        self.l["fond"] = lumiere("fond_subjectif", "AREA", (-1.3, -3.4, 2.2), (-1.5, -3.9, 0.0), 26, "#B58CFF", 1.4, col=c)
+        for k in ("cle", "douce", "mur", "fond"):
             self.l[k].visible_camera = False
 
     def vers_monde(self, p):

@@ -598,3 +598,22 @@ def rend(chemin):
     s = bpy.context.scene
     s.render.filepath = str(chemin)
     bpy.ops.render.render(write_still=True)
+
+
+def soude(contours):
+    """Réunit des contours qui se chevauchent (lettres liées) en un seul tracé propre."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+
+    u = unary_union([Polygon(c).buffer(0) for c in contours])
+    res = []
+    for p in (u.geoms if hasattr(u, "geoms") else [u]):
+        for anneau in [p.exterior, *p.interiors]:
+            res.append([(x, y) for x, y in list(anneau.coords)[:-1]])
+    return res
+
+
+def boite_contours(contours):
+    xs = [p[0] for c in contours for p in c]
+    ys = [p[1] for c in contours for p in c]
+    return min(xs), min(ys), max(xs), max(ys)

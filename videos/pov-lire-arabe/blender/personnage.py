@@ -12,7 +12,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from commun import (boite, collection, cylindre, ellipsoide, lerp, maille_sdf, mat, mat_lumiere, objet, sdf_boite,
+from commun import (boite, collection, cylindre, ellipsoide, lerp, lumiere, maille_sdf, mat, mat_lumiere, objet, sdf_boite,
                     sdf_capsule, sdf_ellipsoide, soustrait, srgb, tube, union, vide)
 
 # squelette de repos (mètres)
@@ -365,7 +365,7 @@ class Personnage:
 
     # ------------------------------------------------------------------ animation
     def pose(self, tete=(0, 0, 0), regard=(0, 0), yeux=0.55, sourcils=(0.0, 0.0), bouche=0.0, sourire=0.0, rond=0.0,
-             tel=None, tel_roulis=0.0, pouce=0.0, pouce_appui=1.0, respire=0.0, affaisse=0.0, main_g=None):
+             tel=None, tel_roulis=0.0, pouce=0.0, pouce_appui=1.0, pouce_ecart=0.0, respire=0.0, affaisse=0.0, main_g=None):
         """Angles en radians.
 
         tete = (baisse +, tourne vers sa gauche +, penche) en plus de la pose de repos ;
@@ -402,7 +402,7 @@ class Personnage:
         M = base_telephone(*(tel or TEL_REPOS), tel_roulis)
         self.tel.racine.rotation_mode = "QUATERNION"
         self.tel.racine.location, self.tel.racine.rotation_quaternion = M.translation, M.to_quaternion()
-        self.tel.pouce(pouce, pouce_appui)
+        self.tel.pouce(pouce, pouce_appui, pouce_ecart)
         cibles = {"d": M @ Vector(POIGNET_TEL), "g": Vector(MAIN_G if main_g is None else main_g)}
         for s in "dg":
             e0, k0, w0 = self.repos[s]
@@ -453,6 +453,12 @@ class Telephone:
         for dx, dy in ((-0.0065, 0.0065), (0.0065, 0.0065), (-0.0065, -0.0065)):
             cylindre(f"{nom}.objectif{dx}{dy}", 0.0047, 0.0016, vitre, r, col, loc=(-0.017 + dx, 0.056 + dy, -E / 2 - 0.0018), biseau=0.0005, seg=24)
 
+        # lueur de l'écran sur les doigts et le visage
+        self.lueur = lumiere(f"{nom}.lueur", "AREA", (0, 0, E / 2 + 0.0035), None, 0.10, "#DCD6FF", 0.07, parent=r, col=col)
+        self.lueur.data.shape, self.lueur.data.size, self.lueur.data.size_y = "RECTANGLE", L * 0.9, H * 0.9
+        self.lueur.rotation_euler = (math.pi, 0, 0)
+        self.lueur.visible_camera = False
+
         # --- main droite : paume derrière, doigts qui reviennent sur le bord gauche
         def main(P):
             d = sdf_ellipsoide(P, (0.014, -0.046, -0.0255), (0.043, 0.048, 0.0185))
@@ -485,12 +491,12 @@ class Telephone:
         e.rotation_euler = (-0.14, 0, 0)
         self.pouce(0)
 
-    def pouce(self, u, appui=1.0):
-        """u = −1 (bas) … 1 (haut) ; appui = 1 posé sur l'écran, 0 levé."""
+    def pouce(self, u, appui=1.0, ecart=0.0):
+        """u = −1 (bas) … 1 (haut) ; appui = 1 posé sur l'écran, 0 levé ; ecart = 1 : pouce rangé sur le côté."""
         lever = (1 - appui) * 0.20
         self.p0.rotation_mode = self.p1.rotation_mode = "XYZ"
-        self.p0.rotation_euler = (0.34 + lever, 0.0, 0.62 - 0.20 * u)
-        self.p1.rotation_euler = (-0.30 + lever * 0.3, 0.0, 0.42 - 0.30 * u)
+        self.p0.rotation_euler = (0.34 + lever, 0.0, 0.62 - 0.20 * u - 0.72 * ecart)
+        self.p1.rotation_euler = (-0.30 + lever * 0.3, 0.0, (0.42 - 0.30 * u) * (1 - 0.9 * ecart))
 
     @staticmethod
     def _contour(L, H, r, n=10):
@@ -546,11 +552,28 @@ class Telephone:
         nt.links.new(next(q for q in ajout.outputs if q.type == "RGBA"), em.inputs["Color"])
         nt.links.new(em.outputs[0], o.inputs[0])
         self.emission = em
+        # « trou » : l'écran devient transparent dans l'image, le montage y glisse l'interface bien nette
+        tr = bpy.data.materials.new("t_trou")
+        tr.use_nodes = True
+        tr.node_tree.nodes.clear()
+        ho = tr.node_tree.nodes.new("ShaderNodeHoldout")
+        so = tr.node_tree.nodes.new("ShaderNodeOutputMaterial")
+        tr.node_tree.links.new(ho.outputs[0], so.inputs[0])
+        self.m_ecran, self.m_trou = m, tr
         ob = objet(nom, V, [tuple(range(len(V)))], m, parent, col, lisse=False)
         uvl = ob.data.uv_layers.new(name="UVMap")
         uvl.data.foreach_set("uv", np.array([(x / L + 0.5, y / H + 0.5) for x, y in C], np.float32).ravel())
         self.taille_ecran = (L, H)
         return ob
+
+    def trou(self, oui):
+        self.ecran.data.materials[0] = self.m_trou if oui else self.m_ecran
+
+    def coins(self):
+        """Coins de l'écran (haut gauche, haut droite, bas droite, bas gauche) dans le repère du téléphone."""
+        L, H = self.taille_ecran
+        z = self.E / 2 + 0.00062
+        return [Vector((x * L / 2, y * H / 2, z)) for x, y in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
 
     def image(self, chemin):
         """Change l'image affichée à l'écran."""
