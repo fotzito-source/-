@@ -1,0 +1,53 @@
+{
+  "titre": "POV : tu veux lire l'arabe",
+  "fps": 30,
+  "duree": 43.0,
+  "bpm": 120,
+
+  "mot": {
+    "arabe": "كِتَاب",
+    "sans_signes": "كتاب",
+    "latin": "kitâb",
+    "sens": "livre",
+    "lettres": ["ك", "ت", "ا", "ب"],
+    "noms": ["kâf", "tâ’", "alif", "bâ’"]
+  },
+
+  "textes": {
+    "accroche": ["POV : tu veux", "lire l’arabe,", "mais…"],
+    "appel": "Lien en bio"
+  },
+
+  "plans": [
+    { "id": "1-accroche",   "de": 0.0,  "a": 3.0,  "cadre": "A", "quoi": "Affalé sur la chaise, il scrolle" },
+    { "id": "2a-mot",       "de": 3.0,  "a": 6.0,  "cadre": "B", "quoi": "Il tombe sur le mot et bégaie" },
+    { "id": "2b-soupir",    "de": 6.0,  "a": 9.0,  "cadre": "A", "quoi": "Il soupire : j'aimerais trop apprendre" },
+    { "id": "3-apparition", "de": 9.0,  "a": 12.6, "cadre": "C", "quoi": "La caméra pivote vers le PC, la mascotte sort de l'écran" },
+    { "id": "4a-saut",      "de": 12.6, "a": 14.1, "cadre": "A", "quoi": "La mascotte saute du bureau vers le téléphone" },
+    { "id": "4b-plongeon",  "de": 14.1, "a": 16.0, "cadre": "B", "quoi": "Elle plonge dans l'écran, la caméra la suit" },
+    { "id": "5-cinematique","de": 16.0, "a": 36.0, "cadre": "motion", "quoi": "Motion design : lettres, mot, leçons, lecture, voix, série" },
+    { "id": "6a-relit",     "de": 36.0, "a": 38.8, "cadre": "B", "quoi": "Retour au téléphone : il relit le mot sans effort" },
+    { "id": "6b-appel",     "de": 38.8, "a": 43.0, "cadre": "A", "quoi": "Il sourit, appel à l'action, retour à la pose du début" }
+  ],
+
+  "voix": [
+    { "id": "moi-1-begaie",      "qui": "moi",      "debut": 3.25,  "sous_titre": "Ki… ka… kit… euh…" },
+    { "id": "moi-2-soupir",      "qui": "moi",      "debut": 6.15,  "sous_titre": "Ah… j’aimerais trop | apprendre à lire l’arabe." },
+    { "id": "masc-1-viens",      "qui": "mascotte", "debut": 10.55, "sous_titre": "Tu veux apprendre ? | Viens, je te montre !" },
+    { "id": "masc-2-hop",        "qui": "mascotte", "debut": 12.95, "sous_titre": "Hop !" },
+    { "id": "masc-3-lettres",    "qui": "mascotte", "debut": 16.15, "titre": "D’abord, les lettres" },
+    { "id": "ar-kaf",            "qui": "arabe",    "debut": 17.46 },
+    { "id": "ar-ta",             "qui": "arabe",    "debut": 17.96 },
+    { "id": "ar-alif",           "qui": "arabe",    "debut": 18.46 },
+    { "id": "ar-ba",             "qui": "arabe",    "debut": 18.96 },
+    { "id": "masc-4-assemble",   "qui": "mascotte", "debut": 19.62, "titre": "Tu les assembles…" },
+    { "id": "ar-kitab",          "qui": "arabe",    "debut": 21.0 },
+    { "id": "masc-5-lecons",     "qui": "mascotte", "debut": 22.65, "titre": "Des leçons courtes, | pas à pas" },
+    { "id": "masc-6-exercice",   "qui": "mascotte", "debut": 25.15, "titre": "Tu lis, tu réponds, | et on t’explique" },
+    { "id": "masc-7-voix-haute", "qui": "mascotte", "debut": 28.6,  "titre": "Tu t’entraînes | à voix haute" },
+    { "id": "moi-4-micro",       "qui": "moi",      "debut": 29.95 },
+    { "id": "masc-8-serie",      "qui": "mascotte", "debut": 31.65, "titre": "Et tu avances, | un jour après l’autre" },
+    { "id": "moi-3-relit",       "qui": "moi",      "debut": 37.0,  "sous_titre": "Kitâb… livre !" },
+    { "id": "masc-9-lien",       "qui": "mascotte", "debut": 39.55 }
+  ]
+}
